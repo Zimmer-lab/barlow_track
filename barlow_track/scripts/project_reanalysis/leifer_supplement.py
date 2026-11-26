@@ -9,7 +9,6 @@ import h5py
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch
 from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
@@ -29,6 +28,8 @@ RUST = '#a54538'
 SPACING = np.array([.3226, .3226, 1.5])
 LEFT = [.043, .503]
 WIDTH = [.408, .455]
+# Panel E and both mask groups in F use these columns in the same order.
+COHORTS = [('All','All clicks',None),('40%','After 40% screen',40),('30%','After 30% screen',30)]
 
 
 def heading(fig, x, y, letter, title):
@@ -58,7 +59,7 @@ def image_grid(fig, column, i, row, total, image, title, row_label):
     # All crops have equal aspect ratio and identical scaling within each column of images.
     left = LEFT[column] + .033
     step = (WIDTH[column] - .031) / total
-    ax = fig.add_axes([left + step*i, .802 - .073*row, step-.006, .067])
+    ax = fig.add_axes([left + step*i, .860 - .073*row, step-.006, .067])
     lo, hi = np.percentile(image, [2, 99.7])
     ax.imshow(image, cmap='gray', vmin=lo, vmax=hi, interpolation='nearest')
     ax.set_xticks([])
@@ -137,8 +138,8 @@ def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
 def histograms(fig, clicks, selected):
     for column,title in enumerate(['Distance to the nearest other click','Position on the centroid line']):
         left = LEFT[column]
-        heading(fig,left,.600,'cd'[column],title)
-        ax = fig.add_axes([left+.062,.451,WIDTH[column]-.073,.112])
+        heading(fig,left,.665,'cd'[column],title)
+        ax = fig.add_axes([left+.062,.519,WIDTH[column]-.073,.112])
         ax.set_ylabel('Clicks',fontsize=7,labelpad=0)
         ax.tick_params(labelsize=7,length=2)
         ax.spines[['top','right']].set_visible(False)
@@ -158,12 +159,13 @@ def histograms(fig, clicks, selected):
             bins = np.arange(-70,112,2)
             ax.hist(v,bins=bins,color=LIGHT)
             ax.hist(v[v>=30],bins=bins[bins>=30],color=RUST)
-            ax.axvline(30,color=RUST,ls='--',lw=1.1)
+            ax.axvline(30,color=RUST,ls='--',lw=1.05,label='30% cutoff')
+            ax.axvline(40,color=INK,ls=':',lw=1.05,label='40% cutoff')
+            ax.legend(loc='upper left',frameon=False,fontsize=7.2,handlelength=1.4,borderpad=.1)
             ax.set(xlim=(-70,110),xticks=[-50,0,30,50,100])
             ax.set_xlabel('Assigned centroid (0%) to nearest rival (100%)',fontsize=7.8,labelpad=1)
             middle = selected.iloc[1]
             ax.plot(middle.projection,.80,'v',ms=3.8,color=RUST,transform=ax.get_xaxis_transform())
-            ax.text(.99,.94,'≥30% excluded',transform=ax.transAxes,ha='right',va='top',color=RUST,fontsize=7.3)
 
 
 def text(fig,x,y,value,right=False,bold=False,size=8.1,color=INK):
@@ -176,55 +178,54 @@ def rule(fig,x0,x1,y):
 
 
 def accounting(fig,clicks,counts):
-    heading(fig,.043,.399,'e','Which clicks enter the tracking score?')
-    n = len(clicks)
-    close = clicks.nearest_click_um.lt(1)
-    after_c = clicks.loc[~close]
-    assert n==counts.loc['All clicks','kept'] and len(after_c)==counts.loc['After coincidence','kept']
-    excluded = after_c.projection.ge(30)
-    final = after_c.loc[~excluded]
-    cohort = counts.loc['After 30% screen']
-    on = final.sd_label.gt(0)
-    shared = on & final.duplicated(['t','sd_label'],keep=False)
-    fates = [(on & ~shared).sum(),shared.sum(),(~on).sum()]
-    assert sum(fates)==len(final)==cohort.kept and list(cohort[['unique','shared_clicks','offmask']])==fates
+    heading(fig,.043,.459,'e','Which clicks enter each mask-based score?')
+    after_c = clicks.loc[clicks.nearest_click_um.ge(1)]
+    assert len(after_c)==counts.loc['After coincidence','kept']
     assert after_c.projection.notna().equals(after_c.sd_label.gt(0))
-    assert not final.reviewed.any()
+    for _,cohort,cutoff in COHORTS:
+        kept = clicks if cutoff is None else after_c.loc[~after_c.projection.ge(cutoff)]
+        on = kept.sd_label.gt(0)
+        shared = on & kept.duplicated(['t','sd_label'],keep=False)
+        actual = [len(kept),(on & ~shared).sum(),shared.sum(),(~on).sum()]
+        np.testing.assert_array_equal(actual,counts.loc[cohort,['kept','unique','shared_clicks','offmask']])
+        assert sum(actual[1:])==actual[0]
 
-    text(fig,.074,.362,f'{n:,} original clicks',size=9)
-    text(fig,.087,.333,f'− {close.sum():,} within 1 µm of another identity',size=8,color=RUST)
-    rule(fig,.074,.488,.315)
-    text(fig,.074,.294,f'{len(after_c):,} remain after C',size=9)
-    text(fig,.087,.266,f'{after_c.projection.count():,} on-mask clicks enter D',size=8)
-    text(fig,.087,.240,f'− {excluded.sum():,} at or beyond 30%',size=8,color=RUST)
-    fig.add_artist(FancyArrowPatch((.464,.240),(.517,.209),transform=fig.transFigure,
-                                   arrowstyle='-|>',mutation_scale=9,color=GRAY,linewidth=.9))
-    text(fig,.530,.362,'StarDist assignment after both exclusions',size=8.5,color=TEAL)
-    text(fig,.530,.330,'Where the click lands',size=7.8)
-    text(fig,.951,.330,'Clicks',right=True,size=7.8)
-    rule(fig,.530,.951,.316)
-    for label,y,value in zip(['Alone in a mask','Shares a mask (miss)','Outside all masks (miss)','Total scored in F'],
-                             [.296,.269,.242,.209],fates+[len(final)]):
-        text(fig,.530,y,label,size=8)
-        text(fig,.951,y,f'{value:,}',right=True,size=8.1)
-    rule(fig,.530,.951,.227)
+    text(fig,.067,.417,'Exclusions for the two cutoffs',size=8.6,color=TEAL)
+    text(fig,.067,.385,f'{len(clicks):,} − {len(clicks)-len(after_c):,} within 1 µm',size=8.6)
+    text(fig,.067,.358,f'= {len(after_c):,} clicks after C',size=8.6)
+    rule(fig,.067,.420,.342)
+    for (label,cohort,_),y in zip(COHORTS[1:],[.320,.295]):
+        removed = len(after_c)-counts.loc[cohort,'kept']
+        text(fig,.067,y,f'{label} cutoff     subtract {removed:,}',size=8.3)
+    text(fig,.458,.417,'Where the scored clicks land on StarDist masks',size=8.6,color=TEAL)
+    cols = [.773,.867,.961]
+    for x,(label,_,_) in zip(cols,COHORTS):
+        text(fig,x,.385,label,right=True,size=8.1)
+    rule(fig,.458,.961,.372)
+    for field,label,y in [('unique','Alone in a mask',.355),('shared_clicks','Shares a mask (miss)',.332),
+                          ('offmask','Outside masks (miss)',.309),('kept','Clicks scored in F',.278)]:
+        text(fig,.458,y,label,size=7.9)
+        for x,(_,cohort,_) in zip(cols,COHORTS):
+            text(fig,x,y,f'{counts.loc[cohort,field]:,}',right=True,size=8.0)
+    rule(fig,.458,.961,.294)
 
 
 def accuracies(fig,scores,counts,pairwise):
-    heading(fig,.043,.187,'f','Tracking accuracy on labeled pairs and on clicks (%)')
-    cols = [.060,.252,.383,.522,.650,.800,.923]
-    for left,right,label in [(.185,.446,'IDs in both volumes'),(.461,.711,'NeRVE masks'),(.738,.972,'StarDist masks')]:
-        fig.text((left+right)/2,.149,label,ha='center',fontsize=8.5,color=TEAL)
-        rule(fig,left,right,.144)
-    text(fig,cols[0],.124,'Tracker',size=8.0)
-    for x,label in zip(cols[1:],['Published\nYu et al.','Local range\n5 templates','All','Filtered','All','Filtered*']):
-        fig.text(x,.124,label,ha='center',va='center',fontsize=7.5,linespacing=1.1)
-    rule(fig,.060,.972,.103)
-    cohorts = ['All clicks','After 30% screen']
+    heading(fig,.043,.248,'f','Tracking accuracy (%)')
+    text(fig,.961,.237,'* Main-paper evaluation',right=True,size=8,color=TEAL)
+    cols = [.060,.233,.349,.449,.539,.627,.733,.838,.937]
+    for left,right,label in [(.174,.400,'IDs in both volumes'),(.409,.672,'NeRVE masks'),(.687,.973,'StarDist masks')]:
+        fig.text((left+right)/2,.196,label,ha='center',fontsize=8.5,color=TEAL)
+        rule(fig,left,right,.190)
+    text(fig,cols[0],.169,'Tracker',size=8.0)
+    headers = [label for label,_,_ in COHORTS]
+    for x,label in zip(cols[1:],['Published\nYu et al.','Local range']+headers+headers[:-1]+[headers[-1]+'*']):
+        fig.text(x,.169,label,ha='center',va='center',fontsize=7.7,linespacing=1.1)
+    rule(fig,.060,.973,.149)
     methods = ['NeRVE','fDNC','BarlowTrack']
     data,ceilings = [],[]
     for mask in ['NeRVE','StarDist']:
-        for cohort in cohorts:
+        for _,cohort,_ in COHORTS:
             group = scores.xs((mask,cohort),level=('segmentation','cohort'))
             assert group.kept.eq(counts.loc[cohort,'kept']).all() and group.ceiling.nunique()==1
             np.testing.assert_allclose(group.accuracy,group.correct/group.kept)
@@ -233,7 +234,7 @@ def accuracies(fig,scores,counts,pairwise):
             nerve = 'NeRVE (transferred)' if mask=='StarDist' else 'NeRVE'
             data.append(100*group.loc[[nerve,'fDNC','BarlowTrack base'],'accuracy'].to_numpy())
     for i,name in enumerate(methods):
-        y = .090-.021*i
+        y = .134-.022*i
         text(fig,cols[0],y,name,size=8.1)
         local = 100*pairwise.loc[pairwise.method==name,'mean_pair_accuracy']
         entries = [(['82.9','79.1','—'][i],False),
@@ -241,10 +242,15 @@ def accuracies(fig,scores,counts,pairwise):
         entries.extend([(f'{col[i]:.2f}',col[i]==max(col)) for col in data])
         for x,(value,bold) in zip(cols[1:],entries):
             fig.text(x,y,value,ha='center',va='center',fontsize=7.9,weight='bold' if bold else 'normal')
-    rule(fig,.060,.972,.036)
-    text(fig,cols[0],.019,'Ceiling',size=8.1,color=TEAL)
+    rule(fig,.060,.973,.076)
+    text(fig,cols[0],.063,'Ceiling',size=8.1,color=TEAL)
     for x,value in zip(cols[3:],ceilings):
-        fig.text(x,.019,f'{value:.2f}',ha='center',va='center',fontsize=7.9,color=TEAL)
+        fig.text(x,.063,f'{value:.2f}',ha='center',va='center',fontsize=7.9,color=TEAL)
+
+    test_volumes = pairwise.test_volumes.unique().item()
+    assert (pairwise.groupby('method').template.nunique()==5).all()
+    note(fig,.060,.041,f'We scored each of five reference volumes against the other {test_volumes:,} volumes.\n'
+         'The local range runs from the lowest to the highest of those five mean accuracies.',7.7)
 
 
 def main():
@@ -265,11 +271,10 @@ def main():
                          'text.color':INK,'axes.labelcolor':INK,'axes.edgecolor':GRAY,
                          'xtick.color':GRAY,'ytick.color':GRAY})
     fig = plt.figure(figsize=(7.05,7.5),facecolor='white')
-    fig.text(.043,.970,'Assigning Leifer worm 1 clicks to segmented nuclei',fontsize=13.4,va='top',weight='bold')
-    heading(fig,LEFT[0],.928,'a','Two labels on one nucleus')
-    heading(fig,LEFT[1],.928,'b','A click between two nuclei')
-    note(fig,LEFT[0]+.030,.903,'Identities 010 (+) and 047 (○) by frame',7.5)
-    note(fig,LEFT[1]+.030,.903,'Identity 002 (+) by frame',7.5)
+    heading(fig,LEFT[0],.986,'a','Two labels on one nucleus')
+    heading(fig,LEFT[1],.986,'b','A click between two nuclei')
+    note(fig,LEFT[0]+.030,.961,'Identities 010 (+) and 047 (○) by frame',7.5)
+    note(fig,LEFT[1]+.030,.961,'Identity 002 (+) by frame',7.5)
     sd_root = args.revision_root/'wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
     sd = zarr.open(str(sd_root/'1-segmentation/masks.zarr'),mode='r')
     with h5py.File(args.revision_root/'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb','r') as f:

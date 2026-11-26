@@ -33,14 +33,16 @@ WIDTH = [.408, .455]
 COHORTS = [('All','All clicks',None),('40%','After 40% screen',40),('30%','After 30% screen',30),
            ('25%','After 25% screen',25)]
 
+# The first three columns follow one identity/pair. The rest are separate volumes.
+PAIR_FRAMES = [(t,'010','047') for t in (764,765,766)] + [
+    (1482,'068','078'),(593,'006','071'),(682,'055','063')]
+MIDPOINT_FRAMES = [(t,'002') for t in (1314,1315,1316)] + [
+    (1518,'023'),(761,'023'),(1223,'051')]
+
 
 def heading(fig, x, y, letter, title):
     fig.text(x, y, letter, fontsize=10.6, weight='bold', va='top', color=TEAL)
     fig.text(x + .030, y, title, fontsize=10.1, weight='bold', va='top')
-
-
-def note(fig, x, y, string, size=8):
-    fig.text(x, y, string, color=GRAY, fontsize=size, va='top', linespacing=1.35)
 
 
 def click(ax, xy, second=False):
@@ -57,11 +59,14 @@ def mark_excluded(ax):
         spine.set_linewidth(1.2)
 
 
-def image_grid(fig, column, i, row, total, image, title, row_label):
+def image_grid(fig, column, i, row, total, image, title, row_label, identity):
     # All crops have equal aspect ratio and identical scaling within each column of images.
-    left = LEFT[column] + .033
-    step = (WIDTH[column] - .031) / total
-    ax = fig.add_axes([left + step*i, .860 - .073*row, step-.006, .067])
+    left = [.055,.535][column]
+    step = .422 / total
+    xpos = left + step*i + (.014 if i>=3 else 0)
+    ax = fig.add_axes([xpos, .861 - .067*row, step-.003, .066])
+    if row==0 and (i==1 or i>=3):
+        fig.text(xpos+(step-.003)/2,.950,identity,ha='center',fontsize=6.9,color=GRAY)
     lo, hi = np.percentile(image, [2, 99.7])
     ax.imshow(image, cmap='gray', vmin=lo, vmax=hi, interpolation='nearest')
     ax.set_xticks([])
@@ -96,18 +101,20 @@ def crop(raw, sd, nv, t, points, half, center_xy=None):
 
 
 def coincident_example(fig, raw, sd, nv, positions, clicks):
-    names = ['neuron_010','neuron_047']
-    for i,t in enumerate([764,765,766]):
+    distances = []
+    for i,(t,first,second) in enumerate(PAIR_FRAMES):
+        names = ['neuron_'+first,'neuron_'+second]
         points = np.stack([positions[n]['data'][t] for n in names])
         red, current, original, local = crop(raw,sd,nv,t,points,half=14)
         distance = np.linalg.norm((points[0]-points[1])*SPACING)
+        distances.append(distance)
         frame = clicks.loc[clicks.t.eq(t)].set_index('neuron').loc[names]
         voxels = tuple(np.rint(local).astype(int).T)
         for volume,field in [(current,'sd_label'),(original,'nerve_label')]:
             np.testing.assert_array_equal(volume[voxels],frame[field])
-            assert frame[field].nunique()==(1 if i==1 else 2)
+            assert frame[field].nunique()==(1 if distance<1 else 2)
         for k,label in enumerate(['Raw','StarDist','NeRVE']):
-            ax = image_grid(fig,0,i,k,3,red,str(t),label)
+            ax = image_grid(fig,0,i,k,len(PAIR_FRAMES),red,str(t),label,first+'/'+second)
             if k:
                 volume,color = (current,GREEN) if k==1 else (original,GOLD)
                 for obj in np.unique(volume[volume>0]):
@@ -118,6 +125,7 @@ def coincident_example(fig, raw, sd, nv, positions, clicks):
                     mark_excluded(ax)
                 if k==2:
                     ax.text(.5,-.07,f'{distance:.2f} µm',transform=ax.transAxes,ha='center',va='top',fontsize=7)
+    return np.array(distances)
 
 
 def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
@@ -129,7 +137,7 @@ def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
         voxel = tuple(np.rint(local[0]).astype(int))
         assert original[voxel] == row.nerve_label < 1000 and current[voxel] == row.reference
         for k, label in enumerate(['Raw','StarDist','NeRVE']):
-            ax = image_grid(fig,1,i,k,len(selected),red,str(row.t),label)
+            ax = image_grid(fig,1,i,k,len(selected),red,str(row.t),label,row.neuron[-3:])
             if k == 1:
                 outline(ax,current,row.reference,GREEN)
                 outline(ax,current,row.rival,PINK)
@@ -144,7 +152,7 @@ def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
                             ha='center',va='top',fontsize=7)
 
 
-def histograms(fig, clicks, selected):
+def histograms(fig, clicks, selected, pair_distances):
     for column,title in enumerate(['Distance to the nearest other click','Position on the centroid line']):
         left = LEFT[column]
         heading(fig,left,.665,'cd'[column],title)
@@ -162,7 +170,8 @@ def histograms(fig, clicks, selected):
             ax.axvline(1,color=RUST,ls='--',lw=.9)
             ax.set(xlim=(0,12),xticks=[0,1,3,6,9,12])
             ax.set_xlabel('3D inter-click distance (µm)',fontsize=7.8,labelpad=1)
-            ax.plot(.26,.89,'v',ms=3.8,color=RUST,transform=ax.get_xaxis_transform())
+            for i,distance in enumerate(pair_distances[pair_distances<1]):
+                ax.plot(distance,.89-.12*i,'v',ms=3.5,color=RUST,transform=ax.get_xaxis_transform())
         else:
             v = clicks.loc[clicks.nearest_click_um>=1,'projection'].dropna()
             bins = np.arange(-70,112,2)
@@ -174,8 +183,9 @@ def histograms(fig, clicks, selected):
             ax.legend(loc='upper left',frameon=False,fontsize=7.2,handlelength=1.4,borderpad=.1)
             ax.set(xlim=(-70,110),xticks=[-50,0,30,50,100])
             ax.set_xlabel('Assigned centroid (0%) to nearest rival (100%)',fontsize=7.8,labelpad=1)
-            middle = selected.iloc[1]
-            ax.plot(middle.projection,.80,'v',ms=3.8,color=RUST,transform=ax.get_xaxis_transform())
+            for i,percent in enumerate(selected.projection[selected.projection>=25]):
+                ax.plot(percent,.82-.10*i,'v',ms=3.5,color=RUST if percent>=30 else GRAY,
+                        transform=ax.get_xaxis_transform())
 
 
 def text(fig,x,y,value,right=False,bold=False,size=8.1,color=INK):
@@ -274,10 +284,12 @@ def main():
     counts = pd.read_csv(args.cohorts/'counts.csv').set_index('cohort')
     scores = pd.read_csv(args.cohorts/'scores.csv').set_index(['method','segmentation','cohort']).sort_index()
     geometry = pd.read_csv(args.audit/'geometry.csv.gz')
-    sequence = clicks[(clicks.neuron=='neuron_002') & clicks.t.between(1314,1316)]
-    selected = sequence.merge(geometry,on=['t','neuron'],validate='one_to_one').sort_values('t')
-    assert selected['After 30% screen'].tolist()==['Unique mask','Excluded','Unique mask']
-    assert selected.reviewed.tolist()==[False,True,False]
+    examples = pd.DataFrame([(t,'neuron_'+identity) for t,identity in MIDPOINT_FRAMES],columns=['t','neuron'])
+    selected = examples.merge(clicks,on=['t','neuron'],validate='one_to_one').merge(
+        geometry,on=['t','neuron'],validate='one_to_one')
+    assert len(selected)==len(examples) and np.array_equal(examples.t,selected.t)
+    assert selected['After 30% screen'].tolist()==['Unique mask','Excluded','Unique mask',
+                                                   'Unique mask','Excluded','Excluded']
     np.testing.assert_allclose(selected.projection,centroid_line_percent(selected),atol=1e-7)
     plt.rcParams.update({'font.family':'DejaVu Sans','pdf.fonttype':42,'font.size':8,
                          'text.color':INK,'axes.labelcolor':INK,'axes.edgecolor':GRAY,
@@ -285,18 +297,18 @@ def main():
     fig = plt.figure(figsize=(7.05,7.5),facecolor='white')
     heading(fig,LEFT[0],.986,'a','Two labels on one nucleus')
     heading(fig,LEFT[1],.986,'b','A click between two nuclei')
-    note(fig,LEFT[0]+.030,.961,'Identities 010 (+) and 047 (○) by frame',7.5)
-    note(fig,LEFT[1]+.030,.961,'Identity 002 (+) by frame',7.5)
     sd_root = args.revision_root/'wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
     sd = zarr.open(str(sd_root/'1-segmentation/masks.zarr'),mode='r')
     with h5py.File(args.revision_root/'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb','r') as f:
         data = (f['acquisition/CalciumImageSeries/data'],sd,f['processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data'])
-        coincident_example(fig,*data,f['processing/CalciumActivity/NeuronCentroids'],clicks)
+        pair_distances = coincident_example(fig,*data,f['processing/CalciumActivity/NeuronCentroids'],clicks)
         midpoint_sequence(fig,selected,*data,pd.read_pickle(sd_root/'1-segmentation/metadata.pickle'))
-    histograms(fig,clicks,selected)
+    histograms(fig,clicks,selected,pair_distances)
     accounting(fig,clicks,counts)
     accuracies(fig,scores,counts,pd.read_csv(args.pairwise))
     fig.savefig(args.out,dpi=320,bbox_inches=Bbox.from_extents(0,.34,7.05,7.5))
+    fig.savefig(args.out.with_name('leifer_click_examples.png'),dpi=260,
+                bbox_inches=Bbox.from_extents(.02,5.06,7.04,7.49))
     plt.close(fig)
 
 

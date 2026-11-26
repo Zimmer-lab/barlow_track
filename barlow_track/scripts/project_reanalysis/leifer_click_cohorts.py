@@ -118,6 +118,10 @@ def main():
     assert clicks.reviewed.sum()==len(reviewed) and not (clicks.reviewed & ~middle).any()
     cohorts = {'All clicks':np.ones(len(clicks),bool),'After coincidence':~close,
                'After review':~(close|clicks.reviewed),'After 40% screen':~(close|middle)}
+    cohorts.update({f'Review with spacing {um:g} um':~((clicks.nearest_click_um<um)|clicks.reviewed)
+                    for um in [.5,1.5,2.]})
+    cohorts.update({f'After {percent}% screen':~(close|(clicks.projection>=percent))
+                    for percent in [20,25,30,35,45,50]})
     # Fixed identity alignment on the established, uniquely assigned reference.
     projected_file = args.out/'projected_nerve.h5'
     pd.DataFrame(projected,index=released.index,columns=released.columns).to_hdf(projected_file,'pred_all',mode='w')
@@ -146,13 +150,16 @@ def main():
         loc = kept.t.to_numpy(),kept.j.to_numpy()
         for (method,mask),pred in predictions.items():
             if mask=='StarDist':
-                correct = kept.fate.eq('Unique mask') & (pred[loc]==kept.sd_label)
+                assignable = kept.fate.eq('Unique mask')
+                correct = assignable & (pred[loc]==kept.sd_label)
             else:
                 labels = nref[loc]
                 unique = ~pd.DataFrame({'t':loc[0],'label':labels}).duplicated(keep=False).to_numpy()
-                correct = unique & (pred[loc]==labels)
+                assignable = unique & np.isfinite(labels)
+                correct = assignable & (pred[loc]==labels)
             hits = int(correct.sum())
-            scores.append(dict(method=method,segmentation=mask,cohort=key,correct=hits,kept=len(kept),accuracy=hits/len(kept)))
+            scores.append(dict(method=method,segmentation=mask,cohort=key,correct=hits,kept=len(kept),accuracy=hits/len(kept),
+                               assignable=int(assignable.sum()),accuracy_assigned=hits/assignable.sum()))
     clicks.to_csv(args.out/'clicks.csv.gz',index=False)
     pd.DataFrame(counts).to_csv(args.out/'counts.csv',index=False)
     pd.DataFrame(scores).to_csv(args.out/'scores.csv',index=False)

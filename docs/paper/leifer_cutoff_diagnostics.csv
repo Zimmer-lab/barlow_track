@@ -1,0 +1,13 @@
+measure,lower,upper,clicks,same_mask,distinct_masks,offmask_either,negative_tail,reflected_with_new_rival
+spacing band (um),0.0,0.5,252,246.0,2.0,4.0,,
+spacing band (um),0.5,1.0,552,528.0,10.0,14.0,,
+spacing band (um),1.0,1.5,741,549.0,138.0,54.0,,
+spacing band (um),1.5,2.0,1750,742.0,713.0,295.0,,
+spacing band (um),2.0,3.0,10504,801.0,7640.0,2063.0,,
+projection tail (%),20.0,,20969,,,,459.0,8321.0
+projection tail (%),25.0,,16634,,,,177.0,5136.0
+projection tail (%),30.0,,13040,,,,85.0,2879.0
+projection tail (%),35.0,,9868,,,,37.0,1569.0
+projection tail (%),40.0,,7086,,,,19.0,903.0
+projection tail (%),45.0,,4776,,,,8.0,514.0
+projection tail (%),50.0,,3010,,,,4.0,291.0

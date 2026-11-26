@@ -1,0 +1,5 @@
+cohort,kept,excluded,shared_clicks,shared_objects,unique,offmask,two_native_centers,clicks_on_candidate_objects
+All clicks,119019,0,3484,1735,113012,2523,99,201
+After coincidence,118215,804,2702,1347,113002,2511,98,199
+After review,118211,808,2702,1347,112998,2511,98,199
+After 40% screen,111129,7890,1506,753,107112,2511,35,70

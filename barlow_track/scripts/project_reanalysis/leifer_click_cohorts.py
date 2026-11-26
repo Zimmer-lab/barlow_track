@@ -1,0 +1,170 @@
+"""Audit all Leifer clicks, then score tracking on identical pre- and post-review cohorts.
+
+Run shared_mask_spacing.py first. The diagnostic 40% screen includes clicks on
+shared masks. Mask occupancy is recomputed after each set of exclusions.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import h5py
+import numpy as np
+import pandas as pd
+import zarr
+from scipy.spatial.distance import cdist
+
+from score_leifer_methods import load_reference, match_native_tracks
+from plot_click_midpoints import centroid_line_percent
+
+SCALE = np.array([1.5, .3226, .3226])
+
+
+def hit_matrix(points, mask):
+    return mask[tuple(np.rint(points).astype(int).T)]
+
+
+def cohort_fates(clicks, keep):
+    kept = clicks.loc[keep].copy()
+    hit = kept.sd_label.gt(0)
+    shared = hit & kept.duplicated(['t','sd_label'],keep=False)
+    kept['fate'] = np.select([~hit,shared],['Off-mask miss','Shared-mask miss'],default='Unique mask')
+    return kept
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ('root','scratch','spacing','geometry','reviewed','out'):
+        parser.add_argument('--'+arg,required=True,type=Path)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True,exist_ok=True)
+    base = args.root/'wbfm_tracker_baseline'
+    sd = base/'leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
+    nv = base/'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2_nervegt'
+    masks = zarr.open(str(sd/'1-segmentation/masks.zarr'),mode='r')
+    sm = pd.read_pickle(sd/'1-segmentation/metadata.pickle')
+    nm = pd.read_pickle(nv/'1-segmentation/metadata.pickle')
+    names, st, gt = load_reference(sd,'sd_strict')
+    nv_names, ns, ng = load_reference(nv,'nerve_only')
+    np.testing.assert_array_equal(names,nv_names)
+    with h5py.File(args.root/'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb','r') as f:
+        group = f['processing/CalciumActivity']
+        pos = np.stack([group['NeuronCentroids'][n]['data'][:][:,[2,0,1]] for n in names],axis=1)
+        nref = np.stack([group['NeuronSegmentationID'][n][:] for n in names],axis=1)
+    tracks = args.scratch/'train/leifer_reseg'
+    released = pd.read_hdf(tracks/'nerve_tracker/nerve_dets_tracks.h5','pred_all')
+    assert released.index.equals(pd.RangeIndex(len(st)))
+    projected = np.full(released.shape,np.nan)
+    clicks = pd.read_csv(args.spacing)
+    lookup = pd.Index(names)
+    clicks['j'] = lookup.get_indexer(clicks.neuron)
+    assert not clicks.duplicated(['t','j']).any() and (clicks.j>=0).all()
+    raw = released.to_numpy()
+    def volume(item):
+        t, rows = item
+        frame = rows.copy()
+        frame['projection'] = np.nan
+        frame['nv_center_in_sd'] = 0
+        if t not in nm or nm[t].empty:
+            nref[t] = np.nan
+        else:
+            nref[t,~np.isin(nref[t],nm[t].index)] = np.nan
+        if t not in sm or sm[t].empty:
+            assert frame.sd_label.eq(0).all()
+            return frame
+        objs = sm[t]
+        centers = np.stack(objs.centroids)
+        on = frame.sd_label.gt(0)
+        points = pos[t,frame.loc[on,'j']]
+        own = objs.index.get_indexer(frame.loc[on,'sd_label'])
+        assert (own>=0).all()
+        if len(points) and len(objs)>1:
+            dist = cdist(points*SCALE,centers*SCALE)
+            dist[np.arange(len(points)),own] = np.inf
+            diff = (centers[dist.argmin(axis=1)]-centers[own])*SCALE
+            frame.loc[on,'projection'] = 100*np.sum((points-centers[own])*SCALE*diff,axis=1)/np.sum(diff*diff,axis=1)
+        if t not in nm or nm[t].empty:
+            return frame
+        native = nm[t]
+        seg = masks[t]
+        nv_hits = pd.Series(hit_matrix(np.stack(native.centroids),seg),index=native.index)
+        frame['nv_center_in_sd'] = frame.nerve_label.map(nv_hits).fillna(0).astype(int)
+        # Project released detection identities via their mask centroids. If two fall
+        # in one new mask, its closest contained centroid wins; an exact tie stays empty.
+        ids = np.flatnonzero(np.isin(raw[t],native.index))
+        if len(ids):
+            pts = np.stack(native.loc[raw[t,ids],'centroids'])
+            lab = hit_matrix(pts,seg)
+            for target in np.unique(lab[lab>0]):
+                which = np.flatnonzero(lab==target)
+                d = np.linalg.norm((pts[which]-objs.loc[target,'centroids'])*SCALE,axis=1)
+                wins = which[d==d.min()]
+                if len(wins)==1:
+                    projected[t,ids[wins[0]]] = target
+        return frame
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        clicks = pd.concat(pool.map(volume,clicks.groupby('t',sort=True)),ignore_index=True)
+    orig_geom = pd.read_csv(args.geometry)
+    check = orig_geom.merge(clicks[['t','neuron','projection']],on=['t','neuron'],validate='one_to_one')
+    assert len(check)==len(orig_geom)==(st==0).sum()
+    np.testing.assert_allclose(check.projection,centroid_line_percent(check),atol=1e-8)
+    np.testing.assert_allclose(nref[ns==0],ng[ns==0])
+    nref[(nref<=0)|(nref>=1000)] = np.nan
+    reviewed = pd.read_csv(args.reviewed).query("decision=='exclude'")
+    clicks['reviewed'] = pd.MultiIndex.from_frame(clicks[['t','neuron']]).isin(
+        pd.MultiIndex.from_frame(reviewed[['t','neuron']]))
+    close = clicks.nearest_click_um<1
+    middle = clicks.projection>=40
+    assert clicks.reviewed.sum()==len(reviewed) and not (clicks.reviewed & ~middle).any()
+    cohorts = {'All clicks':np.ones(len(clicks),bool),'After coincidence':~close,
+               'After review':~(close|clicks.reviewed),'After 40% screen':~(close|middle)}
+    # Fixed identity alignment on the established, uniquely assigned reference.
+    projected_file = args.out/'projected_nerve.h5'
+    pd.DataFrame(projected,index=released.index,columns=released.columns).to_hdf(projected_file,'pred_all',mode='w')
+    paths = [('NeRVE','NeRVE',tracks/'nerve_tracker/nerve_dets_tracks.h5'),
+             ('NeRVE (transferred)','StarDist',projected_file),
+             ('BarlowTrack base','NeRVE',tracks/'error_patterns/base_nervegt.h5'),
+             ('BarlowTrack base','StarDist',tracks/'error_patterns/base_centroidgt.h5'),
+             ('fDNC','NeRVE',args.scratch/'fdnc/leifer/fdnc_leifer_nervegt_t10+4spread_swap_mirror_rescaled_multi_tracks.h5'),
+             ('fDNC','StarDist',args.scratch/'fdnc/leifer/fdnc_leifer_stardist_t10+4spread_swap_mirror_rescaled_multi_tracks.h5')]
+    predictions = {(method,mask):match_native_tracks(path,ng if mask=='NeRVE' else gt,names)
+                   for method,mask,path in paths}
+    scores,counts = [],[]
+    for key,keep in cohorts.items():
+        kept = cohort_fates(clicks,keep)
+        clicks[key] = kept.fate.reindex(clicks.index).fillna('Excluded')
+        shared = kept[kept.fate=='Shared-mask miss']
+        groups = shared.groupby(['t','sd_label'])
+        both_centers = shared[(shared.nerve_label.between(1,999))&(shared.nv_center_in_sd==shared.sd_label)]
+        supported = both_centers.groupby(['t','sd_label']).nerve_label.nunique()
+        candidate = supported[supported>=2].index
+        counts.append(dict(cohort=key,kept=len(kept),excluded=len(clicks)-len(kept),shared_clicks=len(shared),
+                           shared_objects=groups.ngroups,unique=(kept.fate=='Unique mask').sum(),
+                           offmask=(kept.fate=='Off-mask miss').sum(),two_native_centers=len(candidate),
+                           clicks_on_candidate_objects=groups.size().reindex(candidate).sum()))
+        clicks.loc[shared.index,key+' two centers'] = pd.MultiIndex.from_frame(shared[['t','sd_label']]).isin(candidate)
+        loc = kept.t.to_numpy(),kept.j.to_numpy()
+        for (method,mask),pred in predictions.items():
+            if mask=='StarDist':
+                correct = kept.fate.eq('Unique mask') & (pred[loc]==kept.sd_label)
+            else:
+                labels = nref[loc]
+                unique = ~pd.DataFrame({'t':loc[0],'label':labels}).duplicated(keep=False).to_numpy()
+                correct = unique & (pred[loc]==labels)
+            hits = int(correct.sum())
+            scores.append(dict(method=method,segmentation=mask,cohort=key,correct=hits,kept=len(kept),accuracy=hits/len(kept)))
+    clicks.to_csv(args.out/'clicks.csv.gz',index=False)
+    pd.DataFrame(counts).to_csv(args.out/'counts.csv',index=False)
+    pd.DataFrame(scores).to_csv(args.out/'scores.csv',index=False)
+    print(pd.DataFrame(counts).to_string(index=False))
+    print(pd.DataFrame(scores).to_string(index=False))
+    print('Centroid-transfer coverage',np.isfinite(projected).sum(),'of',np.isfinite(raw).sum())
+    for title,selector in [('Coincident in raw shared masks',close & clicks.shared_um.notna()),
+                           ('40% among legacy shared after coincidence',(clicks.status==2)&middle),
+                           ('1 to <2 um within legacy shared masks',(clicks.status==2)&(clicks.shared_um<2)),
+                           ('40% among all noncoincident clicks',~close&middle)]:
+        print(title,selector.sum())
+
+
+if __name__=='__main__':
+    main()

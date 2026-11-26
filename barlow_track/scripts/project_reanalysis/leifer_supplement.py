@@ -9,11 +9,12 @@ import h5py
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import Rectangle
+from matplotlib.patches import FancyArrowPatch, Rectangle
 from matplotlib.ticker import FuncFormatter
 import numpy as np
 import pandas as pd
 import zarr
+from scipy.stats import norm
 
 from plot_click_midpoints import centroid_line_percent
 
@@ -125,7 +126,7 @@ def midpoint_examples(fig, selected, raw, sd, nv):
                     mark_excluded(ax,local[0])
 
 
-def histograms(fig, clicks, selected, scores, diagnostics):
+def histograms(fig, clicks, selected, mixture, diagnostics):
     for column,title in enumerate(['Distance to the nearest other click','Position on the centroid line']):
         left = LEFT[column]
         heading(fig,left,.627,'cd'[column],title)
@@ -152,19 +153,25 @@ def histograms(fig, clicks, selected, scores, diagnostics):
             v = clicks.loc[clicks.nearest_click_um>=1,'projection'].dropna()
             bins = np.arange(-70,112,2)
             ax.hist(v,bins=bins,color=TEAL)
-            ax.axvline(25,color=GRAY,ls=':',lw=.9,label='25%')
-            ax.axvline(40,color=RUST,ls='--',lw=.9,label='40%')
-            ax.legend(loc='upper left',fontsize=6.4,frameon=False,handlelength=1.2,borderpad=0)
+            fit = mixture.query("cohort=='all' and components==2")
+            assert fit.n.eq(len(v)).all()
+            grid = np.linspace(bins.min(),bins.max(),800)
+            curves = [r.weight*norm.pdf(grid,r.mean,r.sd)*len(v)*2 for r in fit.itertuples()]
+            ax.plot(grid,sum(curves),color=INK,lw=1.0,label='Two-Gaussian fit')
+            ax.plot(grid,curves[-1],color=RUST,ls=':',lw=1.2,label='Broader component')
+            boundary = fit.upper_crossover.iloc[0]
+            ax.axvline(boundary,color=RUST,ls='--',lw=.8)
+            ax.legend(loc='upper right',fontsize=6.1,frameon=False,handlelength=1.35,borderpad=0)
             ax.set(xlim=(-70,110),xticks=[-50,0,50,100])
             ax.set_xlabel('From assigned centroid (0%) to rival (100%)',fontsize=7.8,labelpad=1)
-            ax.text(.98,.42,'50% = halfway',transform=ax.transAxes,ha='right',color=GRAY,fontsize=7)
+            ax.text(.98,.32,'50% = halfway',transform=ax.transAxes,ha='right',color=GRAY,fontsize=7)
             for i,percent in enumerate(centroid_line_percent(selected)):
-                ax.plot(percent,.93-.105*i,'v',ms=3.8,color=RUST,transform=ax.get_xaxis_transform())
+                ax.plot(percent,.53-.087*i,'v',ms=3.8,color=RUST,transform=ax.get_xaxis_transform())
             note(fig,left+.030,.605,f'{len(v):,} on-mask clicks after C (see E)',7.5)
-            method = scores.loc[('BarlowTrack base','StarDist')]
-            note(fig,left+.030,.448,'If all flagged clicks were excluded, BarlowTrack scores\n'
-                 f'{100*method.loc["After 25% screen","accuracy"]:.2f}% at 25% and '
-                 f'{100*method.loc["After 40% screen","accuracy"]:.2f}% at 40%.',7.1)
+            crossings = mixture.query("cohort=='all' and components>1 and rank==1").sort_values('components')
+            values = ', '.join(f'{v:.1f}' for v in crossings.upper_crossover)
+            note(fig,left+.030,.448,f'Rightward crossovers: {values}% (2, 3, 4 components).\n'
+                 'Each fitted density has one peak.',7.1)
 
 
 def text(fig,x,y,value,right=False,bold=False,size=8.1,color=INK):
@@ -186,59 +193,78 @@ def accounting(fig,clicks,counts):
     assert on == clicks.loc[clicks.nearest_click_um>=1,'projection'].notna().sum()
     assert on-nreview==review['unique']+review.shared_clicks
     assert review.offmask+review.shared_clicks+review['unique']==review.kept==after_c.kept-nreview
-    text(fig,.074,.358,f'{original.kept:,} original clicks  −  {nclose:,} coincident clicks (A, C)  =  {after_c.kept:,} remaining',size=9.0)
-    rule(fig,.074,.945,.340)
-    text(fig,.074,.320,'Where the remaining clicks land',size=8.2,color=TEAL)
-    text(fig,.557,.320,'Clicks kept for scoring',size=8.2,color=TEAL)
-    for y,label,n in [(.296,'Inside a mask (shown in D)',on),(.272,'Outside all masks',after_c.offmask)]:
-        text(fig,.074,y,label)
-        text(fig,.476,y,f'{n:,}',True)
-    text(fig,.074,.245,f'Exclude {nreview} reviewed on-mask clicks (B).',size=7.9)
-    for y,label,n in [(.296,'One click in mask',review['unique']),(.272,'Shared mask (miss)',review.shared_clicks),
-                      (.248,'Outside all masks (miss)',review.offmask)]:
-        text(fig,.557,y,label)
-        text(fig,.945,y,f'{n:,}',True)
-    rule(fig,.557,.945,.235)
-    text(fig,.557,.220,'Reviewed denominator')
-    text(fig,.945,.220,f'{review.kept:,}',True)
+    def center(x,y,label,size,color=INK):
+        fig.text(x,y,label,ha='center',va='center',fontsize=size,color=color)
+
+    def arrow(start,end):
+        fig.add_artist(FancyArrowPatch(start,end,transform=fig.transFigure,arrowstyle='-|>',
+                                       mutation_scale=7,color=GRAY,linewidth=.7))
+
+    nodes = [( .138,original.kept,'Original clicks'),(.496,after_c.kept,'After C'),
+             (.847,review.kept,'Reviewed clicks in F')]
+    for x,n,label in nodes:
+        center(x,.351,f'{n:,}',10.2)
+        center(x,.332,label,7.7)
+    for x1,x2,n,label in [(.216,.416,nclose,'<1 µm apart'),(.573,.768,nreview,'verified in images')]:
+        arrow((x1,.350),(x2,.350))
+        center((x1+x2)/2,.364,f'−{n:,}',8.5,RUST)
+        center((x1+x2)/2,.332,label,7.5)
+    center(.5,.300,'StarDist assignment of the reviewed clicks',8.0,TEAL)
+    rule(fig,.099,.901,.286)
+    for x,n,label in [(.203,review['unique'],'unique mask'),(.500,review.shared_clicks,'shared mask · miss'),
+                      (.801,review.offmask,'off mask · miss')]:
+        center(x,.270,f'{n:,}  {label}',8.0)
 
 
-def accuracies(fig,scores,counts):
-    heading(fig,.043,.201,'f','Tracking accuracy on the same clicks')
-    xs = [.074,.365,.529,.669,.810,.943]
-    for x1,x2,title in [(xs[2],xs[3],'NeRVE masks'),(xs[4],xs[5],'StarDist masks')]:
-        fig.text((x1+x2)/2-.03,.169,title,ha='center',fontsize=8.3,color=TEAL)
-    for i,(x,title) in enumerate(zip(xs,['Tracker','Published*','All clicks','After review','All clicks','After review'])):
-        text(fig,x,.151,title,right=i>0,size=7.8)
-    rule(fig,xs[0],xs[-1],.139)
-    data = []
-    for name,paper in [('NeRVE',82.9),('fDNC',79.1),('BarlowTrack',97.4)]:
-        row = [paper]
-        for masks in ['NeRVE','StarDist']:
-            method = 'BarlowTrack base' if name=='BarlowTrack' else name
-            if masks=='StarDist' and name=='NeRVE':
-                method = 'NeRVE (transferred)'
-            for cohort in ['All clicks','After review']:
-                row.append(100*scores.loc[(method,masks,cohort),'accuracy'])
-        data.append(row)
-    best = np.max(data,axis=0)
-    for cohort in ['All clicks','After review']:
-        assert (scores.xs(cohort,level='cohort').kept==counts.loc[cohort,'kept']).all()
-    for i,(name,row) in enumerate(zip(['NeRVE','fDNC','BarlowTrack'],data)):
-        y = .123-.020*i
-        text(fig,xs[0],y,name)
-        for k,v in enumerate(row):
-            suffix = '*' if k==0 else ('†' if i==0 and k>=3 else '')
-            val = f'{v:.1f}' if k==0 else f'{v:.2f}'
-            text(fig,xs[k+1],y,val+'%'+suffix,True,v==best[k],8.1)
-    note(fig,.074,.065,'* NeRVE and fDNC: mean accuracy on labeled template–test matches (Yu et al., Fig. 3C).\n'
-         '   Published BarlowTrack tracked manual points only. All-click and reviewed scores include segmentation misses.\n'
-         '† Released NeRVE tracks transferred onto StarDist masks. BarlowTrack uses the same base network throughout the reruns.',7.1)
+def accuracies(fig,scores,counts,pairwise,boundary):
+    heading(fig,.043,.242,'f','Tracking accuracy and maximum possible score (%)')
+    cols = [.060,.253,.400,.544,.664,.804,.940]
+    for x1,x2,title in [(cols[1],cols[2],'Labeled volume pairs'),(cols[3],cols[4],'NeRVE masks'),
+                        (cols[5],cols[6],'StarDist masks')]:
+        fig.text((x1+x2)/2,.210,title,ha='center',fontsize=8.2,color=TEAL)
+    for x,label in zip(cols[1:],['Published*','Local range*','All clicks','Reviewed','All clicks','Reviewed']):
+        fig.text(x,.191,label,ha='center',fontsize=7.5)
+    text(fig,cols[0],.196,'Tracker',size=7.8)
+    rule(fig,.060,.974,.183)
+    groups = [(mask,cohort) for mask in ['NeRVE','StarDist'] for cohort in ['All clicks','After review']]
+    methods = ['NeRVE','fDNC','BarlowTrack']
+    data,ceilings = [],[]
+    for mask,cohort in groups:
+        group = scores.xs((mask,cohort),level=('segmentation','cohort'))
+        assert group.kept.eq(counts.loc[cohort,'kept']).all() and group.ceiling.nunique()==1
+        ceilings.append(100*group.ceiling.iloc[0])
+        data.append([100*group.loc[('NeRVE (transferred)' if mask=='StarDist' else 'NeRVE'),'accuracy'],
+                     100*group.loc['fDNC','accuracy'],100*group.loc['BarlowTrack base','accuracy']])
+    for i,name in enumerate(methods):
+        y = .169-.020*i
+        text(fig,cols[0],y,name,size=8.0)
+        local = 100*pairwise.loc[pairwise.method==name,'mean_pair_accuracy']
+        entries = [(['82.9','79.1','—'][i],i==0),
+                   ((f'{local.min():.1f}–{local.max():.1f}' if len(local) else '—'),False)]
+        entries.extend([(f'{col[i]:.2f}'+('†' if i==0 and j>=2 else ''),col[i]==max(col))
+                        for j,col in enumerate(data)])
+        for x,(value,bold) in zip(cols[1:],entries):
+            fig.text(x,y,value,ha='center',va='center',fontsize=7.9,weight='bold' if bold else 'normal')
+    rule(fig,.060,.974,.116)
+    text(fig,cols[0],.103,'Scoring ceiling',size=7.8,color=TEAL)
+    for x,value in zip(cols[1:],[100,100]+ceilings):
+        fig.text(x,.103,f'{value:g}' if value==100 else f'{value:.2f}',ha='center',va='center',fontsize=7.9,color=TEAL)
+    native = scores.xs(('NeRVE','All clicks'),level=('segmentation','cohort'))
+    text(fig,.060,.080,f'Among uniquely assigned NeRVE-mask clicks, NeRVE scores {100*native.loc["NeRVE","accuracy_assigned"]:.2f}% '
+         f'and fDNC {100*native.loc["fDNC","accuracy_assigned"]:.2f}%.',size=7.5,color=GRAY)
+    method = scores.loc[('BarlowTrack base','StarDist')]
+    text(fig,.060,.060,'If every on-mask click at or above a cutoff were removed after C (BarlowTrack on StarDist)',size=7.8)
+    for x,cohort,threshold in [( .065,'After two-component crossover',boundary),
+                               (.378,'After 25% screen',25),(.700,'After 40% screen',40)]:
+        row = method.loc[cohort]
+        number = counts.loc['After coincidence','kept']-row.kept
+        text(fig,x,.040,f'≥{threshold:.1f}%: {number:,.0f} removed',size=7.4,color=GRAY)
+        text(fig,x,.022,f'{row.correct:,.0f}/{row.kept:,.0f} = {100*row.accuracy:.2f}%',size=7.4)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for arg in ('revision-root','audit','reviewed','cohorts','diagnostics','out'):
+    for arg in ('revision-root','audit','reviewed','cohorts','diagnostics','mixture','pairwise','out'):
         p.add_argument('--'+arg,required=True,type=Path)
     args = p.parse_args()
     clicks = pd.read_csv(args.cohorts/'clicks.csv.gz')
@@ -263,9 +289,11 @@ def main():
         coincident_example(fig,*data,f['processing/CalciumActivity/NeuronCentroids'],clicks)
         midpoint_examples(fig,selected,*data)
     note(fig,LEFT[0]+.032,.687,'Red boxes mark excluded clicks in A and B.\nTriangles mark their positions below. Bars, 2 µm.',7.5)
-    histograms(fig,clicks,selected,scores,pd.read_csv(args.diagnostics))
+    mixture = pd.read_csv(args.mixture)
+    histograms(fig,clicks,selected,mixture,pd.read_csv(args.diagnostics))
     accounting(fig,clicks,counts)
-    accuracies(fig,scores,counts)
+    boundary = mixture.query("cohort=='all' and components==2 and rank==1").upper_crossover.item()
+    accuracies(fig,scores,counts,pd.read_csv(args.pairwise),boundary)
     fig.savefig(args.out,dpi=320)
     plt.close(fig)
 

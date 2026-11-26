@@ -35,6 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ('root','scratch','spacing','geometry','reviewed','out'):
         parser.add_argument('--'+arg,required=True,type=Path)
+    parser.add_argument('--mixture',type=Path,help='Optional panel D fit for cutoff sensitivity')
     args = parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     base = args.root/'wbfm_tracker_baseline'
@@ -122,6 +123,12 @@ def main():
                     for um in [.5,1.5,2.]})
     cohorts.update({f'After {percent}% screen':~(close|(clicks.projection>=percent))
                     for percent in [20,25,30,35,45,50]})
+    if args.mixture:
+        fit = pd.read_csv(args.mixture).query("cohort=='all' and components==2 and rank==1").squeeze()
+        assert fit.n == clicks.loc[~close,'projection'].count() and np.isfinite(fit.upper_crossover)
+        flagged = clicks.projection >= fit.upper_crossover
+        assert (~close & flagged).sum() == fit.at_or_above
+        cohorts['After two-component crossover'] = ~(close | flagged)
     # Fixed identity alignment on the established, uniquely assigned reference.
     projected_file = args.out/'projected_nerve.h5'
     pd.DataFrame(projected,index=released.index,columns=released.columns).to_hdf(projected_file,'pred_all',mode='w')
@@ -159,7 +166,7 @@ def main():
                 correct = assignable & (pred[loc]==labels)
             hits = int(correct.sum())
             scores.append(dict(method=method,segmentation=mask,cohort=key,correct=hits,kept=len(kept),accuracy=hits/len(kept),
-                               assignable=int(assignable.sum()),accuracy_assigned=hits/assignable.sum()))
+                               assignable=int(assignable.sum()),ceiling=assignable.mean(),accuracy_assigned=hits/assignable.sum()))
     clicks.to_csv(args.out/'clicks.csv.gz',index=False)
     pd.DataFrame(counts).to_csv(args.out/'counts.csv',index=False)
     pd.DataFrame(scores).to_csv(args.out/'scores.csv',index=False)

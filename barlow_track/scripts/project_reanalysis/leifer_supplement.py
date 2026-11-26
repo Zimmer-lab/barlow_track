@@ -24,13 +24,14 @@ LIGHT = '#bbd4d3'
 GREEN = '#7bf1a5'
 PINK = '#fb85cd'
 GOLD = '#ffcd58'
+LAVENDER = '#b7a3ff'
 CYAN = '#59e8ff'
 RUST = '#a54538'
 SPACING = np.array([.3226, .3226, 1.5])
 LEFT = [.043, .503]
 WIDTH = [.408, .455]
 # Panel E and both mask groups in F use these columns in the same order.
-COHORTS = [('All','All clicks',None),('40%','After 40% screen',40),('30%','After 30% screen',30),
+COHORTS = [('All','After coincidence',None),('40%','After 40% screen',40),('30%','After 30% screen',30),
            ('25%','After 25% screen',25)]
 
 # The first three columns follow one identity/pair. The rest are separate volumes.
@@ -116,8 +117,9 @@ def coincident_example(fig, raw, sd, nv, positions, clicks):
         for k,label in enumerate(['Raw','StarDist','NeRVE']):
             ax = image_grid(fig,0,i,k,len(PAIR_FRAMES),red,str(t),label,first+'/'+second)
             if k:
-                volume,color = (current,GREEN) if k==1 else (original,GOLD)
-                for obj in np.unique(volume[volume>0]):
+                volume,field,colors = ((current,'sd_label',(GREEN,PINK)) if k==1
+                                       else (original,'nerve_label',(GOLD,LAVENDER)))
+                for obj,color in zip(frame[field].unique(),colors):
                     outline(ax,volume,obj,color,linewidth=.75)
                 click(ax,local[1,:2],second=True)
                 click(ax,local[0,:2])
@@ -203,17 +205,17 @@ def accounting(fig,clicks,counts):
     assert len(after_c)==counts.loc['After coincidence','kept']
     assert after_c.projection.notna().equals(after_c.sd_label.gt(0))
     for _,cohort,cutoff in COHORTS:
-        kept = clicks if cutoff is None else after_c.loc[~after_c.projection.ge(cutoff)]
+        kept = after_c if cutoff is None else after_c.loc[~after_c.projection.ge(cutoff)]
         on = kept.sd_label.gt(0)
         shared = on & kept.duplicated(['t','sd_label'],keep=False)
         actual = [len(kept),(on & ~shared).sum(),shared.sum(),(~on).sum()]
         np.testing.assert_array_equal(actual,counts.loc[cohort,['kept','unique','shared_clicks','offmask']])
         assert sum(actual[1:])==actual[0]
 
-    text(fig,.060,.420,'Clicks excluded',size=8.6,color=TEAL)
+    text(fig,.060,.420,f'{len(clicks):,} manual clicks',size=8.6,color=TEAL)
     close = len(clicks)-len(after_c)
     text(fig,.060,.389,f'<1 µm     −{close:,} ({close/len(clicks):.2%})',size=8.3)
-    text(fig,.060,.363,f'{len(after_c):,} clicks remain',size=8.4)
+    text(fig,.060,.363,f'All = {len(after_c):,} clicks',size=8.4)
     rule(fig,.060,.364,.348)
     for (label,cohort,_),y in zip(COHORTS[1:],[.327,.303,.279]):
         removed = len(after_c)-counts.loc[cohort,'kept']
@@ -224,7 +226,7 @@ def accounting(fig,clicks,counts):
         text(fig,x,.385,label,right=True,size=8.1)
     rule(fig,.390,.961,.372)
     for field,label,y in [('unique','Alone in a mask',.355),('shared_clicks','Shares a mask (miss)',.332),
-                          ('offmask','Outside masks (miss)',.309),('kept','Clicks scored in F',.278)]:
+                          ('offmask','Outside masks (miss)',.309),('kept','Clicks scored in f',.278)]:
         text(fig,.390,y,label,size=7.9)
         for x,(_,cohort,_) in zip(cols,COHORTS):
             text(fig,x,y,f'{counts.loc[cohort,field]:,}',right=True,size=8.0)
@@ -303,6 +305,9 @@ def main():
         data = (f['acquisition/CalciumImageSeries/data'],sd,f['processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data'])
         pair_distances = coincident_example(fig,*data,f['processing/CalciumActivity/NeuronCentroids'],clicks)
         midpoint_sequence(fig,selected,*data,pd.read_pickle(sd_root/'1-segmentation/metadata.pickle'))
+    for x,label in [(.273,'3D distance between clicks (µm)'),
+                    (.753,'Click position toward neighboring center (%)')]:
+        fig.text(x,.686,label,ha='center',fontsize=7.6)
     histograms(fig,clicks,selected,pair_distances)
     accounting(fig,clicks,counts)
     accuracies(fig,scores,counts,pd.read_csv(args.pairwise))

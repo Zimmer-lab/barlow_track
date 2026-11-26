@@ -1,0 +1,77 @@
+# Novel-condition recordings of Fig. 4 and Fig. S2 (paper: fig_more_datasets / supp_more_datasets; TEST_PLAN T8).
+#
+# Each condition is re-tracked with the revision network, keeping the original segmentation (wbfm make_project_like
+# with preprocessing, segmentation and training_data linked to the original project). The original projects were
+# found in barlow_track/notebooks/paper/fig_more_datasets.ipynb (the notebook that made the preprint panels).
+#
+# `baseline` is the Zimmer GT recording; it only enters the S2 g-i distance boxplots, on its GT tracks, as before.
+
+# Trial 59 recipe (round_shared_v1, the frozen recipe) trained on Zimmer 2022-11-28, the same recording the
+# preprint's Zimmer baseline network (barlow_ZIM2165_Gcamp7b_worm1-2022_11_28_from_search/trial_13) was trained on.
+network: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files/round_shared_v1/trial_59/zimmer_1128/resnet50.pth
+
+# New wbfm projects: <new_projects_root>/<condition key>/<original project folder name>/
+new_projects_root: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/novel_conditions
+# Cached panel data, logs and figures (not in the repo)
+output_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/revision_analysis/novel_conditions
+
+tracking:
+  tracking_mode: label_propagation
+  labelprop_recipe: v2
+  seed: 0
+  # Embed crops + keypoints through the position branch, as eval_accuracy --mode trained does (unset = legacy,
+  # image backbone only, which ignores trial 59's ViSNet)
+  descriptor_stage: auto
+
+conditions:
+  fast:
+    label: Fast worms
+    short: Fast
+    description: 1% agarose (less viscous environment, fast animals)
+    figure: fig_more_datasets
+    panels: a-c
+    original: /lisc/data/scratch/neurobiology/zimmer/ItamarLev/WBFM/WBFM_projects/mutant_screen/2025-03-10_14-57_control_1per_vulvaR_worm1_again-2025-03-10/project_config.yaml
+    original_network: /lisc/scratch/neurobiology/zimmer/wbfm/TrainedBarlow/barlow_ZIM2165_Gcamp7b_worm1-2022_11_28_from_search/trial_13/resnet50.pth
+  high_mag:
+    label: High magnification
+    short: High magnification
+    description: 63x oil objective (vs 40x); physical_units in the project config still say 0.325 um/px (40x value)
+    figure: fig_more_datasets
+    panels: d-f
+    original: /lisc/data/scratch/neurobiology/zimmer/ItamarLev/WBFM/WBFM_projects/63x_test/2025-07-23_15-24_control_1per_63x_oil_test_worm1-2025-07-23/project_config.yaml
+    original_network: /lisc/scratch/neurobiology/zimmer/wbfm/TrainedBarlow/barlow_ZIM2165_Gcamp7b_worm1-2022_11_28_from_search/trial_13/resnet50.pth
+  larval:
+    label: Larval worms
+    short: Larval
+    description: L3 larvae, 40x objective
+    figure: fig_more_datasets
+    panels: g-i
+    original: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/jalaja/10072025/2025-07-05_Jalaja_L3/2025-07-05_16-52_FM7bL3_worm3-2025-07-05/project_config.yaml
+    original_network: /lisc/scratch/neurobiology/zimmer/wbfm/TrainedBarlow/barlow_ZIM2165_Gcamp7b_worm1-2022_11_28_from_search/trial_13/resnet50.pth
+    # The notebook shaded this recording from the manual behavior annotation
+    use_manual_behavior_annotation: true
+  neuropal:
+    label: Neuropal
+    short: Neuropal
+    description: NeuroPAL background (dim, variable reference channel), 3% agarose
+    figure: supp_more_datasets
+    panels: a-c
+    # Renamed since the notebook (was ..._NP_3per_worm1-2023-05-19)
+    original: /lisc/data/scratch/neurobiology/zimmer/ItamarLev/feedback_story/WBFM/2023-05-19_15-40_ZIM2165_NP_control_3per_worm1-2023-05-19/project_config.yaml
+    original_network: /lisc/data/scratch/neurobiology/zimmer/wbfm/TrainedBarlow/barlow_ZIM2165_NP_3per_worm1-2023-05-19/resnet50.pth
+  marker:
+    label: Marker perturbation
+    short: Marker perturbation
+    description: AVB HisCl strain with histamine (additional genetic marker)
+    figure: supp_more_datasets
+    panels: d-f
+    original: /lisc/data/scratch/neurobiology/zimmer/zihaozhai/WBFM/project/AVBhiscl_all/histamin/2025-06-06_17-10_AVBhiscl_histamin_2per_worm5-2025-06-06/project_config.yaml
+    original_network: /lisc/scratch/neurobiology/zimmer/wbfm/TrainedBarlow/barlow_project_AVBHisCl/resnet50.pth
+  baseline:
+    label: Baseline
+    short: Baseline
+    description: Zimmer GT recording 2022-11-28, 2% agarose; GT tracks, not re-tracked. The _updated_format copy (the benchmark's zimmer_1128); the notebook's original folder no longer loads (no exposure_time)
+    figure: supp_more_datasets
+    panels: g-i
+    retrack: false
+    original: /lisc/data/scratch/neurobiology/zimmer/fieseler/wbfm_projects/manually_annotated/paper_data/ZIM2165_Gcamp7b_worm1-2022_11_28_updated_format/project_config.yaml

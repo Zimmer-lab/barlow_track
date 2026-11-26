@@ -2,8 +2,11 @@
 
 Layout as in the preprint: per condition a heatmap (rows clustered by correlation, as seaborn.clustermap did), stacked
 traces of manually ID'd neurons with reversals shaded, and a histogram of track coverage; S2 adds the displacement and
-nearest-neighbour boxplots over all conditions. Text stays text in the SVG (svg.fonttype none); heatmaps are embedded
-rasters so the files stay small.
+nearest-neighbour boxplots over all conditions. Heatmaps are embedded rasters so the files stay small.
+
+Text is written as vector outlines by default: the paper's \\includesvg (svg package, inkscapelatex) would otherwise hand
+every label to LaTeX, which re-sets it in the document font and stops on non-ASCII characters (the ≥ and Δ here).
+--editable_text keeps text as text, for touching a figure up in Inkscape.
 
     python -m barlow_track.scripts.paper_scripts.revision.novel_conditions.make_figures [--source original] [--out DIR]
 
@@ -11,6 +14,8 @@ Writes <out>/fig_more_datasets.svg, supp_more_datasets.svg (+ .png previews) and
 """
 import argparse
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 import matplotlib
@@ -43,13 +48,13 @@ HEATMAP_TICKS = [120, 240, 360, 480]
 HEAT_VMAX = 0.6
 
 
-def style():
+def style(editable_text=False):
     plt.rcParams.update({
         'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation Sans', 'DejaVu Sans'],
         'font.size': FONT, 'axes.titlesize': FONT + 1, 'axes.labelsize': FONT, 'xtick.labelsize': FONT - 1,
         'ytick.labelsize': FONT - 1, 'legend.fontsize': FONT - 1, 'axes.linewidth': 0.6,
         'xtick.major.width': 0.6, 'ytick.major.width': 0.6, 'xtick.major.size': 2.5, 'ytick.major.size': 2.5,
-        'axes.spines.top': False, 'axes.spines.right': False, 'svg.fonttype': 'none', 'savefig.dpi': 300,
+        'axes.spines.top': False, 'axes.spines.right': False, 'svg.fonttype': 'none' if editable_text else 'path', 'savefig.dpi': 300,
     })
 
 
@@ -275,8 +280,12 @@ def fig_compare(cfg, orig, new, out):
 
 
 def save(fig, stem):
-    fig.savefig(stem.with_suffix('.svg'))
-    fig.savefig(stem.with_suffix('.png'), dpi=200)
+    """Render to local disk, then copy: many small writes to the soft-mounted /lisc share can fail mid-file."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for suffix, kw in [('.svg', {}), ('.png', dict(dpi=200))]:
+            local = Path(tmp) / (stem.name + suffix)
+            fig.savefig(local, **kw)
+            shutil.copyfile(local, stem.with_suffix(suffix))
     plt.close(fig)
     print(f'wrote {stem}.svg')
 
@@ -285,12 +294,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--source', choices=['new', 'original'], default='new')
     ap.add_argument('--out', help='output folder (default <output_dir>/figures/<source>)')
+    ap.add_argument('--editable_text', action='store_true', help='keep SVG text as text (not for \\includesvg)')
     a = ap.parse_args()
     cfg = load_conditions()
     cache = Path(cfg['output_dir']) / 'cache' / a.source
     out = Path(a.out or Path(cfg['output_dir']) / 'figures' / a.source)
     out.mkdir(parents=True, exist_ok=True)
-    style()
+    style(a.editable_text)
     data = {k: load(cache, k) for k in MAIN + SUPP + ['baseline'] if (cache / k / 'meta.json').exists()}
     missing = [k for k in MAIN + SUPP + ['baseline'] if k not in data]
     if missing:

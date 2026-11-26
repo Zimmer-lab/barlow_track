@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
+from matplotlib.transforms import Bbox
 import numpy as np
 import pandas as pd
 import zarr
@@ -29,7 +30,8 @@ SPACING = np.array([.3226, .3226, 1.5])
 LEFT = [.043, .503]
 WIDTH = [.408, .455]
 # Panel E and both mask groups in F use these columns in the same order.
-COHORTS = [('All','All clicks',None),('40%','After 40% screen',40),('30%','After 30% screen',30)]
+COHORTS = [('All','All clicks',None),('40%','After 40% screen',40),('30%','After 30% screen',30),
+           ('25%','After 25% screen',25)]
 
 
 def heading(fig, x, y, letter, title):
@@ -43,7 +45,7 @@ def note(fig, x, y, string, size=8):
 
 def click(ax, xy, second=False):
     x, y = xy
-    marker, color = ('o', GOLD) if second else ('+', CYAN)
+    marker, color = ('o' if second else '+'), CYAN
     for edge, width in [('#17232b', 1.75), (color, 1.0)]:
         ax.plot(y, x, marker, ms=5.2, mec=edge, mfc='none', mew=width)
 
@@ -97,18 +99,25 @@ def coincident_example(fig, raw, sd, nv, positions, clicks):
     names = ['neuron_010','neuron_047']
     for i,t in enumerate([764,765,766]):
         points = np.stack([positions[n]['data'][t] for n in names])
-        red, _, _, local = crop(raw,sd,nv,t,points,half=14)
+        red, current, original, local = crop(raw,sd,nv,t,points,half=14)
         distance = np.linalg.norm((points[0]-points[1])*SPACING)
-        if i==1:
-            assert (clicks.loc[(clicks.t==t)&clicks.neuron.isin(names),'status']==1).all()
-        for k,label in enumerate(['Raw','Clicks']):
-            ax = image_grid(fig,0,i,k,3,red,f'{t}',label)
+        frame = clicks.loc[clicks.t.eq(t)].set_index('neuron').loc[names]
+        voxels = tuple(np.rint(local).astype(int).T)
+        for volume,field in [(current,'sd_label'),(original,'nerve_label')]:
+            np.testing.assert_array_equal(volume[voxels],frame[field])
+            assert frame[field].nunique()==(1 if i==1 else 2)
+        for k,label in enumerate(['Raw','StarDist','NeRVE']):
+            ax = image_grid(fig,0,i,k,3,red,str(t),label)
             if k:
+                volume,color = (current,GREEN) if k==1 else (original,GOLD)
+                for obj in np.unique(volume[volume>0]):
+                    outline(ax,volume,obj,color,linewidth=.75)
                 click(ax,local[1,:2],second=True)
                 click(ax,local[0,:2])
-                if i==1:
+                if distance<1:
                     mark_excluded(ax)
-                ax.text(.5,-.07,f'{distance:.2f} µm',transform=ax.transAxes,ha='center',va='top',fontsize=7)
+                if k==2:
+                    ax.text(.5,-.07,f'{distance:.2f} µm',transform=ax.transAxes,ha='center',va='top',fontsize=7)
 
 
 def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
@@ -159,6 +168,7 @@ def histograms(fig, clicks, selected):
             bins = np.arange(-70,112,2)
             ax.hist(v,bins=bins,color=LIGHT)
             ax.hist(v[v>=30],bins=bins[bins>=30],color=RUST)
+            ax.axvline(25,color=GRAY,ls='-.',lw=.9,label='25% cutoff')
             ax.axvline(30,color=RUST,ls='--',lw=1.05,label='30% cutoff')
             ax.axvline(40,color=INK,ls=':',lw=1.05,label='40% cutoff')
             ax.legend(loc='upper left',frameon=False,fontsize=7.2,handlelength=1.4,borderpad=.1)
@@ -190,46 +200,48 @@ def accounting(fig,clicks,counts):
         np.testing.assert_array_equal(actual,counts.loc[cohort,['kept','unique','shared_clicks','offmask']])
         assert sum(actual[1:])==actual[0]
 
-    text(fig,.067,.417,'Exclusions for the two cutoffs',size=8.6,color=TEAL)
-    text(fig,.067,.385,f'{len(clicks):,} − {len(clicks)-len(after_c):,} within 1 µm',size=8.6)
-    text(fig,.067,.358,f'= {len(after_c):,} clicks after C',size=8.6)
-    rule(fig,.067,.420,.342)
-    for (label,cohort,_),y in zip(COHORTS[1:],[.320,.295]):
+    text(fig,.060,.420,'Clicks excluded',size=8.6,color=TEAL)
+    close = len(clicks)-len(after_c)
+    text(fig,.060,.389,f'<1 µm     −{close:,} ({close/len(clicks):.2%})',size=8.3)
+    text(fig,.060,.363,f'{len(after_c):,} clicks remain',size=8.4)
+    rule(fig,.060,.364,.348)
+    for (label,cohort,_),y in zip(COHORTS[1:],[.327,.303,.279]):
         removed = len(after_c)-counts.loc[cohort,'kept']
-        text(fig,.067,y,f'{label} cutoff     subtract {removed:,}',size=8.3)
-    text(fig,.458,.417,'Where the scored clicks land on StarDist masks',size=8.6,color=TEAL)
-    cols = [.773,.867,.961]
+        text(fig,.060,y,f'≥{label}     −{removed:,} ({removed/len(after_c):.2%})',size=8.2)
+    text(fig,.390,.420,'Where the scored clicks land on StarDist masks',size=8.6,color=TEAL)
+    cols = [.692,.781,.872,.963]
     for x,(label,_,_) in zip(cols,COHORTS):
         text(fig,x,.385,label,right=True,size=8.1)
-    rule(fig,.458,.961,.372)
+    rule(fig,.390,.961,.372)
     for field,label,y in [('unique','Alone in a mask',.355),('shared_clicks','Shares a mask (miss)',.332),
                           ('offmask','Outside masks (miss)',.309),('kept','Clicks scored in F',.278)]:
-        text(fig,.458,y,label,size=7.9)
+        text(fig,.390,y,label,size=7.9)
         for x,(_,cohort,_) in zip(cols,COHORTS):
             text(fig,x,y,f'{counts.loc[cohort,field]:,}',right=True,size=8.0)
-    rule(fig,.458,.961,.294)
+    rule(fig,.390,.961,.294)
 
 
 def accuracies(fig,scores,counts,pairwise):
     heading(fig,.043,.248,'f','Tracking accuracy (%)')
-    text(fig,.961,.237,'* Main-paper evaluation',right=True,size=8,color=TEAL)
-    cols = [.060,.233,.349,.449,.539,.627,.733,.838,.937]
-    for left,right,label in [(.174,.400,'IDs in both volumes'),(.409,.672,'NeRVE masks'),(.687,.973,'StarDist masks')]:
+    cols = [.051,.204,.309,.412,.485,.558,.631,.717,.790,.863,.936]
+    for left,right,label in [(.157,.368,'IDs in both volumes'),(.377,.663,'NeRVE masks'),(.675,.974,'StarDist masks')]:
         fig.text((left+right)/2,.196,label,ha='center',fontsize=8.5,color=TEAL)
         rule(fig,left,right,.190)
     text(fig,cols[0],.169,'Tracker',size=8.0)
     headers = [label for label,_,_ in COHORTS]
-    for x,label in zip(cols[1:],['Published\nYu et al.','Local range']+headers+headers[:-1]+[headers[-1]+'*']):
+    for x,label in zip(cols[1:],['Published\nYu et al.','Local range']+headers+headers):
         fig.text(x,.169,label,ha='center',va='center',fontsize=7.7,linespacing=1.1)
     rule(fig,.060,.973,.149)
     methods = ['NeRVE','fDNC','BarlowTrack']
     data,ceilings = [],[]
+    score_columns = []
     for mask in ['NeRVE','StarDist']:
         for _,cohort,_ in COHORTS:
             group = scores.xs((mask,cohort),level=('segmentation','cohort'))
             assert group.kept.eq(counts.loc[cohort,'kept']).all() and group.ceiling.nunique()==1
             np.testing.assert_allclose(group.accuracy,group.correct/group.kept)
             np.testing.assert_allclose(group.ceiling,group.assignable/group.kept)
+            score_columns.append((mask,cohort))
             ceilings.append(100*group.ceiling.iloc[0])
             nerve = 'NeRVE (transferred)' if mask=='StarDist' else 'NeRVE'
             data.append(100*group.loc[[nerve,'fDNC','BarlowTrack base'],'accuracy'].to_numpy())
@@ -239,7 +251,9 @@ def accuracies(fig,scores,counts,pairwise):
         local = 100*pairwise.loc[pairwise.method==name,'mean_pair_accuracy']
         entries = [(['82.9','79.1','—'][i],False),
                    ((f'{local.min():.1f}–{local.max():.1f}' if len(local) else '—'),False)]
-        entries.extend([(f'{col[i]:.2f}',col[i]==max(col)) for col in data])
+        for (mask,cohort),col in zip(score_columns,data):
+            paper_score = name=='BarlowTrack' and mask=='StarDist' and cohort=='After 30% screen'
+            entries.append((f'{col[i]:.2f}'+('*' if paper_score else ''),col[i]==max(col)))
         for x,(value,bold) in zip(cols[1:],entries):
             fig.text(x,y,value,ha='center',va='center',fontsize=7.9,weight='bold' if bold else 'normal')
     rule(fig,.060,.973,.076)
@@ -247,10 +261,8 @@ def accuracies(fig,scores,counts,pairwise):
     for x,value in zip(cols[3:],ceilings):
         fig.text(x,.063,f'{value:.2f}',ha='center',va='center',fontsize=7.9,color=TEAL)
 
-    test_volumes = pairwise.test_volumes.unique().item()
+    assert pairwise.test_volumes.eq(1371).all()
     assert (pairwise.groupby('method').template.nunique()==5).all()
-    note(fig,.060,.041,f'We scored each of five reference volumes against the other {test_volumes:,} volumes.\n'
-         'The local range runs from the lowest to the highest of those five mean accuracies.',7.7)
 
 
 def main():
@@ -284,7 +296,7 @@ def main():
     histograms(fig,clicks,selected)
     accounting(fig,clicks,counts)
     accuracies(fig,scores,counts,pd.read_csv(args.pairwise))
-    fig.savefig(args.out,dpi=320)
+    fig.savefig(args.out,dpi=320,bbox_inches=Bbox.from_extents(0,.34,7.05,7.5))
     plt.close(fig)
 
 

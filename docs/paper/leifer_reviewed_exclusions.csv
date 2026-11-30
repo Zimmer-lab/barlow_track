@@ -1,0 +1,5 @@
+neuron,t,decision,reason,nerve_label
+neuron_023,1036,exclude,Click between two red intensity peaks within one original NeRVE detection,62
+neuron_023,1289,exclude,Click between two red intensity peaks within one original NeRVE detection,54
+neuron_002,1315,exclude,Click between two red intensity peaks within one original NeRVE detection,2
+neuron_051,1179,exclude,Click between two red intensity peaks within one original NeRVE detection,44

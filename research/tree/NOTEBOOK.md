@@ -4438,3 +4438,7 @@ run r261130-3 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/fig3_c
 Render final Figure 3 with transfer colorbar units beside the scale and the accuracy axis in panel i ending at 100%.
 
 run r261130-3.2 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/fig3_consistency_final.log
+
+## 2026-11-30 13:46 — result
+
+Final Leifer supplement (docs/paper/leifer_supplement_page.pdf, caption updated). Trial 59 (five replicates) tracked on the NeRVE-mask project (eval_accuracy --mode trained, labelprop v2, 50 seeds; ~/.cache/barlow_scratch/train/leifer_reseg/t59_nervegt/, NeRVE-reference accuracy 87.6-88.3%). Panel f, mean of five replicates, all-kept accuracy at 30%: StarDist 92.16 (91.26-92.55; starred main-paper number, was 93.5 for the base network on the click-dependent axis), NeRVE masks 81.52 (81.29-81.87) vs NeRVE's own 81.57 and ceiling 89.8. On NeRVE masks BarlowTrack and NeRVE tie at every cutoff, so the segmentation sets the ceiling there. Bold now marks ties at the printed precision. Panel d: position axis with the merge-signature curve (half-way 32.5%, CI 25-50). Panel e: 118,811 clicks (corrupted volumes dropped). run_pipeline.sh check reproduces all 11 committed tables. docs/paper/leifer_supplement.pdf is an older draft, not regenerated.

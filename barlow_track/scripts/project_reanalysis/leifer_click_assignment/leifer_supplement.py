@@ -290,7 +290,8 @@ def accuracies(fig,scores,counts,pairwise):
                    ((f'{local.min():.1f}–{local.max():.1f}' if len(local) else '—'),False)]
         for (mask,cohort),col in zip(score_columns,data):
             paper_score = name=='BarlowTrack' and mask=='StarDist' and cohort=='After 30% screen'
-            entries.append((f'{col[i]:.1f}'+('*' if paper_score else ''),col[i]==max(col)))
+            # bold every entry tied with the best at the printed precision (the replicate spread is ~0.5 pt)
+            entries.append((f'{col[i]:.1f}'+('*' if paper_score else ''),f'{col[i]:.1f}'==f'{max(col):.1f}'))
         for x,(value,bold) in zip(cols[1:],entries):
             fig.text(x,y,value,ha='center',va='center',fontsize=7.9,weight='bold' if bold else 'normal')
     rule(fig,.060,.973,.076)

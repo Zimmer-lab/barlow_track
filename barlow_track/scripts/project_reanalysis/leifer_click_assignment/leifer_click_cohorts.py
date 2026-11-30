@@ -2,6 +2,14 @@
 
 Run shared_mask_spacing.py first. The diagnostic 40% screen includes clicks on
 shared masks. Mask occupancy is recomputed after each set of exclusions.
+
+Two positions per on-mask click, both in percent of a centroid separation (0% = own centroid):
+`position`, along the line to the own centroid's nearest StarDist neighbour (independent of the click;
+leifer_ambiguity_rules.click_geometry), which defines the percentage screens; and `projection`, along the
+line to the centroid nearest the click (the supplement's axis until 2026-11-30, biased towards that
+centroid by construction), kept for the image review and the diagnostics built on it.
+BarlowTrack is trial 59 (five replicates, tracks on StarDist and on the NeRVE masks); the early-November
+base network is kept as 'BarlowTrack base' for comparison with earlier tables.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -15,20 +23,15 @@ from scipy.spatial.distance import cdist
 
 from score_leifer_methods import load_reference, match_native_tracks
 from plot_click_midpoints import centroid_line_percent
+from leifer_ambiguity_rules import click_geometry
+from leifer_click_rules import (COINCIDENT_UM, CORRUPTED_VOLUMES, POSITION_CUTOFF, cohort_fates,
+                                exclusion_reason)
 
 SCALE = np.array([1.5, .3226, .3226])
 
 
 def hit_matrix(points, mask):
     return mask[tuple(np.rint(points).astype(int).T)]
-
-
-def cohort_fates(clicks, keep):
-    kept = clicks.loc[keep].copy()
-    hit = kept.sd_label.gt(0)
-    shared = hit & kept.duplicated(['t','sd_label'],keep=False)
-    kept['fate'] = np.select([~hit,shared],['Off-mask miss','Shared-mask miss'],default='Unique mask')
-    return kept
 
 
 def main():
@@ -64,6 +67,7 @@ def main():
         t, rows = item
         frame = rows.copy()
         frame['projection'] = np.nan
+        frame['position'] = np.nan
         frame['nv_center_in_sd'] = 0
         if t not in nm or nm[t].empty:
             nref[t] = np.nan
@@ -83,6 +87,9 @@ def main():
             dist[np.arange(len(points)),own] = np.inf
             diff = (centers[dist.argmin(axis=1)]-centers[own])*SCALE
             frame.loc[on,'projection'] = 100*np.sum((points-centers[own])*SCALE*diff,axis=1)/np.sum(diff*diff,axis=1)
+            geo = click_geometry(points*SCALE,centers*SCALE,own)
+            np.testing.assert_allclose(geo['projection_click'],frame.loc[on,'projection'],atol=1e-8)
+            frame.loc[on,'position'] = geo['u_pct']
         if t not in nm or nm[t].empty:
             return frame
         native = nm[t]
@@ -114,21 +121,28 @@ def main():
     reviewed = pd.read_csv(args.reviewed).query("decision=='exclude'")
     clicks['reviewed'] = pd.MultiIndex.from_frame(clicks[['t','neuron']]).isin(
         pd.MultiIndex.from_frame(reviewed[['t','neuron']]))
-    close = clicks.nearest_click_um<1
-    middle = clicks.projection>=40
-    assert clicks.reviewed.sum()==len(reviewed) and not (clicks.reviewed & ~middle).any()
-    cohorts = {'All clicks':np.ones(len(clicks),bool),'After coincidence':~close,
+    empty = [t for t in range(len(st)) if t not in sm or sm[t].empty]
+    assert tuple(empty) == CORRUPTED_VOLUMES, empty
+    clicks['corrupted_volume'] = clicks.t.isin(CORRUPTED_VOLUMES)
+    close = (clicks.nearest_click_um<COINCIDENT_UM) | clicks.corrupted_volume
+    # The four reviewed clicks were found on the click-nearest axis (projection >= 40%).
+    assert clicks.reviewed.sum()==len(reviewed) and not (clicks.reviewed & ~(clicks.projection>=40)).any()
+    middle = clicks.position>=40
+    cohorts = {'All clicks':~clicks.corrupted_volume.to_numpy(),'After coincidence':~close,
                'After review':~(close|clicks.reviewed),'After 40% screen':~(close|middle)}
-    cohorts.update({f'Review with spacing {um:g} um':~((clicks.nearest_click_um<um)|clicks.reviewed)
+    cohorts.update({f'Review with spacing {um:g} um':~((clicks.nearest_click_um<um)|clicks.corrupted_volume|clicks.reviewed)
                     for um in [.5,1.5,2.]})
-    cohorts.update({f'After {percent}% screen':~(close|(clicks.projection>=percent))
+    cohorts.update({f'After {percent}% screen':~(close|(clicks.position>=percent))
                     for percent in [20,25,30,35,45,50]})
+    paper = f'After {POSITION_CUTOFF:g}% screen'
+    assert cohorts[paper].equals(exclusion_reason(clicks).eq('')), 'cohort and leifer_click_rules disagree'
     if args.mixture:
         fit = pd.read_csv(args.mixture).query("cohort=='all' and components==2 and rank==1").squeeze()
+        # Corrupted volumes have no StarDist objects, hence no projection: the fit's cohort is unchanged.
         assert fit.n == clicks.loc[~close,'projection'].count() and np.isfinite(fit.upper_crossover)
         flagged = clicks.projection >= fit.upper_crossover
         assert (~close & flagged).sum() == fit.at_or_above
-        cohorts['After two-component crossover'] = ~(close | flagged)
+        cohorts['After two-component crossover (click-nearest axis)'] = ~(close | flagged)
     # Fixed identity alignment on the established, uniquely assigned reference.
     projected_file = args.out/'projected_nerve.h5'
     pd.DataFrame(projected,index=released.index,columns=released.columns).to_hdf(projected_file,'pred_all',mode='w')
@@ -138,6 +152,10 @@ def main():
              ('BarlowTrack base','StarDist',tracks/'error_patterns/base_centroidgt.h5'),
              ('fDNC','NeRVE',args.scratch/'fdnc/leifer/fdnc_leifer_nervegt_t10+4spread_swap_mirror_rescaled_multi_tracks.h5'),
              ('fDNC','StarDist',args.scratch/'fdnc/leifer/fdnc_leifer_stardist_t10+4spread_swap_mirror_rescaled_multi_tracks.h5')]
+    v2 = args.root/'config_files/round_shared_v1/tracks_v2'
+    for k,suffix in enumerate(['','r1','r2','r3','r4']):
+        paths += [(f'BarlowTrack trial 59 rep {k}','StarDist',v2/f'round_shared_v1_trial59{suffix}_leifer_stardist_strict.h5'),
+                  (f'BarlowTrack trial 59 rep {k}','NeRVE',tracks/f't59_nervegt/leifer_nervegt_t59{suffix}.h5')]
     predictions = {(method,mask):match_native_tracks(path,ng if mask=='NeRVE' else gt,names)
                    for method,mask,path in paths}
     scores,counts = [],[]

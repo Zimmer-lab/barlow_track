@@ -90,7 +90,25 @@ DATASETS = {
     # The strict click GT (the headline Leifer GT from 2026-11-05; gt_sd_strict.h5), same embedding
     "leifer_stardist_strict": dict(source="project", project=_LEIFER_SD, gt=_LEIFER_SD + "_strictgt",
                                    emb_from="leifer_stardist"),
+    # The paper's Leifer GT (2026-11-30; gt_sd_paper.h5 from project_reanalysis/leifer_click_assignment/
+    # leifer_click_rules.py): strict GT minus corrupted volumes 78/405/945/1516 and clicks at or beyond 30%
+    # of the way to the nearest StarDist neighbour. Screened clicks are NaN in this GT, so it must be matched
+    # with gt_valid (nandist counts tracking them as disagreements, ~2 pt low). Scores are accuracy over
+    # assigned clicks and run ~0.4 pt above the supplement's convention (identities matched on the full
+    # strict GT); paper numbers come from score_saved_tracks.py on saved tracks, all-kept = this x
+    # all_kept_factor (0.961648, sd_paper_provenance.json). Fine for ranking trials on one denominator.
+    "leifer_stardist_paper": dict(source="project", project=_LEIFER_SD, gt=_LEIFER_SD + "_papergt",
+                                  emb_from="leifer_stardist", gt_matching="gt_valid"),
 }
+
+
+def dataset_gt_matching(lab, args):
+    """GT matching of a dataset's cells: the dataset's own setting (a filtered GT needs gt_valid), else --gt_matching."""
+    requested = getattr(args, "gt_matching", "nandist")
+    fixed = DATASETS[lab].get("gt_matching")
+    if fixed is not None and requested not in ("nandist", fixed):
+        raise ValueError(f"{lab} is scored with gt_matching={fixed}; --gt_matching {requested} conflicts")
+    return fixed or requested
 
 # eval_accuracy.py addresses projects by lab; nwb-source datasets reuse the
 # matching lab entry and override the NWB path.
@@ -148,7 +166,8 @@ def parse_args():
     parser.add_argument("--svd", choices=["scaled", "whiten"], default="scaled",
                         help="eval_accuracy --svd (default scaled, every recorded score)")
     parser.add_argument("--gt_matching", choices=["nandist", "gt_valid"], default="nandist",
-                        help="eval_accuracy --gt_matching (default nandist, every recorded score)")
+                        help="eval_accuracy --gt_matching (default nandist, every recorded score); a dataset "
+                             "with its own gt_matching (leifer_stardist_paper: gt_valid) always uses that")
     parser.add_argument("--debug", action="store_true",
                         help="Print commands without running them, and verify the torch --device actually loads")
     parser.add_argument("--jobs", type=int, default=None,
@@ -210,7 +229,7 @@ def requested_settings(lab, args):
                 labelprop=getattr(args, "labelprop", "legacy"),
                 center_per_volume=bool(args.center_per_volume), l2_per_volume=bool(args.l2_per_volume),
                 nwb_objects="gt" if nwb else None, max_frames=args.max_frames,
-                svd=getattr(args, "svd", "scaled"), gt_matching=getattr(args, "gt_matching", "nandist"))
+                svd=getattr(args, "svd", "scaled"), gt_matching=dataset_gt_matching(lab, args))
 
 
 def check_device(device_str):
@@ -406,8 +425,8 @@ def build_eval_cmd(lab, tag, weights, args, results_jsonl, emb_dir):
         cmd += ["--track_device", args.track_device]
     if getattr(args, "svd", "scaled") != "scaled":
         cmd += ["--svd", args.svd]
-    if getattr(args, "gt_matching", "nandist") != "nandist":
-        cmd += ["--gt_matching", args.gt_matching]
+    if dataset_gt_matching(lab, args) != "nandist":
+        cmd += ["--gt_matching", dataset_gt_matching(lab, args)]
     return cmd
 
 

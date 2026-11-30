@@ -20,9 +20,24 @@ docs/paper/leifer_reviewed_exclusions.csv (manual) ─────────�
                                                                                └─► leifer_nerve_volume
 geometry ─► score_leifer_methods, score_midpoint_thresholds, plot_click_midpoints
 leifer_pairwise_check (Yu et al. metric, fDNC repo)
-cohorts + geometry + pairwise ─► leifer_supplement ─► leifer_supplement_page.pdf
-spacing ─► leifer_ambiguity_rules ─► ambiguity_clicks ─► leifer_merge_signatures
+cohorts + geometry + pairwise + merge ─► leifer_supplement ─► leifer_supplement_page.pdf
+spacing ─► leifer_ambiguity_rules ─► ambiguity_clicks ─► leifer_merge_signatures ─► merge
+cohorts (clicks.csv.gz) + sd_strict_status ─► leifer_click_rules ─► leifer_click_fates + sd_paper_status
 ```
+
+**The paper's GT rules live in one module, `leifer_click_rules.py`**: drop the four corrupted volumes
+(78, 405, 945, 1516), drop clicks within 1 µm of another identity's click, drop clicks at or beyond 30%
+of the way from their StarDist centroid to its nearest neighbour; kept clicks are a unique mask
+(scorable), a shared mask or off-mask (misses). `leifer_click_cohorts.py` imports the rules, so the
+supplement and the benchmark GT cannot drift apart. The NWB is not re-exported: its clicks stay the
+raw data, and the rules' products are
+
+- `docs/paper/leifer_click_fates.csv.gz`: one row per click with its exclusion reason and fate, for
+  anyone applying the paper's GT to another segmentation or tool;
+- `variants/sd_paper_status.npz` (+ `sd_paper_provenance.json`) on the StarDist project, from which
+  `leifer_gt/tracks_to_project.py` makes the `_papergt` project behind the benchmark label
+  `leifer_stardist_paper` (`run_trials_on_all_ground_truth.py`; scored with `gt_matching: gt_valid`,
+  which the label enforces).
 
 | Script | Role |
 |---|---|
@@ -33,10 +48,12 @@ spacing ─► leifer_ambiguity_rules ─► ambiguity_clicks ─► leifer_merg
 | `leifer_click_cohorts.py` | Cohorts (coincidence, review, cutoffs) and tracker scores on identical denominators |
 | `score_leifer_methods.py` | NeRVE, fDNC and BarlowTrack after the same exclusions; provides the track matching helpers |
 | `score_midpoint_thresholds.py` | Trial 59 first-replicate (tag `trial59`) accuracy by cutoff (sensitivity only) |
-| `leifer_projection_mixture.py` | Gaussian mixtures of the projection (panel D; not a justification for a cutoff, see NOTEBOOK 2026-11-30) |
+| `leifer_projection_mixture.py` | Gaussian mixtures of the click-dependent projection (not a justification for a cutoff, see NOTEBOOK 2026-11-30) |
 | `leifer_cutoff_diagnostics.py`, `leifer_merge_evidence.py`, `leifer_nerve_volume.py` | Checks of the cutoffs, shared masks and original NeRVE volumes |
 | `leifer_pairwise_check.py` | Yu et al.'s pairwise metric on the local release |
 | `leifer_supplement.py` | Renders the supplement page |
+| `leifer_click_rules.py` | The paper's GT rules (single source); writes the fate table and `sd_paper_status.npz` (stage `gt`) |
+| `score_saved_tracks.py` | Scores saved StarDist tracks on the supplement's cohorts (identical denominators, for comparing networks) |
 | `leifer_ambiguity_rules.py` | Tracker-blind mirror rule and Gaussian noise model on a click-independent axis (2026-11-30) |
 | `leifer_merge_signatures.py` | Image test: are displaced clicks on NeRVE detections spanning two StarDist objects? (2026-11-30) |
 

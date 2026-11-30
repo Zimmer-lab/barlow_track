@@ -187,6 +187,15 @@ def test_objective_dataset_defaults_to_a_label_no_benchmark_knows():
     assert label not in bench.DATASETS
 
 
+def test_filtered_gt_dataset_requires_its_gt_matching():
+    """leifer_stardist_paper NaNs screened clicks; scoring it with nandist would count them as errors."""
+    base = {'objective': 'accuracy', 'objective_dataset': 'leifer_stardist_paper'}
+    with pytest.raises(ValueError, match='objective_gt_matching: gt_valid'):
+        oh.resolve_objective(base)
+    _, label, kwargs = oh.resolve_objective({**base, 'objective_gt_matching': 'gt_valid'})
+    assert label == 'leifer_stardist_paper' and kwargs['gt_matching'] == 'gt_valid'
+
+
 def test_unknown_objective_is_rejected():
     with pytest.raises(ValueError, match='Unknown objective'):
         oh.resolve_objective({'objective': 'iou'})

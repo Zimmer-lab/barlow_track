@@ -1,7 +1,10 @@
 """Render the standalone Leifer click-assignment supplement.
 
-Inputs are the image review, click geometry, and leifer_click_cohorts outputs.
+Inputs are the image review, click geometry, leifer_click_cohorts outputs and the merge-signature
+rates of leifer_merge_signatures.py. Positions are on the click-independent axis (`position`: own
+centroid -> its nearest StarDist neighbour). BarlowTrack is trial 59, mean of five training replicates.
 """
+import json
 import argparse
 from pathlib import Path
 
@@ -28,7 +31,8 @@ LAVENDER = '#b7a3ff'
 CYAN = '#59e8ff'
 RUST = '#a54538'
 CLICK_DISTANCE = 'Distance between clicks'
-CENTROID_POSITION = 'Position on the centroid line'
+CENTROID_POSITION = 'Position towards the nearest neighbour'
+T59 = [f'BarlowTrack trial 59 rep {k}' for k in range(5)]
 SPACING = np.array([.3226, .3226, 1.5])
 LEFT = [.043, .503]
 WIDTH = [.408, .455]
@@ -149,14 +153,14 @@ def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
                 outline(ax,original,row.nerve_label,GOLD)
             if k:
                 click(ax,local[0,:2])
-                if row.projection>=30:
+                if row.position>=30:
                     mark_excluded(ax)
                 if k==2:
-                    ax.text(.5,-.07,f'{row.projection:.1f}%',transform=ax.transAxes,
+                    ax.text(.5,-.07,f'{row.position:.1f}%',transform=ax.transAxes,
                             ha='center',va='top',fontsize=7)
 
 
-def histograms(fig, clicks, selected, pair_distances):
+def histograms(fig, clicks, selected, pair_distances, merge):
     for column,title in enumerate([CLICK_DISTANCE,CENTROID_POSITION]):
         left = LEFT[column]
         heading(fig,left,.665,'cd'[column],title)
@@ -177,19 +181,34 @@ def histograms(fig, clicks, selected, pair_distances):
             for i,distance in enumerate(pair_distances[pair_distances<1]):
                 ax.plot(distance,.89-.12*i,'v',ms=3.5,color=RUST,transform=ax.get_xaxis_transform())
         else:
-            v = clicks.loc[clicks.nearest_click_um>=1,'projection'].dropna()
+            v = clicks.loc[clicks.nearest_click_um>=1,'position'].dropna()
             bins = np.arange(-70,112,2)
             ax.hist(v,bins=bins,color=LIGHT)
             ax.hist(v[v>=30],bins=bins[bins>=30],color=RUST)
             ax.axvline(25,color=GRAY,ls='-.',lw=.9,label='25% cutoff')
             ax.axvline(30,color=RUST,ls='--',lw=1.05,label='30% cutoff')
             ax.axvline(40,color=INK,ls=':',lw=1.05,label='40% cutoff')
-            ax.legend(loc='upper left',frameon=False,fontsize=7.2,handlelength=1.4,borderpad=.1)
             ax.set(xlim=(-70,110),xticks=[-50,0,30,50,100])
             ax.set_xlabel(f'{CENTROID_POSITION} (%)',fontsize=7.8,labelpad=1)
-            for i,percent in enumerate(selected.projection[selected.projection>=25]):
+            for i,percent in enumerate(selected.position[selected.position>=25]):
                 ax.plot(percent,.82-.10*i,'v',ms=3.5,color=RUST if percent>=30 else GRAY,
                         transform=ax.get_xaxis_transform())
+            # Image evidence on the same axis: NeRVE detections spanning both StarDist objects.
+            rate, summary = merge
+            twin = ax.twinx()
+            mid = (rate.lo + rate.hi) / 2
+            twin.plot(mid,100*rate.rate,'.',ms=2.2,color=TEAL,alpha=.55)
+            twin.step(np.r_[rate.lo,rate.hi.iloc[-1]],100*np.r_[rate.fit,rate.fit.iloc[-1]],where='post',color=TEAL,lw=1.1)
+            twin.text(84,100*rate.fit.iloc[-1]-6,'one NeRVE\ndetection over\nboth masks',color=TEAL,fontsize=6.3,
+                      ha='center',va='top',linespacing=1.0)
+            b = summary['halfway_spans_ab']['boundary_pct']
+            twin.plot(b,100*np.interp(b,rate.lo,rate.fit),'D',ms=3.4,color=TEAL,mec='white',mew=.5)
+            twin.set_ylim(0,100)
+            twin.set_ylabel('Spanning (%)',fontsize=7,color=TEAL,labelpad=1)
+            twin.tick_params(labelsize=7,length=2,colors=TEAL)
+            twin.spines[['top']].set_visible(False)
+            twin.spines['right'].set_color(TEAL)
+            ax.legend(loc='upper left',frameon=False,fontsize=7.0,handlelength=1.4,borderpad=.1,labelspacing=.3)
 
 
 def text(fig,x,y,value,right=False,bold=False,size=8.1,color=INK):
@@ -205,9 +224,9 @@ def accounting(fig,clicks,counts):
     heading(fig,.043,.459,'e','Which clicks enter each mask-based score?')
     after_c = clicks.loc[clicks.nearest_click_um.ge(1)]
     assert len(after_c)==counts.loc['After coincidence','kept']
-    assert after_c.projection.notna().equals(after_c.sd_label.gt(0))
+    assert after_c.position.notna().equals(after_c.sd_label.gt(0))
     for _,cohort,cutoff in COHORTS:
-        kept = after_c if cutoff is None else after_c.loc[~after_c.projection.ge(cutoff)]
+        kept = after_c if cutoff is None else after_c.loc[~after_c.position.ge(cutoff)]
         on = kept.sd_label.gt(0)
         shared = on & kept.duplicated(['t','sd_label'],keep=False)
         actual = [len(kept),(on & ~shared).sum(),shared.sum(),(~on).sum()]
@@ -215,6 +234,7 @@ def accounting(fig,clicks,counts):
         assert sum(actual[1:])==actual[0]
 
     text(fig,.060,.420,f'{len(clicks):,} manual clicks',size=8.6,color=TEAL)
+    assert len(clicks)==counts.loc['All clicks','kept']
     close = len(clicks)-len(after_c)
     text(fig,.060,.389,f'<1 µm     −{close:,} ({close/len(clicks):.2%})',size=8.3)
     text(fig,.060,.363,f'All = {len(after_c):,} clicks',size=8.4)
@@ -247,7 +267,7 @@ def accuracies(fig,scores,counts,pairwise):
         fig.text(x,.169,label,ha='center',va='center',fontsize=7.7,linespacing=1.1)
     rule(fig,.060,.973,.149)
     methods = ['NeRVE','fDNC','BarlowTrack']
-    data,ceilings = [],[]
+    data,ceilings,ranges = [],[],[]
     score_columns = []
     for mask in ['NeRVE','StarDist']:
         for _,cohort,_ in COHORTS:
@@ -258,7 +278,10 @@ def accuracies(fig,scores,counts,pairwise):
             score_columns.append((mask,cohort))
             ceilings.append(100*group.ceiling.iloc[0])
             nerve = 'NeRVE (transferred)' if mask=='StarDist' else 'NeRVE'
-            data.append(100*group.loc[[nerve,'fDNC','BarlowTrack base'],'accuracy'].to_numpy())
+            barlow = group.loc[T59,'accuracy']
+            assert len(barlow)==5
+            data.append(100*np.r_[group.loc[[nerve,'fDNC'],'accuracy'].to_numpy(),barlow.mean()])
+            ranges.append(100*barlow.agg(['min','max']).to_numpy())
     for i,name in enumerate(methods):
         y = .134-.022*i
         text(fig,cols[0],y,name,size=8.1)
@@ -275,7 +298,10 @@ def accuracies(fig,scores,counts,pairwise):
     for x,value in zip(cols[3:],ceilings):
         fig.text(x,.063,f'{value:.1f}',ha='center',va='center',fontsize=7.9,color=TEAL)
 
-    text(fig,cols[0],.039,'* Result reported in the main paper.',size=7.5)
+    text(fig,cols[0],.039,'* Result reported in the main paper. BarlowTrack: shared recipe (trial 59), '
+         'mean of five training replicates.',size=7.5)
+    for (mask,cohort),(lo,hi),col in zip(score_columns,ranges,data):
+        print(f'BarlowTrack trial 59 {mask} {cohort}: mean {col[2]:.2f}, replicates {lo:.2f}-{hi:.2f}')
 
     assert pairwise.test_volumes.eq(1371).all()
     assert (pairwise.groupby('method').template.nunique()==5).all()
@@ -283,10 +309,11 @@ def accuracies(fig,scores,counts,pairwise):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for arg in ('revision-root','audit','cohorts','pairwise','out'):
+    for arg in ('revision-root','audit','cohorts','pairwise','merge','out'):
         p.add_argument('--'+arg,required=True,type=Path)
     args = p.parse_args()
     clicks = pd.read_csv(args.cohorts/'clicks.csv.gz')
+    clicks = clicks.loc[~clicks.corrupted_volume]  # four corrupted volumes (leifer_click_cohorts.CORRUPTED_VOLUMES)
     counts = pd.read_csv(args.cohorts/'counts.csv').set_index('cohort')
     scores = pd.read_csv(args.cohorts/'scores.csv').set_index(['method','segmentation','cohort']).sort_index()
     geometry = pd.read_csv(args.audit/'geometry.csv.gz')
@@ -294,9 +321,10 @@ def main():
     selected = examples.merge(clicks,on=['t','neuron'],validate='one_to_one').merge(
         geometry,on=['t','neuron'],validate='one_to_one')
     assert len(selected)==len(examples) and np.array_equal(examples.t,selected.t)
-    assert selected['After 30% screen'].tolist()==['Unique mask','Excluded','Unique mask',
-                                                   'Unique mask','Excluded','Excluded']
     np.testing.assert_allclose(selected.projection,centroid_line_percent(selected),atol=1e-7)
+    assert (selected['After 30% screen'].eq('Excluded') == selected.position.ge(30)).all()
+    print(selected[['t','neuron','projection','position','After 30% screen']].to_string(index=False))
+    merge = (pd.read_csv(args.merge/'merge_halfway_table.csv'), json.load(open(args.merge/'summary.json')))
     plt.rcParams.update({'font.family':'DejaVu Sans','pdf.fonttype':42,'font.size':8,
                          'text.color':INK,'axes.labelcolor':INK,'axes.edgecolor':GRAY,
                          'xtick.color':GRAY,'ytick.color':GRAY})
@@ -312,7 +340,7 @@ def main():
     for x,label in [(.273,f'{CLICK_DISTANCE} (µm)'),
                     (.753,f'{CENTROID_POSITION} (%)')]:
         fig.text(x,.686,label,ha='center',fontsize=7.6)
-    histograms(fig,clicks,selected,pair_distances)
+    histograms(fig,clicks,selected,pair_distances,merge)
     accounting(fig,clicks,counts)
     accuracies(fig,scores,counts,pd.read_csv(args.pairwise))
     fig.savefig(args.out,dpi=320,bbox_inches=Bbox.from_extents(0,.20,7.05,7.5))

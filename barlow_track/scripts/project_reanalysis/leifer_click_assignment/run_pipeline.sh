@@ -20,9 +20,17 @@
 #   diagnostics leifer_cutoff_diagnostics.py, leifer_merge_evidence.py, leifer_nerve_volume.py
 #   pairwise    leifer_pairwise_check.py  Yu et al. pairwise metric, five templates (leifer_published_protocol_check.csv)
 #   midpoints   plot_click_midpoints.py   audit pages for the reviewed cases (leifer_midpoint_audit.pdf)
-#   supplement  leifer_supplement.py      the one-page supplement (leifer_supplement_page.pdf)
 #   rules       leifer_ambiguity_rules.py tracker-blind mirror rule and noise model (2026-11-30)
 #   merge       leifer_merge_signatures.py   image signatures of merged NeRVE detections (2026-11-30)
+#   supplement  leifer_supplement.py      the one-page supplement (leifer_supplement_page.pdf); needs cohorts, merge
+#   gt          leifer_click_rules.py     the paper GT rules applied to every click: per-click fate table
+#                                         (docs/paper/leifer_click_fates.csv.gz) and sd_paper_status.npz, written
+#                                         to $OUT/gt. Installing it as the benchmark GT is a manual step (the
+#                                         variants/ copy and the _papergt project; see leifer_click_rules.py)
+#
+# cohorts scores BarlowTrack trial 59 (five replicates) on StarDist (round_shared_v1/tracks_v2) and on the
+# NeRVE masks ($SCRATCH/train/leifer_reseg/t59_nervegt/, made by eval_accuracy --mode trained on the
+# _nervegt project; see the run_queue.sh beside those tracks).
 #
 # Manual input: docs/paper/leifer_reviewed_exclusions.csv (four image-reviewed clicks, decision column).
 set -euo pipefail
@@ -62,10 +70,12 @@ pairwise()    { $PY $S/leifer_pairwise_check.py --fdnc $FDNC --out $OUT/leifer_p
 midpoints()   { $PY $S/plot_click_midpoints.py --audit $OUT/audit --masks $SD/1-segmentation/masks.zarr --nwb $NWB \
                   --pdf $OUT/leifer_midpoint_audit.pdf; }
 supplement()  { $PY $S/leifer_supplement.py --revision-root $R --audit $OUT/audit --cohorts $OUT/cohorts \
-                  --pairwise $OUT/leifer_published_protocol_check.csv --out $OUT/leifer_supplement_page.pdf; }
+                  --pairwise $OUT/leifer_published_protocol_check.csv --merge $OUT/merge --out $OUT/leifer_supplement_page.pdf; }
 rules()       { $PY $S/leifer_ambiguity_rules.py --root $R --spacing $OUT/spacing.csv \
                   --jitter $SCRATCH/train/leifer_reseg/click_jitter/summary.json \
                   --reference_mixture $PAPER/leifer_projection_mixture.csv --out $OUT/rules; }
+gt()          { mkdir -p $OUT/gt; $PY $S/leifer_click_rules.py --clicks $OUT/cohorts/clicks.csv.gz --base $STATUS \
+                  --fates $OUT/gt/leifer_click_fates.csv.gz --out $OUT/gt/sd_paper_status.npz; }
 merge()       { $PY $S/leifer_merge_signatures.py --root $R --clicks $OUT/rules/ambiguity_clicks.csv.gz \
                   --out $OUT/merge --workers ${WORKERS:-6}; }
 
@@ -84,7 +94,8 @@ pairs = {'cohorts/counts.csv': 'leifer_click_cohort_counts.csv', 'cohorts/scores
          'leifer_merge_evidence.csv': 'leifer_merge_evidence.csv',
          'leifer_published_protocol_check.csv': 'leifer_published_protocol_check.csv',
          'leifer_midpoint_review.csv': 'leifer_midpoint_review.csv',
-         'leifer_nerve_volume.csv.gz': 'leifer_nerve_volume.csv.gz'}
+         'leifer_nerve_volume.csv.gz': 'leifer_nerve_volume.csv.gz',
+         'gt/leifer_click_fates.csv.gz': 'leifer_click_fates.csv.gz'}
 bad = 0
 for new, old in pairs.items():
     if not (out / new).exists():
@@ -100,9 +111,9 @@ sys.exit(bad > 0)
 EOF
 }
 
-stage=${1:?stage: all | surface | audit | spacing | cohorts | mixture | methods | thresholds | diagnostics | pairwise | midpoints | supplement | rules | merge | check}
+stage=${1:?stage: all | surface | audit | spacing | cohorts | mixture | methods | thresholds | diagnostics | pairwise | midpoints | rules | merge | supplement | gt | check}
 if [ "$stage" = all ]; then
-  for s in surface audit spacing cohorts mixture methods thresholds diagnostics pairwise midpoints supplement rules merge; do
+  for s in surface audit spacing cohorts mixture methods thresholds diagnostics pairwise midpoints rules merge supplement gt; do
     echo "== $s $(date +%T)"; $s 2>&1 | tee $OUT/$s.log
   done
   check

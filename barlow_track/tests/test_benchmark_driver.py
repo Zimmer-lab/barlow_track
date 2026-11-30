@@ -83,3 +83,16 @@ def test_run_one_runs_a_chain_in_order(monkeypatch):
     assert drv.run_one([['a'], ['b']], '', 'tag') == 0
     assert calls == [(['a'], ''), (['b'], '')]
     assert drv.resolve_gpus('none') == ['']
+
+
+def test_paper_leifer_gt_is_matched_with_gt_valid():
+    """The paper GT NaNs screened clicks: its cells always pass --gt_matching gt_valid and record it,
+    whatever the global flag, while other datasets keep the default."""
+    cmd = drv.build_eval_cmd('leifer_stardist_paper', 'r_trial1_leifer_stardist_paper', 'w.pth', _args(),
+                             'r.jsonl', 'emb')
+    assert _flag(cmd, '--gt_matching') == 'gt_valid'
+    assert _flag(cmd, '--emb_tag') == 'r_trial1_leifer_stardist'
+    assert drv.requested_settings('leifer_stardist_paper', _args())['gt_matching'] == 'gt_valid'
+    assert _flag(drv.build_eval_cmd('leifer_stardist_strict', 't', 'w.pth', _args(), 'r.jsonl', 'emb'),
+                 '--gt_matching') is None
+    assert drv.requested_settings('leifer_stardist_strict', _args())['gt_matching'] == 'nandist'

@@ -323,6 +323,12 @@ def resolve_objective(hyperparameter_args):
         # 'flavell' cell; or project, scoring the project segmentation).
         gt=hyperparameter_args.get('objective_gt') or None,
     )
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+    fixed_matching = DATASETS.get(dataset_label, {}).get('gt_matching')
+    if accuracy_objective and fixed_matching and eval_kwargs['gt_matching'] != fixed_matching:
+        # e.g. leifer_stardist_paper: screened clicks are NaN in its GT, nandist would score them as errors
+        raise ValueError(f"objective_dataset {dataset_label} is scored with gt_matching={fixed_matching}; "
+                         f"set objective_gt_matching: {fixed_matching} in the template")
     if eval_kwargs['source'] == 'nwb':
         # 'all' tracks every detection of the NWB's raw_segmentation (Flavell, the Leifer
         # re-export), not only the GT objects; 'gt' (default) keeps recorded cells comparable

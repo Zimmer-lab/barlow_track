@@ -35,7 +35,7 @@ The cohort matches leifer_click_cohorts.py: on-mask clicks (sd_label > 0) at lea
 other click. With --reference_mixture (docs/paper/leifer_projection_mixture.csv), the click count
 and the count at the two-component crossover must reproduce the supplement's panel D fit.
 
-    python barlow_track/scripts/project_reanalysis/leifer_ambiguity_rules.py \
+    python barlow_track/scripts/project_reanalysis/leifer_click_assignment/leifer_ambiguity_rules.py \
         --root /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions \
         --spacing <shared_mask_spacing.py output csv> \
         --jitter ~/.cache/barlow_scratch/train/leifer_reseg/click_jitter/summary.json \

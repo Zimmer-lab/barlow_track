@@ -83,7 +83,7 @@ def distributions(rows):
         ax.spines[['top','right']].set_visible(False)
     axes[0].set_ylabel('Probability density')
     axes[0].legend(frameon=False, fontsize=8)
-    fig.text(.065,.075,'Leifer worm 1  •  112,996 assigned clicks  •  5,794 wrong-mask predictions, trial 59 replicate 1',fontsize=9)
+    fig.text(.065,.075,'Leifer worm 1  •  112,996 assigned clicks  •  5,794 wrong-mask predictions, trial 59 (first replicate)',fontsize=9)
     fig.text(.065,.025,'A ratio of 1 means equal distance to the assigned centroid and the nearest competing centroid. Distances use 3D voxel spacing.',fontsize=8)
     return fig
 

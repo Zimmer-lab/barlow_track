@@ -11,7 +11,7 @@ original grid (nearest neighbour), and scores the GT clicks with the strict rule
 (--rule mask --edge_um 0): a click is assigned if the mask at its voxel holds no other neuron's click.
 Coincident-click exclusion is left out (46 of 120,923 Samuel clicks).
 
-    python barlow_track/scripts/project_reanalysis/stardist_rescale_test.py --project .../153_stardist/project_config.yaml \
+    python barlow_track/scripts/project_reanalysis/leifer_gt/stardist_rescale_test.py --project .../153_stardist/project_config.yaml \
         --gt_nwb .../samuel_data/153.nwb --zooms 1,1 1,1.4 1.17,1.75 --n_volumes 10
 """
 import argparse

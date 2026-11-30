@@ -116,7 +116,7 @@ def main():
         yaml.dump(pcfg, f)
 
     prov = dict(created=datetime.datetime.now().isoformat(timespec='seconds'),
-                script='barlow_track/scripts/project_reanalysis/drop_mask_labels.py', barlow_track_git=_git_rev(),
+                script='barlow_track/scripts/project_reanalysis/leifer_gt/drop_mask_labels.py', barlow_track_git=_git_rev(),
                 source_project=os.path.abspath(args.source_project), source_masks=str(src_masks),
                 source_metadata=str(src_meta), min_label=args.min_label,
                 rule=f'labels >= {args.min_label} set to 0, every other voxel unchanged; metadata copied as is',

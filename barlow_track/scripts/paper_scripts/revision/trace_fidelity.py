@@ -142,7 +142,7 @@ def traces_for_track(objects, labels, background):
 
 
 def correlation(a, b, different, undefined_reason=None):
-    from barlow_track.scripts.project_reanalysis.compare_traces import _r
+    from barlow_track.scripts.project_reanalysis.traces.compare_traces import _r
     shared = np.isfinite(a) & np.isfinite(b)
     n = int(shared.sum())
     if n < 10:

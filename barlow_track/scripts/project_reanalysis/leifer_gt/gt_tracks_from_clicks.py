@@ -58,7 +58,7 @@ The output is a final_3d_tracks_df in the same format as the paper projects' tra
 raw_neuron_ind_in_list plus everything wbfm's add_metadata_to_df_raw_ind fills from the segmentation),
 and a JSON next to it with the parameters, inputs and counts of every exclusion reason.
 
-    python barlow_track/scripts/project_reanalysis/gt_tracks_from_clicks.py \
+    python barlow_track/scripts/project_reanalysis/leifer_gt/gt_tracks_from_clicks.py \
         --project .../project_config.yaml --gt_nwb .../Leifer_NeRVE_Worm1_reexport_A2.nwb \
         --max_dist_um 1.0 [--write] [--set_final_tracks]
 """
@@ -380,7 +380,7 @@ def main():
         df.to_hdf(out, key='df_with_missing', mode='w')
     prov = dict(
         created=datetime.datetime.now().isoformat(timespec='seconds'),
-        script='barlow_track/scripts/project_reanalysis/gt_tracks_from_clicks.py',
+        script='barlow_track/scripts/project_reanalysis/leifer_gt/gt_tracks_from_clicks.py',
         barlow_track_git=_git_rev(),
         project=os.path.abspath(args.project), gt_nwb=os.path.abspath(args.gt_nwb),
         gt_source="NWB final_tracks x/y/z = manual GT clicks (manualSummary.manualPoints)",

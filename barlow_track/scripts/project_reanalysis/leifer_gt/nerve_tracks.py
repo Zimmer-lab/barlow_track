@@ -186,7 +186,7 @@ def main():
                                                  key='pred_all', mode='w')
     np.savez_compressed(os.path.join(args.out, 'nerve_points.npz'), pos=POS, kind=KIND, names=np.array(names))
     S = pd.DataFrame(stats)
-    summary = dict(script='barlow_track/scripts/project_reanalysis/nerve_tracks.py', barlow_track_git=_git_rev(),
+    summary = dict(script='barlow_track/scripts/project_reanalysis/leifer_gt/nerve_tracks.py', barlow_track_git=_git_rev(),
                    project=os.path.abspath(args.project), segs=dict(s.split('=', 1) for s in args.seg),
                    volumes=n_vol, tracks=n_tracks, detections=int(S.n_det.sum()),
                    tracked_detections=int(S.det_tracked.sum()), tracked_extra_points=int(S.ext_tracked.sum()),

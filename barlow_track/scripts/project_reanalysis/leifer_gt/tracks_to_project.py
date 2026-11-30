@@ -135,7 +135,7 @@ def main():
     cfg.config['final_3d_tracks_df'] = out_name
     cfg.update_self_on_disk()
     prov = dict(created=datetime.datetime.now().isoformat(timespec='seconds'),
-                script='barlow_track/scripts/project_reanalysis/tracks_to_project.py', barlow_track_git=_git_rev(),
+                script='barlow_track/scripts/project_reanalysis/leifer_gt/tracks_to_project.py', barlow_track_git=_git_rev(),
                 source_project=os.path.abspath(args.source_project), tracks=args.tracks if args.tracks == 'GT' else os.path.abspath(args.tracks),
                 status=os.path.abspath(args.status), matching=args.matching, output=out,
                 combined_3d_tracks=post, summary=summary,

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/project_reanalysis/leifer_ambiguity_rules.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/project_reanalysis/leifer_click_assignment/leifer_ambiguity_rules.py'
 spec = importlib.util.spec_from_file_location('leifer_ambiguity_rules', SCRIPT)
 lar = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lar)

@@ -24,7 +24,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from barlow_track.scripts.project_reanalysis.compare_traces import _traces, _r
+from barlow_track.scripts.project_reanalysis.traces.compare_traces import _traces, _r
 
 
 def _project(cfg):

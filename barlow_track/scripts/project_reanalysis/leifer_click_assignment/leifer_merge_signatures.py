@@ -34,7 +34,7 @@ the last bin exceeds the first (one-sided two-proportion test, p < RISE_P). Iden
 intervals.
 Controls: the same rates on the mirrored side (u < 0), and per-neuron tail minus core rates.
 
-    python barlow_track/scripts/project_reanalysis/leifer_merge_signatures.py \
+    python barlow_track/scripts/project_reanalysis/leifer_click_assignment/leifer_merge_signatures.py \
         --root /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions \
         --clicks ~/.cache/barlow_scratch/leifer_ambiguity/ambiguity_clicks.csv.gz \
         --out ~/.cache/barlow_scratch/leifer_merge --workers 4
@@ -260,12 +260,13 @@ def summarize(df, reps, seed):
     for name, g in df.groupby('neuron'):
         c, tl = g[g.u_pct.abs() < 10], g[g.u_pct >= 30]
         if len(c) >= 20 and len(tl) >= 20:
-            per.append(dict(neuron=name, core=c.spans_ab.mean(), tail=tl.spans_ab.mean(), n_tail=len(tl)))
+            per.append(dict(neuron=name, core_rate=c.spans_ab.mean(), tail_rate=tl.spans_ab.mean(), n_tail=len(tl)))
     per = pd.DataFrame(per)
     if len(per):
-        out['per_neuron_tail30_minus_core10'] = dict(neurons=len(per), mean=float((per.tail - per.core).mean()),
-                                                     median=float((per.tail - per.core).median()),
-                                                     share_tail_higher=float(np.mean(per.tail > per.core)))
+        diff = per['tail_rate'] - per['core_rate']
+        out['per_neuron_tail30_minus_core10'] = dict(neurons=len(per), mean=float(diff.mean()),
+                                                     median=float(diff.median()),
+                                                     share_tail_higher=float(np.mean(diff > 0)))
     out['class_counts_tail30'] = df.loc[df.u_pct >= 30, 'cls'].value_counts().to_dict()
     out['class_counts_core'] = df.loc[core, 'cls'].value_counts().to_dict()
     return df, table, per, out, res
@@ -278,6 +279,7 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--workers', type=int, default=4)
     p.add_argument('--limit_volumes', type=int, help='smoke runs: first N volumes with clicks')
+    p.add_argument('--features', type=Path, help='reuse a saved merge_features.csv.gz instead of the image pass')
     p.add_argument('--bootstrap', type=int, default=1000)
     p.add_argument('--seed', type=int, default=2026)
     a = p.parse_args()
@@ -289,6 +291,8 @@ def main():
         pos = {n: series[n]['data'][:][:, [2, 0, 1]] for n in clicks.neuron.unique()}
     xyz = np.stack([pos[n][t] for n, t in zip(clicks.neuron, clicks.t)])
     clicks[['cz', 'cx', 'cy']] = xyz
+    if a.features:
+        return write(a.out, *summarize(pd.read_csv(a.features), a.bootstrap, a.seed))
     times = np.sort(clicks.t.unique())
     if a.limit_volumes:
         times = times[:a.limit_volumes]
@@ -296,13 +300,17 @@ def main():
     with ProcessPoolExecutor(a.workers) as pool:
         parts = list(pool.map(run_chunk, [(a.root, ch, clicks[clicks.t.isin(ch)]) for ch in chunks]))
     df = pd.concat(parts, ignore_index=True)
-    df, table, per, out, res = summarize(df, a.bootstrap, a.seed)
-    df.to_csv(a.out / 'merge_clicks.csv.gz', index=False)
-    table.to_csv(a.out / 'merge_by_position.csv')
-    per.to_csv(a.out / 'merge_per_neuron.csv', index=False)
+    df.to_csv(a.out / 'merge_features.csv.gz', index=False)  # saved before summarizing: the pass is the slow part
+    write(a.out, *summarize(df, a.bootstrap, a.seed))
+
+
+def write(outdir, df, table, per, out, res):
+    df.to_csv(outdir / 'merge_clicks.csv.gz', index=False)
+    table.to_csv(outdir / 'merge_by_position.csv')
+    per.to_csv(outdir / 'merge_per_neuron.csv', index=False)
     pd.DataFrame({k: res[k] for k in ('n', 'k', 'rate', 'fit')}).assign(lo=res['edges'][:-1], hi=res['edges'][1:]) \
-        .to_csv(a.out / 'merge_halfway_table.csv', index=False)
-    with open(a.out / 'summary.json', 'w') as f:
+        .to_csv(outdir / 'merge_halfway_table.csv', index=False)
+    with open(outdir / 'summary.json', 'w') as f:
         json.dump(out, f, indent=1, default=float)
     print(json.dumps(out, indent=1, default=float))
     print(table.to_string())

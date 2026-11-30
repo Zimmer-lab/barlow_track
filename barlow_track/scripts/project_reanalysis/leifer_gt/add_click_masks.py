@@ -170,7 +170,7 @@ def main():
     with open(args.project, 'w') as f:
         yaml.dump(pcfg, f)
     prov = dict(created=datetime.datetime.now().isoformat(timespec='seconds'),
-                script='barlow_track/scripts/project_reanalysis/add_click_masks.py', barlow_track_git=_git_rev(),
+                script='barlow_track/scripts/project_reanalysis/leifer_gt/add_click_masks.py', barlow_track_git=_git_rev(),
                 source_project=os.path.abspath(args.source_project), status=os.path.abspath(args.status),
                 gt_nwb=os.path.abspath(args.gt_nwb), output_masks=dst_masks, summary=summary,
                 added=[dict(t=int(t), **{k: (list(v) if isinstance(v, tuple) else (int(v) if k != 'intensity_mean' and

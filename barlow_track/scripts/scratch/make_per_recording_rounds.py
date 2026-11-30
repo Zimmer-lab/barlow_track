@@ -47,6 +47,8 @@ TRAIN_PROJECTS = {
     # The Leifer recording re-segmented with StarDist (every detection), trained on its own crops and
     # scored against the strict click GT (round_files takes objective_gt from DATASETS)
     'leifer_stardist_strict': os.path.join(_NEW_PROJECTS, 'leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/project_config.yaml'),
+    # The same crops, scored against the paper GT (leifer_click_rules.py; DATASETS fixes gt_matching gt_valid)
+    'leifer_stardist_paper': os.path.join(_NEW_PROJECTS, 'leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/project_config.yaml'),
 }
 
 # Objective keys beyond the GT source: score as on a new recording without GT, i.e. track every
@@ -65,7 +67,7 @@ TARGET_SZ_Z = {'flavell': 16}
 # Zimmer voxels (the projects' physical units are real; the other labs' are placeholders)
 _ZIMMER_UM_XY, _ZIMMER_UM_Z = 0.325, 1.5
 # Project-source recordings from other labs: (z, xy) voxel size in um (Leifer: NWB grid_spacing)
-_PROJECT_VOXEL_UM = {'leifer_stardist_strict': (1.5, 0.3226)}
+_PROJECT_VOXEL_UM = {'leifer_stardist_strict': (1.5, 0.3226), 'leifer_stardist_paper': (1.5, 0.3226)}
 # NWBs whose grid_spacing is wrong: (z, xy) um. Samuel lab, one spinning-disc system for every recording
 # (Susoy et al. 2021 Cell, STAR Methods p. e3: 0.45 um pixels, ~1.75 um sections); 184-004's NWB says
 # 0.3 um xy (issue i261105-1; its nuclei match 137/153 in pixels)
@@ -108,6 +110,8 @@ def round_files(name, label, base, grid, z_scale_from_voxels=False):
         tpl.update(objective_source='nwb', objective_gt=ds['nwb'])
     elif ds.get('gt') and os.path.realpath(ds['gt']) != os.path.realpath(ds['project']):
         tpl.update(objective_source='project', objective_gt=ds['gt'])
+    if ds.get('gt_matching'):  # a label whose GT fixes the matching (optimize_hyperparameters refuses otherwise)
+        tpl.update(objective_gt_matching=ds['gt_matching'])
     tpl.update(OBJECTIVE_EXTRA.get(label, {}))
     return cfg, tpl
 

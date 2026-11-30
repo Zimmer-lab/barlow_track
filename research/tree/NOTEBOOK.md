@@ -4385,6 +4385,56 @@ Merge-signature test (leifer_merge_signatures.py, all 1,536 volumes, 115,704 cli
 
 project_reanalysis reorganized by role (leifer_click_assignment/, leifer_gt/, leifer_click_diagnostics/, traces/; README.md maps them). Nodes before this cite the old flat paths at their own commits. leifer_click_assignment/run_pipeline.sh rebuilds the supplement from raw inputs in order; "check" reproduces all 10 committed docs/paper tables exactly (click cohort counts and scores, mixture, method thresholds, midpoint threshold scores, cutoff diagnostics, merge evidence, published protocol check, midpoint review, NeRVE volume). Correction: the "trial 59 replicate 1" of the 2026-11-25/26 entries and of leifer_method_thresholds.csv / leifer_midpoint_threshold_scores.csv is the FIRST replicate, tag trial59 (106,307 of 112,996 assigned; 0.9408), not trial59r1 (106,493; 0.9425, the recorded v2 value). Open for the user, not changed: supplement panel f and the starred main-paper number (98,313 / 105,175 at 30%) use the early-November BarlowTrack base network, labelled "BarlowTrack", while the paper's recipe is trial 59; panel d and the cohort cutoffs use the click-dependent rival axis (biased towards the rival by construction, tests/test_leifer_ambiguity_rules.py).
 
+## 2026-11-30 11:58 — run
+
+Render the Fig. 3 benchmark preview from the trial 59 tracks, transfer matrix, matched validation losses and training-volume grid.
+
+run r261130-5 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/figure3_benchmark_preview.log
+
+## 2026-11-30 11:59 — run
+
+Render the final preview with aligned microscopy panels, a legible transfer color scale and page margins.
+
+run r261130-5.2 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/figure3_benchmark_render.log
+
+## 2026-11-30 11:59
+
+Fig. 3 preview runs r261130-5 and r261130-5.2 finished. The validated render in docs/paper/figure3_benchmark contains 12 own-recording scores and 132 transfers, 360 matched loss/accuracy pairs, and 54 fixed-recipe volume/seed cells. The Leifer row and column retain the common strict StarDist assigned-click reference. The separate pooled-training experiment has no scored results in its round directory at preview time.
+
+## 2026-11-30 12:07 — run
+
+Restore the published Figure 3 format, add Samuel, and pool directed transfers by training and test laboratory after excluding all same-recording pairs.
+
+run r261130-5.3 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/fig3_lab_format.log
+
+## 2026-11-30 12:08 — run
+
+Check Fig. 3 at the original panel proportions, with a common physical field width and common accuracy axis across all four lab examples.
+
+run r261130-4 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/fig3_lab_final.log
+
+## 2026-11-30 12:09 — run
+
+Render the bounded microscopy crops in Fig. 3 and retain the verified 132-pair transfer summary.
+
+run r261130-4.2 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/fig3_lab_crop.log
+
+## 2026-11-30 12:09
+
+Figure 3 preview runs r261130-5.3, r261130-4 and r261130-4.2 finished. Verified the 4 by 4 lab means and pair counts against an independent grouping of the 132 off-diagonal recording scores. The Leifer diagonal has no eligible pair. The preview includes Samuel 153 imagery and per-track accuracy.
+
 ## 2026-11-30 12:14 — decision
 
 Paper Leifer GT consolidated (user-approved: no NWB re-export; a rules module, a per-click fate table and a benchmark label). leifer_click_assignment/leifer_click_rules.py is the single source of the rules, imported by leifer_click_cohorts.py: drop corrupted volumes 78/405/945/1516 (no worm signal, saturated stripe; the only volumes with saturated voxels or without StarDist objects; 208 clicks, user decision to drop them from every count including "all clicks"), drop clicks <1 um from another identity's click (802), drop clicks at or beyond 30% on the click-independent position axis (9,617). 119,019 -> 108,392 kept: 104,235 unique mask, 1,852 shared, 2,305 off-mask; all_kept_factor 0.961648. Products: docs/paper/leifer_click_fates.csv.gz (reason and fate per click); variants/sd_paper_status.npz + sd_paper_provenance.json (codes 6 excluded_position_screen, 7 excluded_corrupted_volume); project Leifer_NeRVE_Worm1_reexport_A2_stardist_papergt (gt_sd_paper.h5; loader returns exactly the 104,235 assigned clicks). Benchmark label leifer_stardist_paper (run_trials_on_all_ground_truth.py, emb_from leifer_stardist) fixes gt_matching gt_valid; optimize_hyperparameters.py refuses objective_dataset leifer_stardist_paper without objective_gt_matching: gt_valid. Matching conventions on trial 59 (mean of 5 replicates, accuracy over assigned): supplement (match identities on full strict GT, gt_valid) 95.84; gt_valid on paper GT 96.23 (the label's number, +0.4 pt, fine for ranking); nandist on paper GT 94.22 (wrong: screened clicks count as errors). Paper numbers come from score_saved_tracks.py / leifer_supplement.py, not the label. run_pipeline.sh gained stage gt; it reproduces the installed status file and the committed fate table exactly.
+
+## 2026-11-30 12:17 — run
+
+Render revised Figure 3 with v2 propagation consistency, transfer mean ± sample SD by lab and training-volume boxplots.
+
+run r261130-3 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/fig3_consistency_boxplots.log
+
+## 2026-11-30 12:18 — run
+
+Render final Figure 3 with transfer colorbar units beside the scale and the accuracy axis in panel i ending at 100%.
+
+run r261130-3.2 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/fig3_consistency_final.log

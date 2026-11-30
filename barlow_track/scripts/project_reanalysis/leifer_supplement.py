@@ -27,6 +27,8 @@ GOLD = '#ffcd58'
 LAVENDER = '#b7a3ff'
 CYAN = '#59e8ff'
 RUST = '#a54538'
+CLICK_DISTANCE = 'Distance between clicks'
+CENTROID_POSITION = 'Position on the centroid line'
 SPACING = np.array([.3226, .3226, 1.5])
 LEFT = [.043, .503]
 WIDTH = [.408, .455]
@@ -155,7 +157,7 @@ def midpoint_sequence(fig, selected, raw, sd, nv, metadata):
 
 
 def histograms(fig, clicks, selected, pair_distances):
-    for column,title in enumerate(['Distance to the nearest other click','Position on the centroid line']):
+    for column,title in enumerate([CLICK_DISTANCE,CENTROID_POSITION]):
         left = LEFT[column]
         heading(fig,left,.665,'cd'[column],title)
         ax = fig.add_axes([left+.062,.519,WIDTH[column]-.073,.112])
@@ -171,7 +173,7 @@ def histograms(fig, clicks, selected, pair_distances):
             ax.hist(v[v<1],bins=bins[bins<=1],color=RUST)
             ax.axvline(1,color=RUST,ls='--',lw=.9)
             ax.set(xlim=(0,12),xticks=[0,1,3,6,9,12])
-            ax.set_xlabel('3D inter-click distance (µm)',fontsize=7.8,labelpad=1)
+            ax.set_xlabel(f'{CLICK_DISTANCE} (µm)',fontsize=7.8,labelpad=1)
             for i,distance in enumerate(pair_distances[pair_distances<1]):
                 ax.plot(distance,.89-.12*i,'v',ms=3.5,color=RUST,transform=ax.get_xaxis_transform())
         else:
@@ -184,7 +186,7 @@ def histograms(fig, clicks, selected, pair_distances):
             ax.axvline(40,color=INK,ls=':',lw=1.05,label='40% cutoff')
             ax.legend(loc='upper left',frameon=False,fontsize=7.2,handlelength=1.4,borderpad=.1)
             ax.set(xlim=(-70,110),xticks=[-50,0,30,50,100])
-            ax.set_xlabel('Assigned centroid (0%) to nearest rival (100%)',fontsize=7.8,labelpad=1)
+            ax.set_xlabel(f'{CENTROID_POSITION} (%)',fontsize=7.8,labelpad=1)
             for i,percent in enumerate(selected.projection[selected.projection>=25]):
                 ax.plot(percent,.82-.10*i,'v',ms=3.5,color=RUST if percent>=30 else GRAY,
                         transform=ax.get_xaxis_transform())
@@ -265,13 +267,15 @@ def accuracies(fig,scores,counts,pairwise):
                    ((f'{local.min():.1f}–{local.max():.1f}' if len(local) else '—'),False)]
         for (mask,cohort),col in zip(score_columns,data):
             paper_score = name=='BarlowTrack' and mask=='StarDist' and cohort=='After 30% screen'
-            entries.append((f'{col[i]:.2f}'+('*' if paper_score else ''),col[i]==max(col)))
+            entries.append((f'{col[i]:.1f}'+('*' if paper_score else ''),col[i]==max(col)))
         for x,(value,bold) in zip(cols[1:],entries):
             fig.text(x,y,value,ha='center',va='center',fontsize=7.9,weight='bold' if bold else 'normal')
     rule(fig,.060,.973,.076)
     text(fig,cols[0],.063,'Ceiling',size=8.1,color=TEAL)
     for x,value in zip(cols[3:],ceilings):
-        fig.text(x,.063,f'{value:.2f}',ha='center',va='center',fontsize=7.9,color=TEAL)
+        fig.text(x,.063,f'{value:.1f}',ha='center',va='center',fontsize=7.9,color=TEAL)
+
+    text(fig,cols[0],.039,'* Result reported in the main paper.',size=7.5)
 
     assert pairwise.test_volumes.eq(1371).all()
     assert (pairwise.groupby('method').template.nunique()==5).all()
@@ -305,13 +309,13 @@ def main():
         data = (f['acquisition/CalciumImageSeries/data'],sd,f['processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data'])
         pair_distances = coincident_example(fig,*data,f['processing/CalciumActivity/NeuronCentroids'],clicks)
         midpoint_sequence(fig,selected,*data,pd.read_pickle(sd_root/'1-segmentation/metadata.pickle'))
-    for x,label in [(.273,'3D distance between clicks (µm)'),
-                    (.753,'Click position toward neighboring center (%)')]:
+    for x,label in [(.273,f'{CLICK_DISTANCE} (µm)'),
+                    (.753,f'{CENTROID_POSITION} (%)')]:
         fig.text(x,.686,label,ha='center',fontsize=7.6)
     histograms(fig,clicks,selected,pair_distances)
     accounting(fig,clicks,counts)
     accuracies(fig,scores,counts,pd.read_csv(args.pairwise))
-    fig.savefig(args.out,dpi=320,bbox_inches=Bbox.from_extents(0,.34,7.05,7.5))
+    fig.savefig(args.out,dpi=320,bbox_inches=Bbox.from_extents(0,.20,7.05,7.5))
     fig.savefig(args.out.with_name('leifer_click_examples.png'),dpi=260,
                 bbox_inches=Bbox.from_extents(.02,5.06,7.04,7.49))
     plt.close(fig)

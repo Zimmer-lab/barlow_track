@@ -3937,3 +3937,347 @@ run r261125-2.2 · pids 2 · host charles-Precision-7820-Tower · logs /tmp/barl
 ## 2026-11-25 14:26
 
 r261125-2.2 finished. Published both movie sets, the per-volume accuracy table and the updated captions, manifest, assignments and exporter. Checked the shared file checksums after reviewing both variants at the start, peak motion and end of each clip. The debug arrows use the scored identity's same-volume reference centroid.
+
+## 2026-11-25 16:35 — run
+
+Trial 59 replicate 1 Leifer click distance to the StarDist voxel surface and nearest second mask, measured independently of tracker predictions. Audit the existing strict reference, without relabelling.
+
+run r261125-5.2 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-edge-nov25/run.log
+
+## 2026-11-25 16:37 — run
+
+Recheck the Leifer edge percentiles and trial 59 errors using the repository script click_surface_errors.py.
+
+run r261125-4.4 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-edge-nov25/reproduce.log
+
+## 2026-11-25 16:39
+
+Verified trial 59 click geometry in r261125-4.4 (same counts as r261125-5.2). The median assigned error lies at the eleventh percentile of click depth; a second mask within one lateral voxel selects 5,244 clicks, including 2,016 errors. See [[EVD - Leifer trial 59 errors concentrate near mask edges but many near-edge clicks score correctly]].
+
+## 2026-11-25 16:51 — run
+
+Measure strict click geometry relative to both StarDist centroids and search raw single-plane examples with two intensity peaks in a single original NeRVE detection. Selection ignores tracker outputs.
+
+run r261125-5.3 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/run.log
+
+## 2026-11-25 16:53 — run
+
+Measure centroid distances to the exact wrong predicted mask, for the 3,910 wrong-mask cases within 1 µm.
+
+run r261125-3.3 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/pred_pair.log
+
+## 2026-11-25 16:54 — run
+
+Build the tracker-blind illustrative midpoint review list and check descriptive centroid density modes across four smoothing widths.
+
+run r261125-3.4 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/queue.log
+
+## 2026-11-25 16:59 — decision
+
+Four image-reviewed ambiguous click assignments recorded in docs/paper/leifer_reviewed_exclusions.csv; use no agreement between trackers for correction. The 623 geometry flags are review candidates. Results of r261125-5.3, r261125-3.3 and r261125-3.4 in [[EVD - Leifer centroid distances show two peaks among wrong-mask predictions and one across all assigned clicks]].
+
+## 2026-11-25 17:04 — run
+
+Render signed click position histograms for the StarDist centroid axis and same-plane intensity peak axis, together with the four reviewed supplement examples.
+
+run r261125-3.5 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/line-histogram.log
+
+## 2026-11-25 17:06
+
+r261125-3.5 completed. Signed projected position verified for all 112,996 assigned clicks. The supplement draft includes both line-position histograms and the four image examples. See [[EVD - Most Leifer clicks project close to the assigned centroid along the line to its competitor]].
+
+## 2026-11-25 17:09 — run
+
+Score trial 59 replicate 1 with fixed tracks after filtering assigned clicks by the projected centroid-line position or by projected image-peak position in the 187 candidates. Keep all strict segmentation misses.
+
+run r261125-4.5 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/threshold-scores.log
+
+## 2026-11-25 17:13 — run
+
+Build the single Leifer supplement figure, including matched raw examples of each exclusion and counts from the strict click fates, paired segmentation comparison and cutoff sensitivities.
+
+run r261125-4.6 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/supplement.log
+
+## 2026-11-25 17:14 — run
+
+Inspect candidate shared-mask examples with two red image maxima and surrounding assigned frames. Used only to select illustrative images.
+
+run r261125-4.7 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/select_shared.log
+
+## 2026-11-25 17:20
+
+Rendered and visually checked the single-page Leifer supplement, with companion caption and source at barlow_track@1fedbc9. Results from r261125-4.5 and the figure runs are in [[EVD - A 40 percent centroid line cutoff raises all-kept Leifer accuracy to 93.87 percent]].
+
+## 2026-11-26 09:22 — run
+
+Compare released NeRVE detection tracks and the other paper trackers at the same StarDist-defined midpoint exclusions, preserving native labels, misses and track matching.
+
+run r261126-4 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-midpoint/nerve-comparison.log
+
+## 2026-11-26 09:23 — run
+
+Measure inter-click spacing and nearest partner in the same StarDist label, keeping the original NeRVE label at each voxel for checking shared-mask images.
+
+run r261126-5 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/spacing.log
+
+## 2026-11-26 09:28 — run
+
+Score native and common cohorts for the two segmentations of the same base tracker, released NeRVE, fDNC and trial 59.
+
+run r261126-4.2 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/tracker-scores.log
+
+## 2026-11-26 09:29 — run
+
+Render the standalone three-column Leifer examples, matching population histograms, click accounting and benchmark accuracies.
+
+run r261126-4.3 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/figure.log
+
+## 2026-11-26 09:30 — run
+
+Inspect shared-mask candidates for two distinct red peaks in the same StarDist mask, one in each original NeRVE detection, with separable flanking frames.
+
+run r261126-4.4 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/select.log
+
+## 2026-11-26 09:31 — run
+
+Retry the shared-mask image screen after renaming a scratch file that shadowed the Python select module.
+
+run r261126-4.5 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/peaks.log
+
+## 2026-11-26 09:33 — run
+
+Render the standalone figure with all neighboring outlines in the shared-mask example and volume-local StarDist labels.
+
+run r261126-9 · pids 9 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/figure-final.log
+
+## 2026-11-26 09:34 — run
+
+Proof the standalone supplement and distinguish the original paper accuracies from the strict benchmark and cutoff.
+
+run r261126-8 · pids 8 · host charles-Precision-7820-Tower · logs /tmp/leifer-nov26/figure-proof.log
+
+## 2026-11-26 09:34 — decision
+
+Restored the previous manuscript and reviewer response and removed the installed figure copy. The supplement is a standalone draft. A shared StarDist label is an assignment conflict. Its cause and whether to score all shared labels as failures remain open.
+
+## 2026-11-26 10:27 — run
+
+Recompute shared-mask occupancy after exclusions, extend centroid geometry to all masked clicks and transfer the released NeRVE tracks to StarDist for a separately labelled spatial comparison.
+
+run r261126-5.2 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/scoring.log
+
+## 2026-11-26 10:29 — run
+
+Check raw nuclear fluorescence in the residual shared masks containing centers of two distinct clicked NeRVE detections.
+
+run r261126-5.3 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/peaks.log
+
+## 2026-11-26 10:29 — run
+
+Include the same fDNC five-template configuration on each segmentation in the common-denominator accuracy table.
+
+run r261126-3 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/scoring-final.log
+
+## 2026-11-26 10:30 — run
+
+Render the portrait supplement at paper text width and review the scores using explicit shared-denominator definitions.
+
+run r261126-7 · pids 7 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/figure.log
+
+## 2026-11-26 10:31 — run
+
+Proof portrait figure with the two explicit review rules, residual counts and published accuracy column.
+
+run r261126-4.6 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/render.log
+
+## 2026-11-26 10:33 — run
+
+Render final portrait PDF and page preview with cohort and screening definitions printed on the figure.
+
+run r261126-8.2 · pids 8 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/portrait-final.log
+
+## 2026-11-26 10:33 — run
+
+Fit the graphic and concise caption into the journal portrait text block at 31 picas wide.
+
+run r261126-5.4 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/paperfit.log
+
+## 2026-11-26 10:34 — run
+
+Verify final shared-mask audit counts on the page and measure the portrait figure and caption together.
+
+run r261126-5.5 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-portrait/print.log
+
+## 2026-11-26 10:52 — run
+
+Score click distance and centroid projection cutoffs with fixed identities and recomputed mask occupancy; check the all-click and assignable denominators.
+
+run r261126-7.2 · pids 7 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/scoring.log
+
+## 2026-11-26 10:52 — run
+
+Check the released Yu test_tracking and NERVE data using their template-pair metric and first available fixed template (not tuned to scores).
+
+run r261126-4.7 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/pairwise.log
+
+## 2026-11-26 10:53 — run
+
+Check the fraction of nearby click pairs occupying the same mask and the effect of nearest-rival choice under reflected click offsets.
+
+run r261126-5.6 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/diagnostics.log
+
+## 2026-11-26 10:54 — run
+
+Render marked image examples, direct cohort accounting, threshold sensitivity and published-score definitions.
+
+run r261126-5.7 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/figure.log
+
+## 2026-11-26 10:55 — run
+
+Test whether published-protocol accuracy depends on the template using five temporally spaced reference volumes, with no selection by accuracy.
+
+run r261126-4.8 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/templates.log
+
+## 2026-11-26 10:56 — run
+
+Proof the portrait figure with the two threshold sensitivity checks, explicit panel E to F denominators and published-metric context.
+
+run r261126-7.3 · pids 7 · host charles-Precision-7820-Tower · logs /tmp/leifer-cutoffs/final.log
+
+## 2026-11-26 11:16 — run
+
+Fit one to four Gaussian components to all panel D projections and check the two-component boundary across four contiguous time blocks.
+
+run r261126-5.8 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-mixture/fit.log
+
+## 2026-11-26 11:18 — run
+
+Recount the matched click cohorts with mask ceilings and the fitted two-component crossover as a sensitivity check.
+
+run r261126-4.9 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-mixture/recount.log
+
+## 2026-11-26 11:19 — run
+
+Render the standalone portrait supplement with GMM fit, click flow, pairwise comparison and segmentation ceilings.
+
+run r261126-3.2 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-mixture/figure.log
+
+## 2026-11-26 11:20 — run
+
+Verify final figure with conditional native-mask performance adjacent to the ceilings.
+
+run r261126-5.9 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-mixture/render.log
+
+## 2026-11-26 11:21 — run
+
+Separate the image-example markers from the mixture legend at print size.
+
+run r261126-4.10 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-mixture/spacing-proof.log
+
+## 2026-11-26 11:32 — decision
+
+Use the 40% projection cutoff for every eligible click in the primary supplement cohort, and 30% as an alternative after the same 1 µm spacing rule. The four images illustrate the category.
+
+## 2026-11-26 11:32 — run
+
+Render and check the portrait figure with both blanket exclusions and matched tracking denominators.
+
+run r261126-5.10 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-primary/render.log
+
+## 2026-11-26 11:33 — run
+
+Check final crop borders, alternative cutoffs, count flow, and published and local column labels at print size.
+
+run r261126-4.11 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-primary/final.log
+
+## 2026-11-26 11:50 — decision
+
+Use the 30 percent centroid cutoff for the proposed paper evaluation, preserve original-mask results in the supplement and show adjacent frames of the same manual identity in B.
+
+## 2026-11-26 11:50 — run
+
+Build and verify the 30 percent supplement with three consecutive volumes of identity 002 and a panel-by-panel caption.
+
+run r261126-10 · pids 10 · host charles-Precision-7820-Tower · logs /tmp/leifer-30/render.log
+
+## 2026-11-26 11:51 — run
+
+Check final supplementary caption and proposed main-paper score at journal width.
+
+run r261126-5.11 · pids 5 · host charles-Precision-7820-Tower · logs /tmp/leifer-30/final.log
+
+## 2026-11-26 12:01 — run
+
+Check the unfiltered, 40 and 30 percent cohort sizes against click assignments and render the revised portrait figure.
+
+run r261126-7.4 · pids 7 · host charles-Precision-7820-Tower · logs /tmp/leifer-both/render.log
+
+## 2026-11-26 12:02 — run
+
+Verify the final portrait proof with the shared denominator table and reference-volume range key.
+
+run r261126-4.12 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-both/final.log
+
+## 2026-11-26 12:02 — decision
+
+r261126-7.4 and r261126-4.12 verified the final standalone portrait proof at barlow_track@8481474:docs/paper/leifer_supplement_page.pdf. All, 40% and 30% refer to the same denominators in E and in each mask group in F. The 30% StarDist column is marked for the main paper.
+
+## 2026-11-26 12:11 — run
+
+Verify the observed A mask identities and score tables for all, 40, 30 and 25 percent cutoffs, then render the revised supplement.
+
+run r261126-7.5 · pids 7 · host charles-Precision-7820-Tower · logs /tmp/leifer-three/render.log
+
+## 2026-11-26 12:12 — decision
+
+r261126-7.5 verified both mask sets for the three coincidence-example frames. The proof at barlow_track@3fbdc48:docs/paper/leifer_supplement_page.pdf shows the 30% paper result between 25% and 40% sensitivity comparisons. The primary anatomical reference for the fixed 1 µm screen is Toyoshima et al. 2016, doi:10.1371/journal.pcbi.1004970, Fig. S1.
+
+## 2026-11-26 13:52 — run
+
+Pair centroid-line scores with original NeRVE object volumes, verify red-weighted centers against masks, and measure local volume changes.
+
+run r261126-4.13 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/scatter.log
+
+## 2026-11-26 13:52 — run
+
+Compute the volume scatter excluding identities without an estimable temporal standard deviation.
+
+run r261126-4.14 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/volume.log
+
+## 2026-11-26 13:55 — run
+
+Render additional A and B crops near the distance and centroid-line cutoffs with the same mask checks used for the original temporal sequences.
+
+run r261126-6 · pids 6 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/supp.log
+
+## 2026-11-26 13:55 — run
+
+Validate exact neighboring-frame voxel differences and mark the panel B example on the final NeRVE volume scatter.
+
+run r261126-4.15 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/final-scatter.log
+
+## 2026-11-26 13:57 — run
+
+Export the enlarged A/B example crops and verify the final one-page figure.
+
+run r261126-6.2 · pids 6 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/final-supp.log
+
+## 2026-11-26 13:57 — run
+
+Record paired jump counts of at least two within-identity SDs above adjacent volume means.
+
+run r261126-3.3 · pids 3 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/verification.log
+
+## 2026-11-26 13:58 — run
+
+Use the inspected 30.6 and 40.4 percent examples with two optical peaks, alongside the retained 26.0 percent example.
+
+run r261126-4.16 · pids 4 · host charles-Precision-7820-Tower · logs /tmp/leifer-volume/reviewed.log
+
+## 2026-11-26 14:02 — decision
+
+The raw-data mount stopped responding during r261126-4.16. Kept the completed and visually checked r261126-6.2 figure at 26.0, 31.2 and 40.3 percent. The alternate rendering was interrupted.
+
+## 2026-11-30 08:44 — decision
+
+The user finalized the Leifer supplement for integration into global_augmentation. The paper result uses the 1 µm distance between clicks exclusion and the 30% cutoff for position on the centroid line. Panel f reports tracking accuracy to one decimal place and identifies the selected result below the table.

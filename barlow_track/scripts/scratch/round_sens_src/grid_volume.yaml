@@ -1,0 +1,11 @@
+# Accuracy against training volumes under the frozen trial 59 recipe, for recordings outside the six tuning ones
+# (first: leifer_stardist_paper, LABELS=leifer_stardist_paper). The frame counts are the union of what the tuning
+# recordings have: loss_volume {16, 64, 371} x 3 repetitions and oat {128, 256, 1000} x 1. Run with --repetitions 3
+# (replicate_seed, as loss_volume), so 6 x 3 = 18 jobs per recording. 371 is the recipe (control).
+# Scored in the training GPU job with the paper tracker (labelprop v2), so no rescore is needed.
+objective_minutes: 1440
+train_hours: 72
+objective_labelprop: v2
+
+hyperparameters:
+  - {name: num_frames, type: choice, values: [16, 64, 128, 256, 371, 1000]}

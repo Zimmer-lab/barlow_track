@@ -818,6 +818,11 @@ def run_eval(args):
             if os.path.exists(gpu_path):
                 print(f"[{args.lab}/{mode}] CPU run: reading the GPU embedding cache {gpu_path}", flush=True)
                 emb_path = gpu_path
+        # An explicit cache file to read (rescore of a recorded cell under another label: the file name carries the
+        # old label). Still validated by the cache key; a fresh embedding is saved under this run's own name.
+        emb_file = getattr(args, 'emb_file', None)
+        if emb_file and args.skip_embed and os.path.exists(emb_file):
+            emb_path = emb_file
         if args.skip_embed and os.path.exists(emb_path):
             cached = _load_cached_embeddings(emb_path, expected_n_frames=n_frames, expected_key=cache_key)
             if cached is not None:
@@ -1162,7 +1167,7 @@ def evaluate_trained_checkpoint(weights, project, tag, *, results_jsonl, emb_dir
                                 crop_window='pad', round_crop_centers=False, nwb_objects='gt',
                                 svd='scaled', gt_matching='nandist', nwb_gt_mapping='centroid',
                                 save_tracks=None, visnet_z_scale=None, hdbscan_min_cluster_size=None,
-                                hdbscan_min_samples=None, duplicate_rule='first'):
+                                hdbscan_min_samples=None, duplicate_rule='first', emb_file=None):
     """Track one trained checkpoint on `project` and return its accuracy record.
 
     Programmatic entry point used by the hyperparameter sweep's in-job
@@ -1190,7 +1195,7 @@ def evaluate_trained_checkpoint(weights, project, tag, *, results_jsonl, emb_dir
         svd=svd, gt_matching=gt_matching, nwb_gt_mapping=nwb_gt_mapping, labelprop=labelprop,
         save_tracks=save_tracks, visnet_z_scale=visnet_z_scale,
         hdbscan_min_cluster_size=hdbscan_min_cluster_size, hdbscan_min_samples=hdbscan_min_samples,
-        duplicate_rule=duplicate_rule)
+        duplicate_rule=duplicate_rule, emb_file=emb_file)
     _resolve_labelprop(args)
     _check_args(args)
     return run_eval(args)[-1]

@@ -64,13 +64,17 @@ DATASETS = {
     # Further GT recordings (not in DEFAULT_LABS). Flavell: the four forCharlie_2 NWBs
     # (1600 frames each, GT from the Flavell lab's own tracker like flavell_data.nwb);
     # Samuel: 137, and 184-004 from thresholded_segmentation (the top-level 184-004.nwb
-    # holds only 10 image frames). 185-005.nwb does not open (bad object header).
+    # holds only 10 image frames). thresholded_segmentation/185-005.nwb does not open (bad object header).
     **{f"flavell_{d.replace('-', '')}": dict(
         source="nwb", nwb=os.path.join(_PAPER_OTHER, f"flavell_data/forCharlie_2/{d}/flavell_data.nwb"))
        for d in ("2022-03-16-03", "2022-03-24-02", "2022-03-30-01", "2022-03-30-02")},
     "samuel_137": dict(source="nwb", nwb=os.path.join(_PAPER_OTHER, "samuel_data/137.nwb")),
     "samuel_184": dict(source="nwb",
                        nwb=os.path.join(_PAPER_OTHER, "samuel_data/thresholded_segmentation/184-004.nwb")),
+    # Held-out Samuel recording (TEST_PLAN T4; never used in any search): 185-005.h5 converted
+    # 2026-11-30 with wbfm convert_harvard_data.py at ab5547ca, the version that wrote 137.nwb /
+    # 153.nwb (GT-seeded watershed masks, grid_spacing 0.45/0.45/1.75 um)
+    "samuel_185": dict(source="nwb", nwb=os.path.join(_PAPER_OTHER, "samuel_data/185-005.nwb")),
     # The same Leifer recording re-exported from raw (scratch/leifer_export, A2): red and
     # green, NeRVE's masks of every detection plus capped watershed masks for GT clicks NeRVE
     # missed, the full manual GT as clicks. Score it with --nwb_objects all

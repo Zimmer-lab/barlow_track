@@ -1,0 +1,13 @@
+# The frozen trial 59 recipe, unchanged, trained on a recording that shaped nothing (first: samuel_185, TEST_PLAN T4,
+# LABELS=samuel_185): 5 training seeds, the same 5 as round_shared_v1 trial 59's held-out replicates
+# (trial_59/<label>{,_rep1..4}: recipe seed, then replicate_seed(.., 1..4)), so the numbers sit next to the other
+# held-out recordings' trial-59 x5. The sweep samples `seed`, which overrides the replicate-seed policy; run with
+# --repetitions 1. Scored in the training GPU job with the paper tracker (labelprop v2).
+# Freeze rule (TEST_PLAN T4): launch only from a commit containing this file and the samuel_185 DATASETS entry, and
+# record that commit in the tree before reading the scores.
+objective_minutes: 1440
+train_hours: 72
+objective_labelprop: v2
+
+hyperparameters:
+  - {name: seed, type: choice, values: [769243397, 763277047, 3712540559, 2869418385, 1952390240]}

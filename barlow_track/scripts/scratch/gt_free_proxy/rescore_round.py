@@ -18,6 +18,13 @@ cross_network_proxy.py on the saved tracks.
     ... --cluster global --trials 59 --track_device cpu --slurm 1   # HDBSCAN on trial 59's networks only
     python .../rescore_round.py --round_dir <round> --list          # print the cells and exit
     python .../rescore_round.py --round_dir <round> --shard 0 --num_shards 8   # one shard, in this process
+    ... --relabel leifer_stardist_strict=leifer_stardist_paper --slurm 4   # the same networks and embeddings, scored
+                                                                          # against another benchmark label's GT
+    ... --records exp_results_transfer_v2.jsonl --relabel ...   # cells recorded in another jsonl of the round
+
+--relabel OLD=NEW rescores the cells of label OLD as label NEW (DATASETS[NEW]: same project, its own GT and
+gt_matching): tag <prefix>OLD -> <prefix>NEW, the record's cached embedding is read as is (the cache key still
+checks checkpoint and data), and a recorded visnet_z_scale override is passed on. NEW must crop from the same project.
 
 Finished cells are skipped on a rerun.
 """
@@ -103,10 +110,35 @@ def paths(a):
             a.tracks_dir or os.path.join(rd, f'tracks_{name}'), a.emb_dir or os.path.join(rd, 'emb_cache'))
 
 
+def relabel_cell(rec, old, new, datasets=None):
+    """(new tag, evaluate_trained_checkpoint keywords) scoring a recorded cell of label `old` as label `new`."""
+    if datasets is None:
+        from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS as datasets
+    ds = datasets[new]
+    if rec.get('lab') != old or not rec['tag'].endswith(old):
+        raise ValueError(f"{rec['tag']}: not a cell of {old}")
+    if ds.get('source', 'project') != rec.get('source', 'project') or \
+            os.path.realpath(os.path.join(ds['project'], 'project_config.yaml')) != os.path.realpath(rec['project']):
+        raise ValueError(f"{new} does not crop from {rec['project']}: its embedding cannot be reused")
+    kw = cell_kwargs(rec)
+    kw.update(lab=new, gt=ds['gt'], gt_matching=ds.get('gt_matching', kw.get('gt_matching', 'nandist')),
+              emb_file=rec.get('emb_path'))
+    if rec.get('visnet_z_scale_override'):
+        kw['visnet_z_scale'] = rec['visnet_z_scale']
+    return rec['tag'][:len(rec['tag']) - len(old)] + new, kw
+
+
+def source_cells(a, rd):
+    labs = a.labs
+    if a.relabel:
+        labs = [a.relabel[0]]
+    return select_cells(latest_records(os.path.join(rd, a.records)), a.trials, labs, a.no_replicates)
+
+
 def run_shard(a, shard):
     """Score the cells of one shard in this process; returns the number of failed cells."""
     rd, name, out_jsonl, tracks_dir, emb_dir = paths(a)
-    cells = select_cells(latest_records(os.path.join(rd, 'exp_results.jsonl')), a.trials, a.labs, a.no_replicates)
+    cells = source_cells(a, rd)
     # by a hash of the tag, not the position in the list: shards start at different times and the round's
     # jsonl can grow meanwhile (held-out cells), which shifts positions and left cells in no shard
     mine = [c for c in cells if zlib.crc32(c['tag'].encode()) % a.num_shards == shard]
@@ -115,7 +147,7 @@ def run_shard(a, shard):
     from barlow_track.scripts.eval_accuracy import evaluate_trained_checkpoint
     n_fail = 0
     for c in mine:
-        tag = c['tag']
+        tag, kw = relabel_cell(c, *a.relabel) if a.relabel else (c['tag'], dict(cell_kwargs(c), gt=c.get('gt')))
         tracks = os.path.join(tracks_dir, f'{tag}.h5')
         done = latest_records(out_jsonl).get(tag)
         if done is not None and done.get('accuracy') is not None and os.path.exists(tracks):
@@ -126,14 +158,15 @@ def run_shard(a, shard):
         t0 = time.time()
         try:
             rec = evaluate_trained_checkpoint(
-                weights=c['weights'], project=c.get('project'), gt=c.get('gt'), tag=tag,
+                weights=c['weights'], project=c.get('project'), tag=tag,
                 results_jsonl=out_jsonl, emb_dir=emb_dir, cluster=a.cluster, labelprop=a.labelprop,
                 track_device=a.track_device, save_tracks=tracks,
                 **(dict(zip(('hdbscan_min_cluster_size', 'hdbscan_min_samples'), hdbscan_settings(a)),
                         duplicate_rule='confidence') if a.cluster != 'labelprop' else {}),
-                extra_record=dict(rescore_of=os.path.join(rd, 'exp_results.jsonl'),
-                                  recorded_accuracy=c['accuracy'], recorded_labelprop=c.get('labelprop') or 'legacy'),
-                **cell_kwargs(c))
+                extra_record=dict(rescore_of=os.path.join(rd, a.records), rescore_tag=c['tag'],
+                                  recorded_accuracy=c['accuracy'], recorded_labelprop=c.get('labelprop') or 'legacy',
+                                  **(dict(relabel_of=a.relabel[0]) if a.relabel else {})),
+                **kw)
             print(f"{tag}: {name} accuracy {rec.get('accuracy'):.4f} (recorded {c['accuracy']:.4f}) "
                   f"in {time.time() - t0:.0f}s", flush=True)
         except Exception:
@@ -216,11 +249,19 @@ def main():
     ap.add_argument('--tracks_dir', default=None)
     ap.add_argument('--emb_dir', default=None)
     ap.add_argument('--list', action='store_true')
+    ap.add_argument('--records', default='exp_results.jsonl',
+                    help="the round's jsonl whose cells are rescored (e.g. exp_results_transfer_v2.jsonl)")
+    ap.add_argument('--relabel', default=None, metavar='OLD=NEW',
+                    help='rescore the cells of benchmark label OLD as label NEW (its GT and gt_matching)')
     a = ap.parse_args()
+    if a.relabel:
+        a.relabel = tuple(a.relabel.split('='))
+        if len(a.relabel) != 2:
+            ap.error('--relabel takes OLD=NEW')
     if a.list:
-        for c in select_cells(latest_records(os.path.join(paths(a)[0], 'exp_results.jsonl')), a.trials, a.labs,
-                              a.no_replicates):
-            print(c['tag'], c['lab'], f"{c['accuracy']:.4f}")
+        for c in source_cells(a, paths(a)[0]):
+            tag = relabel_cell(c, *a.relabel)[0] if a.relabel else c['tag']
+            print(tag, c['lab'], f"{c['accuracy']:.4f}")
         return
     sys.exit(1 if (dispatch(a) if a.slurm else run_shard(a, a.shard)) else 0)
 

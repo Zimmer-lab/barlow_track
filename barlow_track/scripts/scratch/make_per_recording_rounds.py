@@ -43,6 +43,8 @@ TRAIN_PROJECTS = {
     'samuel': os.path.join(_PAPER_OTHER, 'samuel_data/projects/153/project_config.yaml'),
     'samuel_137': os.path.join(_NEW_PROJECTS, 'samuel_137/137/project_config.yaml'),
     'samuel_184': os.path.join(_NEW_PROJECTS, 'samuel_184/184-004/project_config.yaml'),
+    # Held-out (TEST_PLAN T4); its NWB grid_spacing is the Samuel rule (0.45 xy, 1.75 z), no override
+    'samuel_185': os.path.join(_NEW_PROJECTS, 'samuel_185/185-005/project_config.yaml'),
     'leifer_reexport': os.path.join(_NEW_PROJECTS, 'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2/project_config.yaml'),
     # The Leifer recording re-segmented with StarDist (every detection), trained on its own crops and
     # scored against the strict click GT (round_files takes objective_gt from DATASETS)

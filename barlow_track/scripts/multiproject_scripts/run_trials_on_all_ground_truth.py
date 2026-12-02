@@ -69,11 +69,15 @@ DATASETS = {
         source="nwb", nwb=os.path.join(_PAPER_OTHER, f"flavell_data/forCharlie_2/{d}/flavell_data.nwb"))
        for d in ("2022-03-16-03", "2022-03-24-02", "2022-03-30-01", "2022-03-30-02")},
     "samuel_137": dict(source="nwb", nwb=os.path.join(_PAPER_OTHER, "samuel_data/137.nwb")),
+    # samuel_184 stays on the Aug 2025 thresholded_segmentation export its results were scored on (grid_spacing
+    # 0.3 um, corrected in make_per_recording_rounds; no masks for GT neurons whose click voxel is <= 3). The shared
+    # final export is samuel_data/184-004.nwb (wbfm PR #1162 converter, 2026-12-02); not used for any result.
     "samuel_184": dict(source="nwb",
                        nwb=os.path.join(_PAPER_OTHER, "samuel_data/thresholded_segmentation/184-004.nwb")),
     # Held-out Samuel recording (TEST_PLAN T4; never used in any search): 185-005.h5 converted
-    # 2026-11-30 with wbfm convert_harvard_data.py at ab5547ca, the version that wrote 137.nwb /
-    # 153.nwb (GT-seeded watershed masks, grid_spacing 0.45/0.45/1.75 um)
+    # 2026-12-02 with wbfm convert_harvard_data.py at ab5547ca plus the frame-copy fix of wbfm PR #1162
+    # (GT-seeded watershed masks, grid_spacing 0.45/0.45/1.75 um; image data equal to the raw .h5). The
+    # 2026-11-30 export wrote raised voxels at dim GT centroids into the image (superseded_2026-12-02/).
     "samuel_185": dict(source="nwb", nwb=os.path.join(_PAPER_OTHER, "samuel_data/185-005.nwb")),
     # The same Leifer recording re-exported from raw (scratch/leifer_export, A2): red and
     # green, NeRVE's masks of every detection plus capped watershed masks for GT clicks NeRVE

@@ -11,7 +11,10 @@ trial 59: the 12 benchmark recordings), exactly as transfer_matrix.py scores a c
   * the ViSNet z_scale is T's (the visnet_z_scale its trial-59 network trained with); a pooled
     checkpoint saves none, and eval_accuracy refuses one without an explicit value,
   * the crop size is the checkpoint's own (one crop shape per network),
-  * the label propagation recipe is --labelprop (default v2).
+  * the label propagation recipe is --labelprop (default v2),
+  * --relabel OLD=NEW scores target OLD as label NEW instead (another GT of the same recording, e.g.
+    leifer_stardist_strict=leifer_stardist_paper: DATASETS[NEW]'s GT and matching, OLD's crops and z_scale).
+    A trial already scored on OLD reuses that cell's embedding.
 
 Records go to <round>/exp_results_pooled_<labelprop>.jsonl, embeddings to <round>/emb_cache_pooled/.
 Tags: <round>_trial<N>_on_<T>. Finished cells are skipped on a rerun; unfinished trials (no
@@ -33,7 +36,8 @@ import zlib
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..'] * 4)))  # repo root
 
-from barlow_track.scripts.scratch.gt_free_proxy.rescore_round import cell_kwargs, latest_records  # noqa: E402
+from barlow_track.scripts.scratch.gt_free_proxy.rescore_round import (cell_kwargs, latest_records,  # noqa: E402
+                                                                     relabel_cell)
 from barlow_track.scripts.scratch.transfer.transfer_matrix import _z_scale, own_cell, source_networks  # noqa: E402
 
 # The pooled networks' training recordings (round_shared_v1 README: the tuning split); every other
@@ -49,16 +53,30 @@ def ref_dir(a):
                                                             'round_shared_v1'))
 
 
+def relabel_target(rec, old, new, datasets=None):
+    """T's reference record re-pointed at label `new`: the GT and matching of DATASETS[new], everything else
+    (project, crops, z_scale) as recorded. relabel_cell checks that `new` crops from the same project."""
+    tag, kw = relabel_cell(rec, old, new, datasets)
+    out = dict(rec, tag=tag, lab=new, gt=kw['gt'], gt_matching=kw['gt_matching'], relabel_of=old)
+    out.pop('emb_path', None)  # the reference network's embedding, never a pooled network's
+    return out
+
+
 def ref_targets(a):
-    """{label: T's own reference record} for every recording with a reference network and record."""
+    """{label: T's own reference record} for every recording with a reference network and record
+    (with --relabel OLD=NEW, target OLD becomes NEW)."""
     rd = ref_dir(a)
     records = latest_records(os.path.join(rd, 'exp_results.jsonl'))
+    relabel = getattr(a, 'relabel', None)
     out = {}
     for label in source_networks(rd, a.ref_trial):
         rec = own_cell(records, os.path.basename(rd), a.ref_trial, label)
         if rec is None:
             print(f"WARNING: {label}: no own record in {rd}; not a target", flush=True)
-        elif not a.targets or label in a.targets:
+            continue
+        if relabel and label == relabel[0]:
+            rec, label = relabel_target(rec, *relabel), relabel[1]
+        if not a.targets or label in a.targets:
             out[label] = rec
     return out
 
@@ -132,6 +150,10 @@ def run_shard(a, shard):
         if done is not None and done.get('accuracy') is not None:
             print(f"{tag}: done ({done['accuracy']:.4f})", flush=True)
             continue
+        # a relabelled target reuses the embedding of this trial's cell on the old label, if scored
+        old = latest_records(out_jsonl).get(cell_tag(os.path.basename(rd), n, tgt['relabel_of'])) \
+            if tgt.get('relabel_of') else None
+        emb_file = (old or {}).get('emb_path')
         t0 = time.time()
         try:
             rec = evaluate_trained_checkpoint(
@@ -140,8 +162,9 @@ def run_shard(a, shard):
                 visnet_z_scale=z if z is not None else 1.0,
                 extra_record=dict(pooled_round=os.path.basename(rd), pooled_trial=n, pooled_target=t,
                                   pooled_labels=_pooled_labels(cfg), pooled_num_frames=cfg.get('num_frames'),
-                                  pooled_seed=cfg.get('seed'), target_own_tag=tgt['tag']),
-                **cell_kwargs(tgt))
+                                  pooled_seed=cfg.get('seed'), target_own_tag=tgt['tag'],
+                                  **(dict(relabel_of=tgt['relabel_of']) if tgt.get('relabel_of') else {})),
+                emb_file=emb_file, **cell_kwargs(tgt))
             print(f"{tag}: accuracy {rec.get('accuracy'):.4f} in {time.time() - t0:.0f}s", flush=True)
         except Exception:
             n_fail += 1
@@ -229,7 +252,8 @@ def report(a):
             print(f"WARNING: trial_{n} trained on {sorted(pl)}, not the --tuning set {sorted(tuning)}")
     keys, trials, settings = summarize(acc, trial_cfgs, labels, tuning)
     short = {l: l.replace('flavell_2022', 'fl_').replace('flavell_', 'fl_').replace('samuel_', 'sa_')
-             .replace('zimmer_', 'zi_').replace('leifer_stardist_strict', 'leifer') for l in labels}
+             .replace('zimmer_', 'zi_').replace('leifer_stardist_strict', 'leifer')
+             .replace('leifer_stardist_paper', 'leifer_p') for l in labels}
     cols = ''.join(f"{short[t] + ('*' if t in tuning else ''):>11}" for t in labels)
     print(f"{name}: {len(acc)} cells, labelprop {a.labelprop}; * = a training (tuning) recording; "
           f"grid keys {keys}")
@@ -283,7 +307,11 @@ def main():
     ap.add_argument('--emb_dir', default=None)
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--report', action='store_true')
+    ap.add_argument('--relabel', default=None, metavar='OLD=NEW',
+                    help='score target OLD as label NEW (same project, its own GT; see the module docstring)')
     a = ap.parse_args()
+    if a.relabel:
+        a.relabel = tuple(a.relabel.split('='))
     if a.list:
         _, out_jsonl, _ = paths(a)
         done = latest_records(out_jsonl)

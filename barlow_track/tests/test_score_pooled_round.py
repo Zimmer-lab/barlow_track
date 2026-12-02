@@ -111,3 +111,47 @@ def test_report_runs_on_the_fake_round(rounds, monkeypatch, capsys):
     spr.report(_a(rounds))
     out = capsys.readouterr().out
     assert 'num_frames=16' in out and 'num_frames=64' in out and 'own network (t59)' in out
+
+
+def _relabel_setup(rounds, monkeypatch):
+    """zimmer_1128 gets a second label of the same project ('zimmer_1128_paper': its own GT, gt_valid)."""
+    import barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth as rt
+    monkeypatch.setitem(rt.DATASETS, 'zimmer_1128_paper', dict(source='project', project='/p/zimmer_1128',
+                                                               gt='/p/zimmer_1128_papergt', gt_matching='gt_valid'))
+    own = spr.latest_records(str(rounds.ref / 'exp_results.jsonl'))['round_shared_v1_trial59_zimmer_1128']
+    _jsonl(rounds.ref / 'exp_results.jsonl', [dict(own, project='/p/zimmer_1128/project_config.yaml',
+                                                   emb_path='/ref_emb.npz')])
+
+
+def test_relabel_swaps_the_target_label_and_gt_and_keeps_its_settings(rounds, monkeypatch):
+    _relabel_setup(rounds, monkeypatch)
+    cells = spr.cells(_a(rounds, relabel=('zimmer_1128', 'zimmer_1128_paper')))
+    assert {c[2] for c in cells} == {'zimmer_1210', 'flavell_2022033002', 'zimmer_1128_paper'}
+    _, _, _, _, tgt, z, _, _ = next(c for c in cells if c[0] == 'round_pooled_v1_trial0_on_zimmer_1128_paper')
+    assert z == 4.615  # the old target's z_scale
+    assert (tgt['lab'], tgt['gt'], tgt['gt_matching']) == ('zimmer_1128_paper', '/p/zimmer_1128_papergt', 'gt_valid')
+    assert tgt['tag'] == 'round_shared_v1_trial59_zimmer_1128_paper' and 'emb_path' not in tgt
+
+
+def test_relabel_reuses_the_trials_embedding_on_the_old_label(rounds, monkeypatch):
+    import barlow_track.scripts.eval_accuracy as ea
+    _relabel_setup(rounds, monkeypatch)
+    calls = []
+
+    def fake_eval(weights, project, tag, results_jsonl, visnet_z_scale, extra_record, **kw):
+        calls.append(dict(tag=tag, **kw))
+        rec = dict(tag=tag, accuracy=0.8, emb_path=f'/emb/{tag}.npz', **extra_record)
+        _jsonl(results_jsonl, [rec])
+        return rec
+
+    monkeypatch.setattr(ea, 'evaluate_trained_checkpoint', fake_eval)
+    spr.run_shard(_a(rounds, trials=[0], targets=['zimmer_1128']), 0)  # scored on the old label first
+    spr.run_shard(_a(rounds, trials=[0, 1], targets=['zimmer_1128_paper'],
+                     relabel=('zimmer_1128', 'zimmer_1128_paper')), 0)
+    new = {c['tag']: c for c in calls if c['tag'].endswith('_paper')}
+    t0, t1 = new['round_pooled_v1_trial0_on_zimmer_1128_paper'], new['round_pooled_v1_trial1_on_zimmer_1128_paper']
+    assert t0['emb_file'] == '/emb/round_pooled_v1_trial0_on_zimmer_1128.npz'
+    assert t1['emb_file'] is None  # never scored on the old label: embeds anew
+    assert (t0['gt'], t0['gt_matching'], t0['lab']) == ('/p/zimmer_1128_papergt', 'gt_valid', 'zimmer_1128_paper')
+    rec = spr.latest_records(str(rounds.pooled / 'exp_results_pooled_v2.jsonl'))[t0['tag']]
+    assert rec['relabel_of'] == 'zimmer_1128'

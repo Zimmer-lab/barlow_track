@@ -19,6 +19,8 @@
 #       accuracy against training volumes {16..1000} x 3 seeds on a non-tuning recording (18 jobs per recording)
 #   LABELS=samuel_185 bash $S/launch_sensitivity.sh stage recipe_reps && LABELS=samuel_185 bash $S/launch_sensitivity.sh launch recipe_reps
 #       the unchanged recipe x 5 seeds on a recording never used in any search (TEST_PLAN T4; 5 jobs)
+#   LABELS=leifer_stardist_paper bash $S/launch_sensitivity.sh stage untrained && LABELS=leifer_stardist_paper bash $S/launch_sensitivity.sh launch untrained
+#       the recipe untrained (epochs 0) x 3 initialisations on a non-tuning recording (3 jobs)
 #
 # Rounds (jobs per recording): loss_volume 18 combinations x 3 repetitions = 54, oat 31, attention2 1, crop_depth 2, only_affine / only_elastic /
 # only_noise / aug_none / matched_steps 1 each. core = loss_volume + oat + matched_steps + attention2 + crop_depth; ablations = the four
@@ -35,12 +37,14 @@ NUM_PARALLEL=${NUM_PARALLEL:-6}
 declare -A GRID=([loss_volume]=grid_loss_volume.yaml [oat]=grid_one_at_a_time.yaml [matched_steps]=grid_matched_steps.yaml
                  [only_affine]=grid_only_affine.yaml [only_elastic]=grid_only_elastic.yaml [only_noise]=grid_only_noise.yaml
                  [aug_none]=grid_aug_none.yaml [attention2]=grid_attention2.yaml [crop_depth]=grid_crop_depth.yaml
-                 [posonly_reps]=grid_posonly_reps.yaml [affine_reps]=grid_affine_reps.yaml [volume]=grid_volume.yaml [recipe_reps]=grid_recipe_reps.yaml)
+                 [posonly_reps]=grid_posonly_reps.yaml [affine_reps]=grid_affine_reps.yaml [volume]=grid_volume.yaml [recipe_reps]=grid_recipe_reps.yaml
+                 [untrained]=grid_untrained.yaml)
 declare -A FLAG=([loss_volume]=--direct_parameter_sweep [oat]=--one_at_a_time_sweep [matched_steps]=--direct_parameter_sweep
                  [only_affine]=--direct_parameter_sweep [only_elastic]=--direct_parameter_sweep [only_noise]=--direct_parameter_sweep
                  [aug_none]=--direct_parameter_sweep [attention2]=--direct_parameter_sweep [crop_depth]=--direct_parameter_sweep
-                 [posonly_reps]=--direct_parameter_sweep [affine_reps]=--direct_parameter_sweep [volume]=--direct_parameter_sweep [recipe_reps]=--direct_parameter_sweep)
-declare -A REP=([loss_volume]=3 [oat]=1 [matched_steps]=1 [only_affine]=1 [only_elastic]=1 [only_noise]=1 [aug_none]=1 [attention2]=1 [crop_depth]=1 [posonly_reps]=1 [affine_reps]=1 [volume]=3 [recipe_reps]=1)
+                 [posonly_reps]=--direct_parameter_sweep [affine_reps]=--direct_parameter_sweep [volume]=--direct_parameter_sweep [recipe_reps]=--direct_parameter_sweep
+                 [untrained]=--direct_parameter_sweep)
+declare -A REP=([loss_volume]=3 [oat]=1 [matched_steps]=1 [only_affine]=1 [only_elastic]=1 [only_noise]=1 [aug_none]=1 [attention2]=1 [crop_depth]=1 [posonly_reps]=1 [affine_reps]=1 [volume]=3 [recipe_reps]=1 [untrained]=3)
 
 cmd=${1:?stage or launch}; shift || true
 rounds=("$@")

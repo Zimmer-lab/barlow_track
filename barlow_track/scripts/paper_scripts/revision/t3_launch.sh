@@ -12,6 +12,7 @@
 #                           # global_excl_hard, global_excl) and the other 8 grid settings of plain global on the
 #                           # 12 rep-0 cells
 #   bash $X excl_tuned      # after hdbscan (CPU jobs): the other three 2 x 2 cells at each recording's tuned setting
+#   bash $X leifer_paper    # the Leifer cells of labelprop + hdbscan again on the paper GT (--relabel; 15 GPU + 28 CPU cells)
 #   bash $X status          # cells recorded per variant
 #   bash $X report          # t3_report.py -> $R/t3_table.tsv
 #   DRY=1 bash $X <stage>   # print the commands instead of submitting
@@ -105,6 +106,23 @@ EOF
       done
     done
     ;;
+  leifer_paper)
+    # the Leifer cells of the labelprop and hdbscan stages again, scored against the paper GT (leifer_stardist_paper:
+    # rescore_round --relabel, same embeddings, gt_valid); the strict cells stay recorded as they are. Afterwards
+    # check t3_report for Leifer's tuned HDBSCAN setting on the new label (excl_tuned covers only a non-default one).
+    RL=(--relabel leifer_stardist_strict=leifer_stardist_paper)
+    for v in v2_noE2 v2_noE3 v2_noexcl; do
+      dispatch ${v}_leiferp --labelprop $v "${RL[@]}" --slurm 1
+    done
+    for c in global_soft global_excl_hard global_excl; do
+      dispatch ${c}_leiferp --cluster $c --track_device cpu "${RL[@]}" --slurm 2
+    done
+    for a in "${MCS[@]}"; do for b in "${MS[@]}"; do
+      if [ "$a" = 0.5 ] && [ "$b" = 0.02 ]; then reps=(--slurm 2); else reps=(--no_replicates --slurm 1); fi
+      dispatch global_mcs${a}_ms${b}_leiferp --cluster global --track_device cpu "${RL[@]}" "${reps[@]}" \
+          --hdbscan_min_cluster_size $a --hdbscan_min_samples $b
+    done; done
+    ;;
   status)
     for f in $R/exp_results_v2.jsonl $R/exp_results_v2_no*.jsonl $R/exp_results_global*.jsonl; do
       [ -f $f ] || continue
@@ -116,5 +134,5 @@ EOF
     python barlow_track/scripts/paper_scripts/revision/t3_report.py --out $R/t3_table.tsv
     ;;
   *)
-    echo "usage: $0 smoke|labelprop_here|labelprop|hdbscan|excl_tuned|status|report"; exit 1 ;;
+    echo "usage: $0 smoke|labelprop_here|labelprop|hdbscan|excl_tuned|leifer_paper|status|report"; exit 1 ;;
 esac

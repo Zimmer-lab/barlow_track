@@ -1,0 +1,10 @@
+# The trial 59 recipe untrained (epochs 0: random initialisation, no training step), for recordings outside the six
+# tuning ones, whose untrained cells come from oat's epochs 0 (first: leifer_stardist_paper,
+# LABELS=leifer_stardist_paper). Run with --repetitions 3 (replicate_seed), so 3 initialisations per recording.
+# Scored in the job with the paper tracker (labelprop v2), so no rescore is needed.
+objective_minutes: 1440
+train_hours: 12
+objective_labelprop: v2
+
+hyperparameters:
+  - {name: epochs, type: choice, values: [0]}

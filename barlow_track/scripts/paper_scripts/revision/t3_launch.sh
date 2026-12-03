@@ -13,6 +13,7 @@
 #                           # 12 rep-0 cells
 #   bash $X excl_tuned      # after hdbscan (CPU jobs): the other three 2 x 2 cells at each recording's tuned setting
 #   bash $X leifer_paper    # the Leifer cells of labelprop + hdbscan again on the paper GT (--relabel; 15 GPU + 28 CPU cells)
+#   bash $X leifer_paper_tuned  # after leifer_paper: Leifer (paper GT) 2 x 2 at its tuned HDBSCAN setting, if not the default
 #   bash $X status          # cells recorded per variant
 #   bash $X report          # t3_report.py -> $R/t3_table.tsv
 #   DRY=1 bash $X <stage>   # print the commands instead of submitting
@@ -123,6 +124,20 @@ EOF
           --hdbscan_min_cluster_size $a --hdbscan_min_samples $b
     done; done
     ;;
+  leifer_paper_tuned)
+    # after leifer_paper: the rest of the 2 x 2 at Leifer's GT-free tuned setting on the paper label (excl_tuned's
+    # --labs cannot reach a relabelled cell). Reruns of HDBSCAN on the same embeddings are not bit-identical, so the
+    # rule can pick another setting than it did for leifer_stardist_strict (2026-12-03: mcs0.5_ms0.05 vs the default).
+    python barlow_track/scripts/paper_scripts/revision/t3_report.py --out $R/t3_table.tsv > /dev/null
+    s=$(python -c "import sys, pandas as pd; t = pd.read_csv(sys.argv[1], sep='\t', index_col=0); print(t.loc['leifer_stardist_paper', 'hdbscan_tuned'])" $R/t3_table.tsv)
+    if [[ ! $s =~ ^_mcs([0-9.]+)_ms([0-9.]+)$ ]]; then echo "no tuned setting for leifer_stardist_paper: $s"; exit 1; fi
+    a=${BASH_REMATCH[1]}; b=${BASH_REMATCH[2]}
+    if [ "$a" = 0.5 ] && [ "$b" = 0.02 ]; then echo "tuned setting is the default; leifer_paper covered it"; exit 0; fi
+    for c in global_soft global_excl_hard global_excl; do
+      dispatch ${c}_mcs${a}_ms${b}_leiferp --cluster $c --track_device cpu --no_replicates --slurm 1 \
+          --hdbscan_min_cluster_size $a --hdbscan_min_samples $b --relabel leifer_stardist_strict=leifer_stardist_paper
+    done
+    ;;
   status)
     for f in $R/exp_results_v2.jsonl $R/exp_results_v2_no*.jsonl $R/exp_results_global*.jsonl; do
       [ -f $f ] || continue
@@ -134,5 +149,5 @@ EOF
     python barlow_track/scripts/paper_scripts/revision/t3_report.py --out $R/t3_table.tsv
     ;;
   *)
-    echo "usage: $0 smoke|labelprop_here|labelprop|hdbscan|excl_tuned|leifer_paper|status|report"; exit 1 ;;
+    echo "usage: $0 smoke|labelprop_here|labelprop|hdbscan|excl_tuned|leifer_paper|leifer_paper_tuned|status|report"; exit 1 ;;
 esac

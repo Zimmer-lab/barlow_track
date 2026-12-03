@@ -17,6 +17,7 @@ cross_network_proxy.jsonl and proxy.log. Tags novel_trial59[r<k>]_<condition>, s
 Resumable: a replicate whose pred_all exists is skipped.
 """
 import argparse
+import contextlib
 import os
 import subprocess
 import sys
@@ -48,6 +49,21 @@ def to_pred_all(df_tracks):
     return df_tracks.xs('raw_segmentation_id', level=1, axis=1).astype(float)
 
 
+@contextlib.contextmanager
+def without_final_tracks():
+    """Load projects as if they had no final tracks, as when retrack.py made the figure's tracks.
+
+    Since then final_3d_tracks_df points at those tracks and transfer_ids.py named some of them, so embedding would
+    name objects after the figure's tracks (data_loading) while build_embedding_metadata only knows the finished
+    ones: AssertionError 'Found neuron in object named ...'. The figure run saw every object as untracked
+    (linear_ind_to_gt_ind all -1); this keeps the replicates' embedding and propagation identical in setup.
+    """
+    from unittest import mock
+    from wbfm.utils.projects.finished_project_data import ProjectData
+    with mock.patch.object(ProjectData, 'final_tracks', property(lambda self: None, lambda self, value: None)):
+        yield
+
+
 def track_replicate(project_config_path, network, subfolder):
     import torch
     from wbfm.utils.projects.project_config_classes import ModularProjectConfig
@@ -59,15 +75,16 @@ def track_replicate(project_config_path, network, subfolder):
     cfg.config['protect_final_3d_tracks_df'] = True
     cfg.update_self_on_disk()
     try:
-        device = 'cuda' if torch.cuda.is_available() else 'cpu'
-        try:
-            track_using_barlow_from_config(ModularProjectConfig(project_config_path), model_fname=network,
-                                           results_subfolder=subfolder, clusterer_opt=dict(device=device))
-        except torch.cuda.OutOfMemoryError:
-            print('CUDA OOM in label propagation; retrying on CPU from the saved embedding', flush=True)
-            torch.cuda.empty_cache()
-            track_using_barlow_from_config(ModularProjectConfig(project_config_path), model_fname=network,
-                                           results_subfolder=subfolder, clusterer_opt=dict(device='cpu'))
+        with without_final_tracks():
+            device = 'cuda' if torch.cuda.is_available() else 'cpu'
+            try:
+                track_using_barlow_from_config(ModularProjectConfig(project_config_path), model_fname=network,
+                                               results_subfolder=subfolder, clusterer_opt=dict(device=device))
+            except torch.cuda.OutOfMemoryError:
+                print('CUDA OOM in label propagation; retrying on CPU from the saved embedding', flush=True)
+                torch.cuda.empty_cache()
+                track_using_barlow_from_config(ModularProjectConfig(project_config_path), model_fname=network,
+                                               results_subfolder=subfolder, clusterer_opt=dict(device='cpu'))
     finally:
         cfg = ModularProjectConfig(project_config_path).get_tracking_config()
         if had:

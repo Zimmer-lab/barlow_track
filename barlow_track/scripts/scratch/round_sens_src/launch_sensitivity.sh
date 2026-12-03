@@ -20,7 +20,8 @@
 #   LABELS=samuel_185 bash $S/launch_sensitivity.sh stage recipe_reps && LABELS=samuel_185 bash $S/launch_sensitivity.sh launch recipe_reps
 #       the unchanged recipe x 5 seeds on a recording never used in any search (TEST_PLAN T4; 5 jobs)
 #   LABELS=leifer_stardist_paper bash $S/launch_sensitivity.sh stage untrained && LABELS=leifer_stardist_paper bash $S/launch_sensitivity.sh launch untrained
-#       the recipe untrained (epochs 0) x 3 initialisations on a non-tuning recording (3 jobs)
+#       the recipe untrained (epochs 0) x 5 initialisations (5 jobs per recording; untrained_clustering.sh runs it on the
+#       tuning recordings and Leifer and adds HDBSCAN)
 #
 # Rounds (jobs per recording): loss_volume 18 combinations x 3 repetitions = 54, oat 31, attention2 1, crop_depth 2, only_affine / only_elastic /
 # only_noise / aug_none / matched_steps 1 each. core = loss_volume + oat + matched_steps + attention2 + crop_depth; ablations = the four
@@ -44,7 +45,7 @@ declare -A FLAG=([loss_volume]=--direct_parameter_sweep [oat]=--one_at_a_time_sw
                  [aug_none]=--direct_parameter_sweep [attention2]=--direct_parameter_sweep [crop_depth]=--direct_parameter_sweep
                  [posonly_reps]=--direct_parameter_sweep [affine_reps]=--direct_parameter_sweep [volume]=--direct_parameter_sweep [recipe_reps]=--direct_parameter_sweep
                  [untrained]=--direct_parameter_sweep)
-declare -A REP=([loss_volume]=3 [oat]=1 [matched_steps]=1 [only_affine]=1 [only_elastic]=1 [only_noise]=1 [aug_none]=1 [attention2]=1 [crop_depth]=1 [posonly_reps]=1 [affine_reps]=1 [volume]=3 [recipe_reps]=1 [untrained]=3)
+declare -A REP=([loss_volume]=3 [oat]=1 [matched_steps]=1 [only_affine]=1 [only_elastic]=1 [only_noise]=1 [aug_none]=1 [attention2]=1 [crop_depth]=1 [posonly_reps]=1 [affine_reps]=1 [volume]=3 [recipe_reps]=1 [untrained]=5)
 
 cmd=${1:?stage or launch}; shift || true
 rounds=("$@")

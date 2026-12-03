@@ -1,7 +1,8 @@
-# The trial 59 recipe untrained (epochs 0: random initialisation, no training step), for recordings outside the six
-# tuning ones, whose untrained cells come from oat's epochs 0 (first: leifer_stardist_paper,
-# LABELS=leifer_stardist_paper). Run with --repetitions 3 (replicate_seed), so 3 initialisations per recording.
-# Scored in the job with the paper tracker (labelprop v2), so no rescore is needed.
+# The trial 59 recipe untrained (epochs 0: random initialisation, no training step). Run with --repetitions 5
+# (replicate_seed), so 5 initialisations per recording: first Leifer (3, then 2 more), then the six tuning
+# recordings and Leifer through untrained_clustering.sh (oat's single epochs-0 trial per tuning recording is one
+# seed only). Scored in the job with the paper tracker (labelprop v2); HDBSCAN is a CPU rescore of the cached
+# embeddings (untrained_clustering.sh hdbscan).
 objective_minutes: 1440
 train_hours: 12
 objective_labelprop: v2

@@ -126,8 +126,10 @@ EOF
     ;;
   leifer_paper_tuned)
     # after leifer_paper: the rest of the 2 x 2 at Leifer's GT-free tuned setting on the paper label (excl_tuned's
-    # --labs cannot reach a relabelled cell). Reruns of HDBSCAN on the same embeddings are not bit-identical, so the
-    # rule can pick another setting than it did for leifer_stardist_strict (2026-12-03: mcs0.5_ms0.05 vs the default).
+    # --labs cannot reach a relabelled cell). HDBSCAN is deterministic (UMAP random_state 0; identical tracks on r2-r4),
+    # but the strict cells of rep 0 and r1 read emb_cache's non-slide file and the paper cells its _slide file (same
+    # network and data, mean relative difference 2e-4). That moved 1-3% of assignments at the defaults (up to 11% at
+    # mcs0.25) and flipped the GT-free choice to mcs0.5_ms0.05 from the strict cells' default (2026-12-03).
     python barlow_track/scripts/paper_scripts/revision/t3_report.py --out $R/t3_table.tsv > /dev/null
     s=$(python -c "import sys, pandas as pd; t = pd.read_csv(sys.argv[1], sep='\t', index_col=0); print(t.loc['leifer_stardist_paper', 'hdbscan_tuned'])" $R/t3_table.tsv)
     if [[ ! $s =~ ^_mcs([0-9.]+)_ms([0-9.]+)$ ]]; then echo "no tuned setting for leifer_stardist_paper: $s"; exit 1; fi

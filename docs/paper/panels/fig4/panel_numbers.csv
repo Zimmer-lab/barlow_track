@@ -1,0 +1,4 @@
+figure,condition,label,panels,tracks,tracks_ge_90,coverage_median,neurons_missing
+Fig. 4,fast,Fast worms,a-c,168.0,121.0,98.6604542807222,
+Fig. 4,high_mag,High magnification,d-f,189.0,120.0,91.44893111638956,"BAGL,AVAR"
+Fig. 4,larval,Larval worms,g-i,172.0,107.0,96.18618618618618,BAGR

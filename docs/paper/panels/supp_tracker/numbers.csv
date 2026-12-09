@@ -1,0 +1,53 @@
+id,comparison,recordings,value_pt,median_pt,min_pt,max_pt,n_recordings_below_zero,below_zero,description
+R2.3_one_to_one,v2 - v2_noexcl,12,1.671,0.819,-0.53,8.91,2.0,Leifer worm 1; Zimmer 1123,"label propagation, both one-to-one assignment steps on vs both off (reply: +1.7)"
+R2.3_lp_noexcl_vs_hdbscan,v2_noexcl - global,12,2.748,2.001,0.63,9.92,0.0,,"label propagation with both steps off vs default HDBSCAN (hard labels, mcs0.5_ms0.02, no exclusivity) (reply: +2.7)"
+lp_vs_hdbscan_default,v2 - global,12,4.419,2.379,0.79,18.83,0.0,,full label propagation vs default HDBSCAN
+lp_step_E2,v2 - v2_noE2,12,0.168,0.082,-0.51,1.92,3.0,Leifer worm 1; Zimmer 1123; Flavell 03-30-02,cost of turning off only the per-run step (E2)
+lp_step_E3,v2 - v2_noE3,12,0.131,0.105,-0.03,0.55,2.0,Leifer worm 1; Flavell 03-30-01,cost of turning off only the consensus step (E3)
+hdbscan_excl_alone,global_excl_hard - global,12,-0.492,0.085,-7.26,1.33,4.0,Zimmer 1128; Leifer worm 1; Samuel 153; Zimmer 1210,HDBSCAN default: adding one-to-one to hard labels
+hdbscan_soft_alone,global_soft - global,12,0.261,0.64,-6.96,3.37,2.0,Leifer worm 1; Zimmer 1210,HDBSCAN default: soft membership for every object
+hdbscan_soft_excl,global_excl - global,12,0.59,0.961,-6.95,4.34,2.0,Leifer worm 1; Zimmer 1210,HDBSCAN default: soft membership + one-to-one
+lp_vs_best_hdbscan_default,v2 - global_excl,12,3.829,1.86,0.56,15.29,0.0,,full label propagation vs the best default HDBSCAN cell
+lp_vs_hdbscan_tuned,v2 - tuned_global,12,4.859,3.008,0.99,18.83,0.0,,full label propagation vs GT-free tuned HDBSCAN (rep 0)
+lp_vs_hdbscan_tuned_excl,v2 - tuned_global_excl,12,4.206,1.81,0.56,15.29,0.0,,"vs tuned HDBSCAN, soft + one-to-one (rep 0)"
+lp_noexcl_vs_hdbscan_tuned_excl,v2_noexcl - tuned_global_excl,12,2.463,1.083,-0.84,13.48,2.0,Flavell 03-16-03; Flavell 03-24-02,"label propagation, both steps off, vs tuned HDBSCAN soft + one-to-one (rep 0)"
+hdbscan_excl_alone_without_zimmer1210,global_excl_hard - global,11,0.123,0.09,-1.19,1.33,3.0,Zimmer 1128; Leifer worm 1; Samuel 153,"as hdbscan_excl_alone, without Zimmer 1210 (see README open issue)"
+hdbscan_soft_excl_without_zimmer1210,global_excl - global,11,1.275,0.992,-0.12,4.34,1.0,Leifer worm 1,"as hdbscan_soft_excl, without Zimmer 1210"
+R2.3_one_to_one_without_samuel137,v2 - v2_noexcl,11,1.013,0.537,-0.53,3.4,2.0,Leifer worm 1; Zimmer 1123,"as R2.3_one_to_one, without Samuel 137 (its largest contributor)"
+mean_accuracy_v2,v2,12,97.292,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_v2_noE2,v2_noE2,12,97.124,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_v2_noE3,v2_noE3,12,97.161,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_v2_noexcl,v2_noexcl,12,95.621,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_global,global,12,92.873,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_global_soft,global_soft,12,93.135,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_global_excl_hard,global_excl_hard,12,92.381,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_global_excl,global_excl,12,93.463,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_tuned_global,tuned_global,12,92.44,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_tuned_global_soft,tuned_global_soft,12,92.709,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_tuned_global_excl_hard,tuned_global_excl_hard,12,92.032,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+mean_accuracy_tuned_global_excl,tuned_global_excl,12,93.092,,,,,,equal-weight mean accuracy (%) over the 12 recordings
+untrained_tracker_mean_not_selected_trained_hdbscan,"trained network, hdbscan",6,95.07,,,,,,"equal-weight mean accuracy (%), recordings: not_selected"
+untrained_tracker_mean_not_selected_trained_labelprop,"trained network, labelprop",6,97.987,,,,,,"equal-weight mean accuracy (%), recordings: not_selected"
+untrained_tracker_mean_not_selected_untrained_hdbscan,"untrained network, hdbscan",6,76.218,,,,,,"equal-weight mean accuracy (%), recordings: not_selected"
+untrained_tracker_mean_not_selected_untrained_labelprop,"untrained network, labelprop",6,87.181,,,,,,"equal-weight mean accuracy (%), recordings: not_selected"
+training_gain_not_selected_labelprop,"trained - untrained, labelprop",6,10.806,,,,,,equal-weight mean of recording means
+training_gain_not_selected_hdbscan,"trained - untrained, hdbscan",6,18.852,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_not_selected_untrained,"labelprop - hdbscan, untrained",6,10.963,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_not_selected_trained,"labelprop - hdbscan, trained",6,2.917,,,,,,equal-weight mean of recording means
+untrained_tracker_mean_tuning_trained_hdbscan,"trained network, hdbscan",6,90.677,,,,,,"equal-weight mean accuracy (%), recordings: tuning"
+untrained_tracker_mean_tuning_trained_labelprop,"trained network, labelprop",6,96.598,,,,,,"equal-weight mean accuracy (%), recordings: tuning"
+untrained_tracker_mean_tuning_untrained_hdbscan,"untrained network, hdbscan",6,74.626,,,,,,"equal-weight mean accuracy (%), recordings: tuning"
+untrained_tracker_mean_tuning_untrained_labelprop,"untrained network, labelprop",6,88.543,,,,,,"equal-weight mean accuracy (%), recordings: tuning"
+training_gain_tuning_labelprop,"trained - untrained, labelprop",6,8.054,,,,,,equal-weight mean of recording means
+training_gain_tuning_hdbscan,"trained - untrained, hdbscan",6,16.05,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_tuning_untrained,"labelprop - hdbscan, untrained",6,13.917,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_tuning_trained,"labelprop - hdbscan, trained",6,5.921,,,,,,equal-weight mean of recording means
+untrained_tracker_mean_all_trained_hdbscan,"trained network, hdbscan",12,92.873,,,,,,"equal-weight mean accuracy (%), recordings: all"
+untrained_tracker_mean_all_trained_labelprop,"trained network, labelprop",12,97.292,,,,,,"equal-weight mean accuracy (%), recordings: all"
+untrained_tracker_mean_all_untrained_hdbscan,"untrained network, hdbscan",12,75.422,,,,,,"equal-weight mean accuracy (%), recordings: all"
+untrained_tracker_mean_all_untrained_labelprop,"untrained network, labelprop",12,87.862,,,,,,"equal-weight mean accuracy (%), recordings: all"
+training_gain_all_labelprop,"trained - untrained, labelprop",12,9.43,,,,,,equal-weight mean of recording means
+training_gain_all_hdbscan,"trained - untrained, hdbscan",12,17.451,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_all_untrained,"labelprop - hdbscan, untrained",12,12.44,,,,,,equal-weight mean of recording means
+lp_minus_hdbscan_all_trained,"labelprop - hdbscan, trained",12,4.419,,,,,,equal-weight mean of recording means
+zimmer_1123_best_untrained_labelprop,max over 5 untrained networks,1,97.801,,,,,,vs the single trained network 98.017; inside rerun noise

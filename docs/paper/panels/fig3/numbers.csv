@@ -1,0 +1,1144 @@
+panel,element,recording,x,value,n,gt_label,source_tags
+a,max projection frame,zimmer_1128,,494.0,1,image only,/lisc/data/scratch/neurobiology/zimmer/fieseler/wbfm_projects/manually_annotated/paper_data/ZIM2165_Gcamp7b_worm1-2022_11_28_updated_format/dat/2022-11-27_15-14_ZIM2165_worm1_GC7b_Ch0bigtiff_preprocessed.zarr.zip
+b,max projection frame,leifer_stardist_paper,,785.0,1,image only,/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2/dat/preprocessed_red.zarr.zip
+c,max projection frame,flavell,,1503.0,1,image only,"/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/images_for_charlie/flavell_data.nwb::acquisition/CalciumImageSeries/data[..., 0]"
+d,max projection frame,samuel,,734.0,1,image only,"/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/samuel_data/153.nwb::acquisition/CalciumImageSeries/data[..., 0]"
+e,identity accuracy vs coverage,zimmer_1128,97.0006,96.4752,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.3407,99.1699,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.7205,99.0814,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.4403,99.9389,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.8775,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.0804,99.1965,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,99.9391,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.8602,99.8782,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.6401,99.5146,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.8002,99.2723,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.7804,99.2542,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.0006,99.9376,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,95.1954,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.0606,97.5155,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.6209,99.6845,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5603,99.8781,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.0408,99.6241,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.878,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.1002,99.6953,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.5801,99.878,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.1806,99.5671,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5603,99.8782,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.8602,99.8174,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.9802,99.1463,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.0402,99.8183,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.9004,99.2674,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.1404,99.6314,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5603,99.8782,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,97.0916,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.9604,98.893,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.7205,99.6934,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.8173,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.3401,99.4542,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.4607,98.1543,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,99.3928,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.9604,99.2624,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.4455,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.0804,99.8155,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.0804,99.57,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.0204,99.6337,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.5405,99.9378,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.6341,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.1995,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.2603,99.8762,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.8404,98.0852,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.2004,99.3235,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.0786,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.3005,99.5037,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,99.6953,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.7403,99.4545,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.6333,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.7205,98.8998,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.9208,99.9365,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.5201,99.8165,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3203,99.4485,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,99.6947,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,98.2219,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,99.1443,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.6944,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.7403,99.4522,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,100.0,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.9387,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.4409,98.6776,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,99.817,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.7403,99.4549,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.6407,99.4417,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,99.5737,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,99.694,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.9202,99.8177,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.2603,99.2674,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.5801,97.858,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6803,98.7864,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.7205,99.8767,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.7562,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.2406,97.0775,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.3407,99.1239,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.1008,98.7654,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5603,99.7568,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.0204,99.6335,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.5009,96.1735,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.2208,99.8744,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5603,99.5128,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.7403,99.8786,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3203,99.9389,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.9406,94.4061,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.8404,99.6927,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,94.0012,97.5949,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3803,98.5312,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.1008,99.5584,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.6005,99.9376,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.2603,99.8167,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.4007,99.3151,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,90.8818,99.9337,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.8002,99.6339,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,91.1818,99.9342,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.8404,99.2448,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.9208,99.0619,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,91.7217,99.5908,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3203,89.451,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.8404,99.6319,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.5009,99.8737,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.2603,99.815,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.9604,99.8775,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,96.1008,97.3007,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.5003,99.7565,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.6605,90.5636,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.8404,99.5708,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,90.222,99.865,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.4601,99.2068,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,94.841,98.9075,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,93.6413,79.4938,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,99.0402,98.9064,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.6203,99.6333,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,98.3203,99.8776,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,90.6419,98.3359,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,95.3209,100.0,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,91.7816,99.8687,1,,round_shared_v1_trial59_zimmer_1128
+e,identity accuracy vs coverage,zimmer_1128,97.1206,99.19,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,90.0,1.4634,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,91.0,1.9512,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,92.0,0.4878,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,93.0,0.9756,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,94.0,0.9756,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,95.0,3.9024,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,96.0,6.8293,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,97.0,13.6585,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,98.0,28.7805,1,,round_shared_v1_trial59_zimmer_1128
+e,histogram % of all predicted tracks,zimmer_1128,99.0,5.8537,1,,round_shared_v1_trial59_zimmer_1128
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,94.6322,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.0461,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,97.2395,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6094,99.5352,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,96.4068,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.855,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.8927,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.8676,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.67,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,99.2103,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,97.3842,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.1293,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,94.6463,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,96.8487,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,87.8178,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.7214,98.8189,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.818,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,99.3984,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.8012,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,93.2773,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.7865,98.802,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.3307,77.628,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.0885,76.2274,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,99.3599,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6094,92.8444,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,100.0,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,90.8854,93.4301,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.7349,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.7248,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.9332,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,89.07,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.349,99.0541,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.7967,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.3958,99.8566,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.7999,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.934,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,95.3125,98.7663,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.1916,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.7906,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.8668,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.9316,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,88.764,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,96.5734,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.5046,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,100.0,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,90.9158,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.6845,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,74.4123,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.6719,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,97.561,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.0291,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,97.541,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.1962,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,100.0,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,92.6554,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.7337,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.6562,95.0617,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,98.5411,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,98.4993,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.9189,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.1536,99.7319,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,95.638,98.3425,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,98.5271,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.4375,82.0779,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4471,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,99.4709,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.8692,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.349,74.0385,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.6697,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,100.0,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,96.0938,92.4074,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.6823,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.8624,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,98.7399,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,90.0,1.3423,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,91.0,0.0,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,92.0,2.0134,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,93.0,0.6711,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,94.0,1.3423,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,95.0,2.0134,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,96.0,3.3557,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,97.0,5.3691,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,98.0,11.4094,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+f,histogram % of all predicted tracks,leifer_stardist_paper,99.0,37.5839,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+g,identity accuracy vs coverage,flavell,99.0,99.9355,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,98.5145,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5625,87.372,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5625,83.0812,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.6678,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.7419,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.625,99.398,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.8679,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,99.6139,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,99.6156,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,92.375,99.5658,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.75,99.4595,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.5,99.158,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,99.4795,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,99.6016,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,99.3943,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.8722,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,90.9521,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.125,99.6599,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,99.8712,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.4911,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,99.6619,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,94.3125,96.7672,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,99.8081,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,99.6122,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.7451,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,98.8443,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,94.1875,99.6348,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.8092,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.125,99.7317,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.1914,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.625,99.4849,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,95.0,98.059,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.1875,99.3857,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.7447,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.3455,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.7288,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.4375,74.4666,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.8715,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.4375,99.4737,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.25,99.5979,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.6787,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.625,96.2406,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,99.7436,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,99.9358,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,97.6447,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.25,99.7363,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,99.7389,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,97.973,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,98.4428,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.802,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,90.5249,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.0,92.8879,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.5,88.1533,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.8723,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.6723,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,95.5,99.6464,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.25,100.0,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,98.8443,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,98.7119,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,99.9362,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.5,99.5995,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,99.398,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.875,99.4008,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.6101,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.1186,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.5,92.59,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.3125,99.2889,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,90.9375,99.9273,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.0625,97.2678,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.9351,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.125,99.0679,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.3125,97.8451,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.6875,99.8052,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.1875,89.0909,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.0,99.864,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.125,99.723,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.75,97.9606,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.6776,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.625,98.4273,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,99.5254,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,99.2792,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.125,99.4087,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,92.625,98.7555,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,93.6875,99.2075,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.1875,99.4044,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.875,99.5395,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5625,94.8735,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5,99.8706,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,99.6144,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.25,88.2993,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,92.0625,96.9587,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.25,98.934,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.6875,99.7326,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.4375,99.533,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.875,99.4764,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,92.75,67.9329,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5625,96.4578,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.625,87.5768,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,99.4182,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.4186,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,99.3919,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,99.6096,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,97.6996,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,76.7018,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.6768,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.4375,98.5135,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.4375,99.6706,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.875,99.6799,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.527,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.1875,99.3606,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,100.0,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.5,98.9196,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.125,99.6032,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,98.9953,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,99.7418,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.625,100.0,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,96.75,99.2165,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.3125,99.6658,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,98.8443,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.6875,99.7337,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0,93.3879,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.0,99.4737,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.8125,99.6119,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,97.5625,99.2356,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.375,99.8031,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.9352,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.0625,99.6032,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.75,99.6111,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,99.3125,99.7993,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.375,97.6871,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.125,84.9719,1,,round_shared_v1_trial59_flavell
+g,identity accuracy vs coverage,flavell,98.9375,97.9328,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,90.0,0.5,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,91.0,0.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,92.0,2.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,93.0,0.5,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,94.0,1.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,95.0,1.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,96.0,3.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,97.0,4.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,98.0,25.0,1,,round_shared_v1_trial59_flavell
+g,histogram % of all predicted tracks,flavell,99.0,29.5,1,,round_shared_v1_trial59_flavell
+h,identity accuracy vs coverage,samuel,92.0814,97.8947,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.19,99.6169,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7179,100.0,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,94.0422,100.0,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4917,99.4656,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.5867,99.8456,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7934,99.5416,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.4359,99.7671,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.8884,99.2337,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.0784,99.5301,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,90.4223,99.5734,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.3801,99.6097,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.813,99.0805,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,93.3635,98.7913,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.5113,99.4615,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,92.7602,97.34,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4163,99.5416,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.4555,99.5309,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.2293,100.0,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,99.2459,99.8467,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7179,99.9237,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.0392,99.9227,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.5671,99.543,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.9834,99.3808,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.8884,99.9228,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,93.4389,99.9191,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4163,99.2378,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,92.911,99.6761,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,95.4751,99.3711,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.3605,99.9218,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,92.7602,100.0,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.0784,99.7634,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7179,99.239,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.2655,99.694,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7934,99.5427,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7934,99.6198,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.9834,98.6154,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4917,99.239,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.813,99.923,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.3605,99.5374,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4163,99.7699,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.5671,99.3907,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.6425,99.6163,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.7376,99.6148,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.1146,99.5385,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.3409,99.5416,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.6425,99.8471,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.5671,99.4661,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.7934,99.6954,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,94.8718,98.4338,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.9442,99.5434,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.2655,99.3082,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.4359,99.7664,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4917,99.4644,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.19,99.3114,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.0588,99.6106,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.6063,99.7654,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.7376,99.6148,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.7572,98.9189,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.7376,99.0812,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,93.0618,99.8381,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.2293,99.9214,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,95.7014,99.6069,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.7572,99.7642,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,99.0196,99.8477,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.813,99.7689,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4917,99.5416,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,96.2293,99.4536,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.1146,99.464,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.6425,99.7712,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.6425,99.9234,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.1146,99.5402,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,95.6259,98.5075,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.4163,99.5416,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.0392,99.7698,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.9638,99.6925,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,98.19,99.9231,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,95.3997,99.3686,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.1342,99.9224,1,,round_shared_v1_trial59_samuel
+h,identity accuracy vs coverage,samuel,97.2097,99.613,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,90.0,1.0309,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,91.0,0.0,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,92.0,4.1237,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,93.0,3.0928,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,94.0,2.0619,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,95.0,4.1237,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,96.0,12.3711,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,97.0,18.5567,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,98.0,35.0515,1,,round_shared_v1_trial59_samuel
+h,histogram % of all predicted tracks,samuel,99.0,2.0619,1,,round_shared_v1_trial59_samuel
+i,consistency vs accuracy (not used to select),flavell,80.7166,97.7619,1,,round_shared_v1_trial42_flavell
+i,consistency vs accuracy (not used to select),flavell,82.3308,97.9785,1,,round_shared_v1_trial45_flavell
+i,consistency vs accuracy (not used to select),flavell,81.8097,98.0101,1,,round_shared_v1_trial50_flavell
+i,consistency vs accuracy (not used to select),flavell,81.3115,97.5483,1,,round_shared_v1_trial52_flavell
+i,consistency vs accuracy (not used to select),flavell,81.5018,97.726,1,,round_shared_v1_trial54_flavell
+i,consistency vs accuracy (not used to select),flavell,80.9058,98.0274,1,,round_shared_v1_trial56_flavell
+i,consistency vs accuracy (not used to select),flavell,80.5385,97.8994,1,,round_shared_v1_trial57_flavell
+i,consistency vs accuracy (not used to select),flavell,81.2572,97.6149,1,,round_shared_v1_trial59_flavell
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.4759,99.0848,1,,round_shared_v1_trial42_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.4809,98.9654,1,,round_shared_v1_trial45_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.4612,99.0309,1,,round_shared_v1_trial50_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.6203,98.9763,1,,round_shared_v1_trial52_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.3497,99.0793,1,,round_shared_v1_trial54_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.9005,99.0487,1,,round_shared_v1_trial56_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,90.4109,98.974,1,,round_shared_v1_trial57_flavell_2022031603
+i,consistency vs accuracy (not used to select),flavell_2022031603,87.7801,98.0831,1,,round_shared_v1_trial59_flavell_2022031603
+i,consistency vs accuracy (tuning),flavell_2022032402,81.8574,96.6839,1,,round_shared_v1_trial0_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,71.7501,91.9602,1,,round_shared_v1_trial1_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,73.7947,92.7834,1,,round_shared_v1_trial2_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,77.4069,95.085,1,,round_shared_v1_trial3_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,79.6245,95.882,1,,round_shared_v1_trial4_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.8808,97.0091,1,,round_shared_v1_trial5_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,64.8,89.4304,1,,round_shared_v1_trial6_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,62.1431,88.0776,1,,round_shared_v1_trial7_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.6463,96.9343,1,,round_shared_v1_trial8_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.2579,97.1071,1,,round_shared_v1_trial9_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.0245,96.9426,1,,round_shared_v1_trial10_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,78.7894,95.6956,1,,round_shared_v1_trial11_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,69.0513,91.3578,1,,round_shared_v1_trial12_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,74.2463,94.5997,1,,round_shared_v1_trial13_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.8225,96.4179,1,,round_shared_v1_trial14_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,79.9478,95.7641,1,,round_shared_v1_trial15_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,80.4518,95.6321,1,,round_shared_v1_trial16_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,80.9934,96.5305,1,,round_shared_v1_trial17_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.5319,96.9688,1,,round_shared_v1_trial18_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,73.2337,91.9102,1,,round_shared_v1_trial19_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.6994,96.5543,1,,round_shared_v1_trial20_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.9286,97.0207,1,,round_shared_v1_trial21_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.4968,97.1236,1,,round_shared_v1_trial22_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.2017,97.0474,1,,round_shared_v1_trial23_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.4081,97.0042,1,,round_shared_v1_trial24_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.0641,96.7824,1,,round_shared_v1_trial25_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.2164,97.1673,1,,round_shared_v1_trial26_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.1603,97.3013,1,,round_shared_v1_trial27_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.7595,97.113,1,,round_shared_v1_trial28_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.8815,97.2824,1,,round_shared_v1_trial29_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.4019,97.3809,1,,round_shared_v1_trial30_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.0979,97.543,1,,round_shared_v1_trial31_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,81.9344,96.9717,1,,round_shared_v1_trial32_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.0841,96.9057,1,,round_shared_v1_trial33_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.3119,97.0164,1,,round_shared_v1_trial34_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.0823,97.21,1,,round_shared_v1_trial35_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,84.1045,97.5551,1,,round_shared_v1_trial36_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.4692,96.9188,1,,round_shared_v1_trial37_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.7297,97.2799,1,,round_shared_v1_trial38_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.6299,97.5013,1,,round_shared_v1_trial39_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.3713,97.493,1,,round_shared_v1_trial40_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,82.3397,97.0101,1,,round_shared_v1_trial41_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,84.0385,97.6726,1,,round_shared_v1_trial42_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.9362,97.7173,1,,round_shared_v1_trial43_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.618,97.4391,1,,round_shared_v1_trial44_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.8358,97.7153,1,,round_shared_v1_trial45_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.9289,97.5624,1,,round_shared_v1_trial46_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.3193,97.4741,1,,round_shared_v1_trial47_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.5234,97.7828,1,,round_shared_v1_trial48_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.7669,97.7182,1,,round_shared_v1_trial49_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,84.2328,97.9507,1,,round_shared_v1_trial50_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.5764,97.7804,1,,round_shared_v1_trial51_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.9269,97.692,1,,round_shared_v1_trial52_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.7363,97.559,1,,round_shared_v1_trial53_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.5265,97.7022,1,,round_shared_v1_trial54_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.7181,97.9104,1,,round_shared_v1_trial55_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,84.5039,98.0861,1,,round_shared_v1_trial56_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.9798,97.8187,1,,round_shared_v1_trial57_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.7434,97.6003,1,,round_shared_v1_trial58_flavell_2022032402
+i,consistency vs accuracy (tuning),flavell_2022032402,83.7941,97.6711,1,,round_shared_v1_trial59_flavell_2022032402
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.7607,98.2748,1,,round_shared_v1_trial42_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,87.1514,98.3526,1,,round_shared_v1_trial45_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,87.0969,98.3686,1,,round_shared_v1_trial50_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.9077,98.2869,1,,round_shared_v1_trial52_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.1877,97.9747,1,,round_shared_v1_trial54_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.8015,98.4897,1,,round_shared_v1_trial56_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.7821,98.178,1,,round_shared_v1_trial57_flavell_2022033001
+i,consistency vs accuracy (not used to select),flavell_2022033001,86.0252,97.9242,1,,round_shared_v1_trial59_flavell_2022033001
+i,consistency vs accuracy (tuning),flavell_2022033002,70.6942,94.2165,1,,round_shared_v1_trial0_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,68.0628,90.0972,1,,round_shared_v1_trial1_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,70.1093,92.8907,1,,round_shared_v1_trial2_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,70.4068,92.6531,1,,round_shared_v1_trial4_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,80.3734,96.7387,1,,round_shared_v1_trial5_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,63.0511,87.8178,1,,round_shared_v1_trial6_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,70.4409,94.0349,1,,round_shared_v1_trial8_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,80.8641,96.2053,1,,round_shared_v1_trial9_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,79.9001,95.3398,1,,round_shared_v1_trial10_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,65.0659,86.9603,1,,round_shared_v1_trial11_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,70.6621,92.4887,1,,round_shared_v1_trial12_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,64.9617,86.2529,1,,round_shared_v1_trial14_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,74.3974,95.2235,1,,round_shared_v1_trial18_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,65.5325,87.9257,1,,round_shared_v1_trial19_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,79.5089,95.7467,1,,round_shared_v1_trial20_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,76.2339,95.9854,1,,round_shared_v1_trial21_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,71.053,92.0626,1,,round_shared_v1_trial22_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.0788,97.2962,1,,round_shared_v1_trial23_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.1415,96.8055,1,,round_shared_v1_trial24_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,77.9838,95.7371,1,,round_shared_v1_trial25_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,80.9585,96.9347,1,,round_shared_v1_trial26_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,79.6905,96.3602,1,,round_shared_v1_trial27_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.8477,97.159,1,,round_shared_v1_trial28_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.5519,97.1141,1,,round_shared_v1_trial29_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,77.8198,94.886,1,,round_shared_v1_trial30_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.0237,97.1867,1,,round_shared_v1_trial31_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,80.7992,96.8172,1,,round_shared_v1_trial32_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.2354,96.2817,1,,round_shared_v1_trial33_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.6002,97.0335,1,,round_shared_v1_trial34_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.6487,97.2983,1,,round_shared_v1_trial35_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.192,97.1872,1,,round_shared_v1_trial36_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,77.1078,94.7167,1,,round_shared_v1_trial37_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.2185,97.176,1,,round_shared_v1_trial38_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.7157,97.0709,1,,round_shared_v1_trial39_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.7903,97.639,1,,round_shared_v1_trial40_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,81.7118,97.0612,1,,round_shared_v1_trial41_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.3525,97.6299,1,,round_shared_v1_trial42_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.9445,97.7265,1,,round_shared_v1_trial43_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.5947,97.758,1,,round_shared_v1_trial44_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.5371,97.3042,1,,round_shared_v1_trial45_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.1034,97.514,1,,round_shared_v1_trial46_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.9802,97.412,1,,round_shared_v1_trial47_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.7069,97.5199,1,,round_shared_v1_trial48_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.4851,97.3992,1,,round_shared_v1_trial49_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.9669,97.3624,1,,round_shared_v1_trial50_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.0691,97.1606,1,,round_shared_v1_trial51_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.4857,97.0121,1,,round_shared_v1_trial52_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.4817,97.2802,1,,round_shared_v1_trial53_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.5567,97.0954,1,,round_shared_v1_trial54_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.5613,97.2705,1,,round_shared_v1_trial55_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.2156,97.4852,1,,round_shared_v1_trial56_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,83.0253,97.4814,1,,round_shared_v1_trial57_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.9969,97.4489,1,,round_shared_v1_trial58_flavell_2022033002
+i,consistency vs accuracy (tuning),flavell_2022033002,82.8916,97.3325,1,,round_shared_v1_trial59_flavell_2022033002
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.5013,96.3717,1,paper GT,round_shared_v1_trial42_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.1408,96.5923,1,paper GT,round_shared_v1_trial45_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6268,96.3841,1,paper GT,round_shared_v1_trial50_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2225,96.5779,1,paper GT,round_shared_v1_trial52_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2093,96.931,1,paper GT,round_shared_v1_trial54_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6203,97.0365,1,paper GT,round_shared_v1_trial56_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.8569,96.5942,1,paper GT,round_shared_v1_trial57_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.3168,96.4762,1,paper GT,round_shared_v1_trial59_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),samuel,87.7861,99.2739,1,,round_shared_v1_trial42_samuel
+i,consistency vs accuracy (not used to select),samuel,88.1641,98.9026,1,,round_shared_v1_trial45_samuel
+i,consistency vs accuracy (not used to select),samuel,88.3455,98.7554,1,,round_shared_v1_trial50_samuel
+i,consistency vs accuracy (not used to select),samuel,87.8756,99.0539,1,,round_shared_v1_trial52_samuel
+i,consistency vs accuracy (not used to select),samuel,88.3769,98.5561,1,,round_shared_v1_trial54_samuel
+i,consistency vs accuracy (not used to select),samuel,88.9816,99.0358,1,,round_shared_v1_trial56_samuel
+i,consistency vs accuracy (not used to select),samuel,89.0057,99.2665,1,,round_shared_v1_trial57_samuel
+i,consistency vs accuracy (not used to select),samuel,90.9267,99.2987,1,,round_shared_v1_trial59_samuel
+i,consistency vs accuracy (tuning),samuel_137,61.1624,91.4883,1,,round_shared_v1_trial27_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,62.1354,91.6207,1,,round_shared_v1_trial28_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.2722,92.6622,1,,round_shared_v1_trial31_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.0421,92.5837,1,,round_shared_v1_trial32_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,61.8764,91.7578,1,,round_shared_v1_trial35_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.4664,93.3008,1,,round_shared_v1_trial36_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.6085,93.3816,1,,round_shared_v1_trial37_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.0088,92.2908,1,,round_shared_v1_trial38_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,62.3798,93.473,1,,round_shared_v1_trial42_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.6603,92.3272,1,,round_shared_v1_trial43_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.1382,92.9598,1,,round_shared_v1_trial44_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.9559,93.1004,1,,round_shared_v1_trial45_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,65.2673,94.0236,1,,round_shared_v1_trial46_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,60.6055,92.5943,1,,round_shared_v1_trial47_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,62.6564,93.1297,1,,round_shared_v1_trial48_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.1604,93.2762,1,,round_shared_v1_trial49_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.641,93.671,1,,round_shared_v1_trial50_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,64.0442,93.4367,1,,round_shared_v1_trial51_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.414,92.9423,1,,round_shared_v1_trial52_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.6431,93.8877,1,,round_shared_v1_trial53_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,62.8994,94.3798,1,,round_shared_v1_trial54_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.244,92.9059,1,,round_shared_v1_trial55_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,61.4107,91.7589,1,,round_shared_v1_trial56_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.2714,93.7073,1,,round_shared_v1_trial57_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,63.0363,93.7097,1,,round_shared_v1_trial58_samuel_137
+i,consistency vs accuracy (tuning),samuel_137,65.4542,93.7764,1,,round_shared_v1_trial59_samuel_137
+i,consistency vs accuracy (tuning),samuel_184,64.7597,94.1023,1,,round_shared_v1_trial0_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,60.3503,90.4286,1,,round_shared_v1_trial4_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,70.5862,96.0359,1,,round_shared_v1_trial5_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.4092,95.0341,1,,round_shared_v1_trial9_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,62.008,92.086,1,,round_shared_v1_trial10_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,66.7428,95.2719,1,,round_shared_v1_trial16_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,70.1335,96.3026,1,,round_shared_v1_trial18_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.9298,95.3465,1,,round_shared_v1_trial20_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.1198,94.8753,1,,round_shared_v1_trial21_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,65.8224,93.9773,1,,round_shared_v1_trial22_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.3865,96.1875,1,,round_shared_v1_trial23_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,70.1855,95.2371,1,,round_shared_v1_trial24_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,66.7107,92.9827,1,,round_shared_v1_trial25_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,72.4655,96.5479,1,,round_shared_v1_trial26_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,74.3025,97.7013,1,,round_shared_v1_trial27_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,72.2499,96.962,1,,round_shared_v1_trial28_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,71.7563,96.2408,1,,round_shared_v1_trial29_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.863,95.7035,1,,round_shared_v1_trial30_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,68.8124,95.6066,1,,round_shared_v1_trial31_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,72.4395,96.6763,1,,round_shared_v1_trial32_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,68.0558,94.9728,1,,round_shared_v1_trial33_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,70.7897,96.5379,1,,round_shared_v1_trial34_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,74.7581,97.1412,1,,round_shared_v1_trial35_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.2823,96.6397,1,,round_shared_v1_trial36_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,61.0818,90.3473,1,,round_shared_v1_trial37_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,71.8687,96.7866,1,,round_shared_v1_trial38_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.3028,96.633,1,,round_shared_v1_trial39_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,70.8935,96.1581,1,,round_shared_v1_trial40_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,72.6592,96.913,1,,round_shared_v1_trial41_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.9487,96.6672,1,,round_shared_v1_trial42_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,71.3049,96.1961,1,,round_shared_v1_trial43_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.4032,96.8626,1,,round_shared_v1_trial44_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,76.5669,97.2786,1,,round_shared_v1_trial45_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.6457,97.087,1,,round_shared_v1_trial46_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,69.8902,95.5486,1,,round_shared_v1_trial47_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.4655,97.2872,1,,round_shared_v1_trial48_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,75.6098,97.3248,1,,round_shared_v1_trial49_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,76.3941,97.5848,1,,round_shared_v1_trial50_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,77.1386,97.2083,1,,round_shared_v1_trial51_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,75.7028,97.1802,1,,round_shared_v1_trial52_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,75.8422,97.4208,1,,round_shared_v1_trial53_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,74.0205,97.1374,1,,round_shared_v1_trial54_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,75.3399,97.5401,1,,round_shared_v1_trial55_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,76.3818,97.6343,1,,round_shared_v1_trial56_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.217,96.7015,1,,round_shared_v1_trial57_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,73.6438,96.7053,1,,round_shared_v1_trial58_samuel_184
+i,consistency vs accuracy (tuning),samuel_184,78.1287,97.7179,1,,round_shared_v1_trial59_samuel_184
+i,consistency vs accuracy (tuning),zimmer_1123,89.2407,97.8569,1,,round_shared_v1_trial0_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,86.3513,98.013,1,,round_shared_v1_trial1_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,86.4908,97.8488,1,,round_shared_v1_trial2_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.2818,97.6349,1,,round_shared_v1_trial3_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,87.6979,98.5017,1,,round_shared_v1_trial4_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.3549,98.4398,1,,round_shared_v1_trial5_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,84.3483,97.5355,1,,round_shared_v1_trial6_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,80.7117,97.7211,1,,round_shared_v1_trial7_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,87.263,97.2922,1,,round_shared_v1_trial8_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.6294,97.8914,1,,round_shared_v1_trial9_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.4402,98.1184,1,,round_shared_v1_trial10_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,80.3413,98.2137,1,,round_shared_v1_trial11_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,85.2385,98.087,1,,round_shared_v1_trial12_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,78.1769,97.6582,1,,round_shared_v1_trial13_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6549,98.4601,1,,round_shared_v1_trial14_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,86.4709,98.0455,1,,round_shared_v1_trial15_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,81.5405,97.3166,1,,round_shared_v1_trial16_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,86.9477,97.9846,1,,round_shared_v1_trial17_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,87.5138,98.158,1,,round_shared_v1_trial18_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,76.8705,97.6278,1,,round_shared_v1_trial19_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.4978,98.3942,1,,round_shared_v1_trial20_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.0878,97.5741,1,,round_shared_v1_trial21_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,87.7323,97.4402,1,,round_shared_v1_trial22_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0112,98.4885,1,,round_shared_v1_trial23_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0703,98.4946,1,,round_shared_v1_trial24_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.7347,98.5625,1,,round_shared_v1_trial25_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.065,97.9644,1,,round_shared_v1_trial26_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.3825,98.3638,1,,round_shared_v1_trial27_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.7817,97.6805,1,,round_shared_v1_trial28_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6157,98.2776,1,,round_shared_v1_trial29_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.3546,98.5351,1,,round_shared_v1_trial30_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.394,97.9745,1,,round_shared_v1_trial31_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.3454,97.9897,1,,round_shared_v1_trial32_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.1032,98.3658,1,,round_shared_v1_trial33_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.2188,98.5108,1,,round_shared_v1_trial34_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.4333,97.6663,1,,round_shared_v1_trial35_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.8903,98.5899,1,,round_shared_v1_trial36_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.213,98.2229,1,,round_shared_v1_trial37_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.4958,97.9096,1,,round_shared_v1_trial38_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6827,97.79,1,,round_shared_v1_trial39_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.4192,97.9897,1,,round_shared_v1_trial40_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0486,98.4236,1,,round_shared_v1_trial41_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.806,98.6132,1,,round_shared_v1_trial42_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.147,97.9421,1,,round_shared_v1_trial43_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.691,98.4327,1,,round_shared_v1_trial44_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6351,97.9309,1,,round_shared_v1_trial45_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0346,97.9076,1,,round_shared_v1_trial46_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.4259,97.9025,1,,round_shared_v1_trial47_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.8329,98.6355,1,,round_shared_v1_trial48_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0839,98.6132,1,,round_shared_v1_trial49_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.8158,98.4672,1,,round_shared_v1_trial50_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.9652,98.5848,1,,round_shared_v1_trial51_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.5576,98.6385,1,,round_shared_v1_trial52_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.1306,98.6466,1,,round_shared_v1_trial53_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.8258,98.4854,1,,round_shared_v1_trial54_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6232,98.6892,1,,round_shared_v1_trial55_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.6218,97.9613,1,,round_shared_v1_trial56_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.2336,98.6679,1,,round_shared_v1_trial57_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,89.0606,97.9988,1,,round_shared_v1_trial58_zimmer_1123
+i,consistency vs accuracy (tuning),zimmer_1123,88.9526,98.0171,1,,round_shared_v1_trial59_zimmer_1123
+i,consistency vs accuracy (not used to select),zimmer_1128,84.054,98.8084,1,,round_shared_v1_trial42_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.7548,98.7044,1,,round_shared_v1_trial45_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.8739,98.5433,1,,round_shared_v1_trial50_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.2693,98.6091,1,,round_shared_v1_trial52_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.1601,98.2371,1,,round_shared_v1_trial54_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.5183,98.8955,1,,round_shared_v1_trial56_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,84.7425,98.8152,1,,round_shared_v1_trial57_zimmer_1128
+i,consistency vs accuracy (not used to select),zimmer_1128,83.9517,98.598,1,,round_shared_v1_trial59_zimmer_1128
+i,consistency vs accuracy (tuning),zimmer_1210,82.5664,94.0445,1,,round_shared_v1_trial0_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,80.4643,94.0872,1,,round_shared_v1_trial1_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.628,93.7263,1,,round_shared_v1_trial2_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.8926,94.354,1,,round_shared_v1_trial3_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,82.4498,94.2543,1,,round_shared_v1_trial4_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.8607,94.1293,1,,round_shared_v1_trial5_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,78.3056,92.8207,1,,round_shared_v1_trial6_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,75.8248,93.5604,1,,round_shared_v1_trial7_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.9969,94.229,1,,round_shared_v1_trial8_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.5526,94.6443,1,,round_shared_v1_trial9_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.1742,94.19,1,,round_shared_v1_trial10_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,75.3749,93.0275,1,,round_shared_v1_trial11_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,79.4059,93.3382,1,,round_shared_v1_trial12_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,67.6087,91.2329,1,,round_shared_v1_trial13_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,82.9169,94.5218,1,,round_shared_v1_trial14_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.077,93.8576,1,,round_shared_v1_trial15_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,75.698,92.2011,1,,round_shared_v1_trial16_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,74.5684,91.8161,1,,round_shared_v1_trial17_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.7319,93.1457,1,,round_shared_v1_trial18_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,70.5596,91.457,1,,round_shared_v1_trial19_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.3916,94.5081,1,,round_shared_v1_trial20_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.419,94.5601,1,,round_shared_v1_trial21_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,81.9837,94.4196,1,,round_shared_v1_trial22_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,85.1146,94.5447,1,,round_shared_v1_trial23_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.3561,94.8405,1,,round_shared_v1_trial24_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.7053,94.5385,1,,round_shared_v1_trial25_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.0174,94.6022,1,,round_shared_v1_trial26_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.0266,94.3744,1,,round_shared_v1_trial27_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7677,94.661,1,,round_shared_v1_trial28_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.324,94.1268,1,,round_shared_v1_trial29_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,85.1523,94.6208,1,,round_shared_v1_trial30_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.606,94.7502,1,,round_shared_v1_trial31_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.2821,94.9427,1,,round_shared_v1_trial32_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.4447,94.6678,1,,round_shared_v1_trial33_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.2589,94.5248,1,,round_shared_v1_trial34_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.857,94.2797,1,,round_shared_v1_trial35_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7225,94.5917,1,,round_shared_v1_trial36_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7889,94.9148,1,,round_shared_v1_trial37_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.4111,94.4456,1,,round_shared_v1_trial38_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.8449,94.6734,1,,round_shared_v1_trial39_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.5931,94.2153,1,,round_shared_v1_trial40_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7235,94.3521,1,,round_shared_v1_trial41_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,85.2013,94.7725,1,,round_shared_v1_trial42_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7176,95.0572,1,,round_shared_v1_trial43_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.8624,94.5397,1,,round_shared_v1_trial44_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.8037,94.6406,1,,round_shared_v1_trial45_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.9786,94.7978,1,,round_shared_v1_trial46_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,83.7753,94.4339,1,,round_shared_v1_trial47_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.5613,95.051,1,,round_shared_v1_trial48_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.5214,94.7613,1,,round_shared_v1_trial49_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.365,94.5348,1,,round_shared_v1_trial50_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.5607,94.8362,1,,round_shared_v1_trial51_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,85.5132,94.544,1,,round_shared_v1_trial52_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.2474,95.0077,1,,round_shared_v1_trial53_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.8029,95.0201,1,,round_shared_v1_trial54_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,85.1802,94.8282,1,,round_shared_v1_trial55_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.9649,94.4735,1,,round_shared_v1_trial56_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.4231,94.5979,1,,round_shared_v1_trial57_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.7801,94.9123,1,,round_shared_v1_trial58_zimmer_1210
+i,consistency vs accuracy (tuning),zimmer_1210,84.962,95.0708,1,,round_shared_v1_trial59_zimmer_1210
+j,transfer mean (sd 1.9016) Zimmer->Zimmer,,,96.99529898367872,6,,transfer_t59_zimmer_1123_on_zimmer_1128;transfer_t59_zimmer_1123_on_zimmer_1210;transfer_t59_zimmer_1128_on_zimmer_1123;transfer_t59_zimmer_1128_on_zimmer_1210;transfer_t59_zimmer_1210_on_zimmer_1123;transfer_t59_zimmer_1210_on_zimmer_1128
+j,transfer mean (sd 0.2324) Zimmer->Leifer,,,93.61127827533717,3,strict GT,transfer_t59_zimmer_1123_on_leifer_stardist_strict;transfer_t59_zimmer_1128_on_leifer_stardist_strict;transfer_t59_zimmer_1210_on_leifer_stardist_strict
+j,transfer mean (sd 1.1845) Zimmer->Flavell,,,96.45387483668196,15,,transfer_t59_zimmer_1123_on_flavell_2022031603;transfer_t59_zimmer_1123_on_flavell_2022032402;transfer_t59_zimmer_1123_on_flavell_2022033001;transfer_t59_zimmer_1123_on_flavell_2022033002;transfer_t59_zimmer_1123_on_flavell;transfer_t59_zimmer_1128_on_flavell_2022031603;transfer_t59_zimmer_1128_on_flavell_2022032402;transfer_t59_zimmer_1128_on_flavell_2022033001;transfer_t59_zimmer_1128_on_flavell_2022033002;transfer_t59_zimmer_1128_on_flavell;transfer_t59_zimmer_1210_on_flavell_2022031603;transfer_t59_zimmer_1210_on_flavell_2022032402;transfer_t59_zimmer_1210_on_flavell_2022033001;transfer_t59_zimmer_1210_on_flavell_2022033002;transfer_t59_zimmer_1210_on_flavell
+j,transfer mean (sd 3.9123) Zimmer->Samuel,,,93.0547074638328,9,,transfer_t59_zimmer_1123_on_samuel_137;transfer_t59_zimmer_1123_on_samuel;transfer_t59_zimmer_1123_on_samuel_184;transfer_t59_zimmer_1128_on_samuel_137;transfer_t59_zimmer_1128_on_samuel;transfer_t59_zimmer_1128_on_samuel_184;transfer_t59_zimmer_1210_on_samuel_137;transfer_t59_zimmer_1210_on_samuel;transfer_t59_zimmer_1210_on_samuel_184
+j,transfer mean (sd 2.3943) Leifer->Zimmer,,,97.02721465465834,3,strict GT,transfer_t59_leifer_stardist_strict_on_zimmer_1123;transfer_t59_leifer_stardist_strict_on_zimmer_1128;transfer_t59_leifer_stardist_strict_on_zimmer_1210
+j,transfer mean (sd 0.9306) Leifer->Flavell,,,97.30397068899379,5,strict GT,transfer_t59_leifer_stardist_strict_on_flavell_2022031603;transfer_t59_leifer_stardist_strict_on_flavell_2022032402;transfer_t59_leifer_stardist_strict_on_flavell_2022033001;transfer_t59_leifer_stardist_strict_on_flavell_2022033002;transfer_t59_leifer_stardist_strict_on_flavell
+j,transfer mean (sd 3.0069) Leifer->Samuel,,,95.49821606898455,3,strict GT,transfer_t59_leifer_stardist_strict_on_samuel_137;transfer_t59_leifer_stardist_strict_on_samuel;transfer_t59_leifer_stardist_strict_on_samuel_184
+j,transfer mean (sd 1.8915) Flavell->Zimmer,,,96.30216689497088,15,,transfer_t59_flavell_2022031603_on_zimmer_1123;transfer_t59_flavell_2022031603_on_zimmer_1128;transfer_t59_flavell_2022031603_on_zimmer_1210;transfer_t59_flavell_2022032402_on_zimmer_1123;transfer_t59_flavell_2022032402_on_zimmer_1128;transfer_t59_flavell_2022032402_on_zimmer_1210;transfer_t59_flavell_2022033001_on_zimmer_1123;transfer_t59_flavell_2022033001_on_zimmer_1128;transfer_t59_flavell_2022033001_on_zimmer_1210;transfer_t59_flavell_2022033002_on_zimmer_1123;transfer_t59_flavell_2022033002_on_zimmer_1128;transfer_t59_flavell_2022033002_on_zimmer_1210;transfer_t59_flavell_on_zimmer_1123;transfer_t59_flavell_on_zimmer_1128;transfer_t59_flavell_on_zimmer_1210
+j,transfer mean (sd 0.1340) Flavell->Leifer,,,93.60596835286205,5,strict GT,transfer_t59_flavell_2022031603_on_leifer_stardist_strict;transfer_t59_flavell_2022032402_on_leifer_stardist_strict;transfer_t59_flavell_2022033001_on_leifer_stardist_strict;transfer_t59_flavell_2022033002_on_leifer_stardist_strict;transfer_t59_flavell_on_leifer_stardist_strict
+j,transfer mean (sd 0.9375) Flavell->Flavell,,,97.49179772301525,20,,transfer_t59_flavell_2022031603_on_flavell_2022032402;transfer_t59_flavell_2022031603_on_flavell_2022033001;transfer_t59_flavell_2022031603_on_flavell_2022033002;transfer_t59_flavell_2022031603_on_flavell;transfer_t59_flavell_2022032402_on_flavell_2022031603;transfer_t59_flavell_2022032402_on_flavell_2022033001;transfer_t59_flavell_2022032402_on_flavell_2022033002;transfer_t59_flavell_2022032402_on_flavell;transfer_t59_flavell_2022033001_on_flavell_2022031603;transfer_t59_flavell_2022033001_on_flavell_2022032402;transfer_t59_flavell_2022033001_on_flavell_2022033002;transfer_t59_flavell_2022033001_on_flavell;transfer_t59_flavell_2022033002_on_flavell_2022031603;transfer_t59_flavell_2022033002_on_flavell_2022032402;transfer_t59_flavell_2022033002_on_flavell_2022033001;transfer_t59_flavell_2022033002_on_flavell;transfer_t59_flavell_on_flavell_2022031603;transfer_t59_flavell_on_flavell_2022032402;transfer_t59_flavell_on_flavell_2022033001;transfer_t59_flavell_on_flavell_2022033002
+j,transfer mean (sd 4.1093) Flavell->Samuel,,,92.4790366540882,15,,transfer_t59_flavell_2022031603_on_samuel_137;transfer_t59_flavell_2022031603_on_samuel;transfer_t59_flavell_2022031603_on_samuel_184;transfer_t59_flavell_2022032402_on_samuel_137;transfer_t59_flavell_2022032402_on_samuel;transfer_t59_flavell_2022032402_on_samuel_184;transfer_t59_flavell_2022033001_on_samuel_137;transfer_t59_flavell_2022033001_on_samuel;transfer_t59_flavell_2022033001_on_samuel_184;transfer_t59_flavell_2022033002_on_samuel_137;transfer_t59_flavell_2022033002_on_samuel;transfer_t59_flavell_2022033002_on_samuel_184;transfer_t59_flavell_on_samuel_137;transfer_t59_flavell_on_samuel;transfer_t59_flavell_on_samuel_184
+j,transfer mean (sd 2.0676) Samuel->Zimmer,,,96.94685952139375,9,,transfer_t59_samuel_137_on_zimmer_1123;transfer_t59_samuel_137_on_zimmer_1128;transfer_t59_samuel_137_on_zimmer_1210;transfer_t59_samuel_on_zimmer_1123;transfer_t59_samuel_on_zimmer_1128;transfer_t59_samuel_on_zimmer_1210;transfer_t59_samuel_184_on_zimmer_1123;transfer_t59_samuel_184_on_zimmer_1128;transfer_t59_samuel_184_on_zimmer_1210
+j,transfer mean (sd 0.1729) Samuel->Leifer,,,93.67175239241506,3,strict GT,transfer_t59_samuel_137_on_leifer_stardist_strict;transfer_t59_samuel_on_leifer_stardist_strict;transfer_t59_samuel_184_on_leifer_stardist_strict
+j,transfer mean (sd 0.7564) Samuel->Flavell,,,97.362408657347,15,,transfer_t59_samuel_137_on_flavell_2022031603;transfer_t59_samuel_137_on_flavell_2022032402;transfer_t59_samuel_137_on_flavell_2022033001;transfer_t59_samuel_137_on_flavell_2022033002;transfer_t59_samuel_137_on_flavell;transfer_t59_samuel_on_flavell_2022031603;transfer_t59_samuel_on_flavell_2022032402;transfer_t59_samuel_on_flavell_2022033001;transfer_t59_samuel_on_flavell_2022033002;transfer_t59_samuel_on_flavell;transfer_t59_samuel_184_on_flavell_2022031603;transfer_t59_samuel_184_on_flavell_2022032402;transfer_t59_samuel_184_on_flavell_2022033001;transfer_t59_samuel_184_on_flavell_2022033002;transfer_t59_samuel_184_on_flavell
+j,transfer mean (sd 2.4118) Samuel->Samuel,,,96.41366234841155,6,,transfer_t59_samuel_137_on_samuel;transfer_t59_samuel_137_on_samuel_184;transfer_t59_samuel_on_samuel_137;transfer_t59_samuel_on_samuel_184;transfer_t59_samuel_184_on_samuel_137;transfer_t59_samuel_184_on_samuel
+k,accuracy per recording x seed,zimmer_1123,16.0,98.1529,1,,round_sens_loss_volume_zimmer_1123_trial12_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,16.0,98.1793,1,,round_sens_loss_volume_zimmer_1123_trial30_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,16.0,98.2087,1,,round_sens_loss_volume_zimmer_1123_trial48_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,16.0,93.2608,1,,round_sens_loss_volume_zimmer_1210_trial12_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,16.0,94.2933,1,,round_sens_loss_volume_zimmer_1210_trial30_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,16.0,94.2203,1,,round_sens_loss_volume_zimmer_1210_trial48_zimmer_1210
+k,Zimmer mean,Zimmer,16.0,96.0526,6,,round_sens_loss_volume_zimmer_1123_trial12_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial30_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial48_zimmer_1123;round_sens_loss_volume_zimmer_1210_trial12_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial30_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial48_zimmer_1210
+k,accuracy per recording x seed,zimmer_1123,64.0,97.8721,1,,round_sens_loss_volume_zimmer_1123_trial13_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,64.0,98.5665,1,,round_sens_loss_volume_zimmer_1123_trial31_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,64.0,97.865,1,,round_sens_loss_volume_zimmer_1123_trial49_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,64.0,94.388,1,,round_sens_loss_volume_zimmer_1210_trial13_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,64.0,94.6332,1,,round_sens_loss_volume_zimmer_1210_trial31_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,64.0,94.2073,1,,round_sens_loss_volume_zimmer_1210_trial49_zimmer_1210
+k,Zimmer mean,Zimmer,64.0,96.2554,6,,round_sens_loss_volume_zimmer_1123_trial13_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial31_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial49_zimmer_1123;round_sens_loss_volume_zimmer_1210_trial13_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial31_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial49_zimmer_1210
+k,accuracy per recording x seed,zimmer_1123,128.0,97.9613,1,,round_sens_oat_zimmer_1123_trial0_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,128.0,94.5521,1,,round_sens_oat_zimmer_1210_trial0_zimmer_1210
+k,Zimmer mean,Zimmer,128.0,96.2567,2,,round_sens_oat_zimmer_1123_trial0_zimmer_1123;round_sens_oat_zimmer_1210_trial0_zimmer_1210
+k,accuracy per recording x seed,zimmer_1123,256.0,98.5939,1,,round_sens_oat_zimmer_1123_trial1_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,256.0,95.0151,1,,round_sens_oat_zimmer_1210_trial1_zimmer_1210
+k,Zimmer mean,Zimmer,256.0,96.8045,2,,round_sens_oat_zimmer_1123_trial1_zimmer_1123;round_sens_oat_zimmer_1210_trial1_zimmer_1210
+k,accuracy per recording x seed,zimmer_1123,371.0,98.0181,1,,round_sens_loss_volume_zimmer_1123_trial14_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,371.0,98.5949,1,,round_sens_loss_volume_zimmer_1123_trial32_zimmer_1123
+k,accuracy per recording x seed,zimmer_1123,371.0,97.9481,1,,round_sens_loss_volume_zimmer_1123_trial50_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,371.0,95.0256,1,,round_sens_loss_volume_zimmer_1210_trial14_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,371.0,95.0696,1,,round_sens_loss_volume_zimmer_1210_trial32_zimmer_1210
+k,accuracy per recording x seed,zimmer_1210,371.0,95.0696,1,,round_sens_loss_volume_zimmer_1210_trial50_zimmer_1210
+k,Zimmer mean,Zimmer,371.0,96.621,6,,round_sens_loss_volume_zimmer_1123_trial14_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial32_zimmer_1123;round_sens_loss_volume_zimmer_1123_trial50_zimmer_1123;round_sens_loss_volume_zimmer_1210_trial14_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial32_zimmer_1210;round_sens_loss_volume_zimmer_1210_trial50_zimmer_1210
+k,accuracy per recording x seed,zimmer_1123,1000.0,98.6902,1,,round_sens_oat_zimmer_1123_trial2_zimmer_1123
+k,accuracy per recording x seed,zimmer_1210,1000.0,95.1185,1,,round_sens_oat_zimmer_1210_trial2_zimmer_1210
+k,Zimmer mean,Zimmer,1000.0,96.9043,2,,round_sens_oat_zimmer_1123_trial2_zimmer_1123;round_sens_oat_zimmer_1210_trial2_zimmer_1210
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,95.868,1,paper GT,round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,95.8421,1,paper GT,round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,95.8325,1,paper GT,round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
+k,Leifer mean,Leifer,16.0,95.8475,3,paper GT,round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,96.5367,1,paper GT,round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,96.1357,1,paper GT,round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,96.3199,1,paper GT,round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
+k,Leifer mean,Leifer,64.0,96.3307,3,paper GT,round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,96.293,1,paper GT,round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,96.4187,1,paper GT,round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,96.268,1,paper GT,round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
+k,Leifer mean,Leifer,128.0,96.3266,3,paper GT,round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,96.6048,1,paper GT,round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,96.0762,1,paper GT,round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,96.2911,1,paper GT,round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
+k,Leifer mean,Leifer,256.0,96.324,3,paper GT,round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,96.7295,1,paper GT,round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,96.388,1,paper GT,round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,96.6249,1,paper GT,round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
+k,Leifer mean,Leifer,371.0,96.5808,3,paper GT,round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,96.4283,1,paper GT,round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,96.6307,1,paper GT,round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,96.8158,1,paper GT,round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
+k,Leifer mean,Leifer,1000.0,96.6249,3,paper GT,round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
+k,accuracy per recording x seed,flavell_2022032402,16.0,96.3732,1,,round_sens_loss_volume_flavell_2022032402_trial12_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,16.0,96.0247,1,,round_sens_loss_volume_flavell_2022032402_trial30_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,16.0,96.1218,1,,round_sens_loss_volume_flavell_2022032402_trial48_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,16.0,93.7215,1,,round_sens_loss_volume_flavell_2022033002_trial12_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,16.0,93.9735,1,,round_sens_loss_volume_flavell_2022033002_trial30_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,16.0,94.666,1,,round_sens_loss_volume_flavell_2022033002_trial48_flavell_2022033002
+k,Flavell mean,Flavell,16.0,95.1468,6,,round_sens_loss_volume_flavell_2022032402_trial12_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial30_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial48_flavell_2022032402;round_sens_loss_volume_flavell_2022033002_trial12_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial30_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial48_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022032402,64.0,97.0392,1,,round_sens_loss_volume_flavell_2022032402_trial13_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,64.0,96.6882,1,,round_sens_loss_volume_flavell_2022032402_trial31_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,64.0,96.9072,1,,round_sens_loss_volume_flavell_2022032402_trial49_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,64.0,96.0724,1,,round_sens_loss_volume_flavell_2022033002_trial13_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,64.0,95.6244,1,,round_sens_loss_volume_flavell_2022033002_trial31_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,64.0,95.3959,1,,round_sens_loss_volume_flavell_2022033002_trial49_flavell_2022033002
+k,Flavell mean,Flavell,64.0,96.2879,6,,round_sens_loss_volume_flavell_2022032402_trial13_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial31_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial49_flavell_2022032402;round_sens_loss_volume_flavell_2022033002_trial13_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial31_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial49_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022032402,128.0,97.0285,1,,round_sens_oat_flavell_2022032402_trial0_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,128.0,96.8936,1,,round_sens_oat_flavell_2022033002_trial0_flavell_2022033002
+k,Flavell mean,Flavell,128.0,96.961,2,,round_sens_oat_flavell_2022032402_trial0_flavell_2022032402;round_sens_oat_flavell_2022033002_trial0_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022032402,256.0,97.2911,1,,round_sens_oat_flavell_2022032402_trial1_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,256.0,97.4553,1,,round_sens_oat_flavell_2022033002_trial1_flavell_2022033002
+k,Flavell mean,Flavell,256.0,97.3732,2,,round_sens_oat_flavell_2022032402_trial1_flavell_2022032402;round_sens_oat_flavell_2022033002_trial1_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022032402,371.0,97.6464,1,,round_sens_loss_volume_flavell_2022032402_trial14_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,371.0,97.7862,1,,round_sens_loss_volume_flavell_2022032402_trial32_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022032402,371.0,97.8313,1,,round_sens_loss_volume_flavell_2022032402_trial50_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,371.0,97.5557,1,,round_sens_loss_volume_flavell_2022033002_trial14_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,371.0,97.3261,1,,round_sens_loss_volume_flavell_2022033002_trial32_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022033002,371.0,97.3667,1,,round_sens_loss_volume_flavell_2022033002_trial50_flavell_2022033002
+k,Flavell mean,Flavell,371.0,97.5854,6,,round_sens_loss_volume_flavell_2022032402_trial14_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial32_flavell_2022032402;round_sens_loss_volume_flavell_2022032402_trial50_flavell_2022032402;round_sens_loss_volume_flavell_2022033002_trial14_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial32_flavell_2022033002;round_sens_loss_volume_flavell_2022033002_trial50_flavell_2022033002
+k,accuracy per recording x seed,flavell_2022032402,1000.0,97.8405,1,,round_sens_oat_flavell_2022032402_trial2_flavell_2022032402
+k,accuracy per recording x seed,flavell_2022033002,1000.0,97.2102,1,,round_sens_oat_flavell_2022033002_trial2_flavell_2022033002
+k,Flavell mean,Flavell,1000.0,97.5254,2,,round_sens_oat_flavell_2022032402_trial2_flavell_2022032402;round_sens_oat_flavell_2022033002_trial2_flavell_2022033002
+k,accuracy per recording x seed,samuel_137,16.0,77.5977,1,,round_sens_loss_volume_samuel_137_trial12_samuel_137
+k,accuracy per recording x seed,samuel_137,16.0,84.3766,1,,round_sens_loss_volume_samuel_137_trial30_samuel_137
+k,accuracy per recording x seed,samuel_137,16.0,87.5494,1,,round_sens_loss_volume_samuel_137_trial48_samuel_137
+k,accuracy per recording x seed,samuel_184,16.0,91.1789,1,,round_sens_loss_volume_samuel_184_trial12_samuel_184
+k,accuracy per recording x seed,samuel_184,16.0,92.5952,1,,round_sens_loss_volume_samuel_184_trial30_samuel_184
+k,accuracy per recording x seed,samuel_184,16.0,93.0853,1,,round_sens_loss_volume_samuel_184_trial48_samuel_184
+k,Samuel mean,Samuel,16.0,87.7305,6,,round_sens_loss_volume_samuel_137_trial12_samuel_137;round_sens_loss_volume_samuel_137_trial30_samuel_137;round_sens_loss_volume_samuel_137_trial48_samuel_137;round_sens_loss_volume_samuel_184_trial12_samuel_184;round_sens_loss_volume_samuel_184_trial30_samuel_184;round_sens_loss_volume_samuel_184_trial48_samuel_184
+k,accuracy per recording x seed,samuel_137,64.0,89.6114,1,,round_sens_loss_volume_samuel_137_trial13_samuel_137
+k,accuracy per recording x seed,samuel_137,64.0,91.9768,1,,round_sens_loss_volume_samuel_137_trial31_samuel_137
+k,accuracy per recording x seed,samuel_137,64.0,92.0858,1,,round_sens_loss_volume_samuel_137_trial49_samuel_137
+k,accuracy per recording x seed,samuel_184,64.0,95.2633,1,,round_sens_loss_volume_samuel_184_trial13_samuel_184
+k,accuracy per recording x seed,samuel_184,64.0,95.5181,1,,round_sens_loss_volume_samuel_184_trial31_samuel_184
+k,accuracy per recording x seed,samuel_184,64.0,94.8887,1,,round_sens_loss_volume_samuel_184_trial49_samuel_184
+k,Samuel mean,Samuel,64.0,93.224,6,,round_sens_loss_volume_samuel_137_trial13_samuel_137;round_sens_loss_volume_samuel_137_trial31_samuel_137;round_sens_loss_volume_samuel_137_trial49_samuel_137;round_sens_loss_volume_samuel_184_trial13_samuel_184;round_sens_loss_volume_samuel_184_trial31_samuel_184;round_sens_loss_volume_samuel_184_trial49_samuel_184
+k,accuracy per recording x seed,samuel_137,128.0,92.7583,1,,round_sens_oat_samuel_137_trial0_samuel_137
+k,accuracy per recording x seed,samuel_184,128.0,96.3458,1,,round_sens_oat_samuel_184_trial0_samuel_184
+k,Samuel mean,Samuel,128.0,94.5521,2,,round_sens_oat_samuel_137_trial0_samuel_137;round_sens_oat_samuel_184_trial0_samuel_184
+k,accuracy per recording x seed,samuel_137,256.0,92.7103,1,,round_sens_oat_samuel_137_trial1_samuel_137
+k,accuracy per recording x seed,samuel_184,256.0,97.4945,1,,round_sens_oat_samuel_184_trial1_samuel_184
+k,Samuel mean,Samuel,256.0,95.1024,2,,round_sens_oat_samuel_137_trial1_samuel_137;round_sens_oat_samuel_184_trial1_samuel_184
+k,accuracy per recording x seed,samuel_137,371.0,93.1016,1,,round_sens_loss_volume_samuel_137_trial14_samuel_137
+k,accuracy per recording x seed,samuel_137,371.0,93.0313,1,,round_sens_loss_volume_samuel_137_trial32_samuel_137
+k,accuracy per recording x seed,samuel_137,371.0,93.6394,1,,round_sens_loss_volume_samuel_137_trial50_samuel_137
+k,accuracy per recording x seed,samuel_184,371.0,97.6114,1,,round_sens_loss_volume_samuel_184_trial14_samuel_184
+k,accuracy per recording x seed,samuel_184,371.0,95.7497,1,,round_sens_loss_volume_samuel_184_trial32_samuel_184
+k,accuracy per recording x seed,samuel_184,371.0,96.8612,1,,round_sens_loss_volume_samuel_184_trial50_samuel_184
+k,Samuel mean,Samuel,371.0,94.9991,6,,round_sens_loss_volume_samuel_137_trial14_samuel_137;round_sens_loss_volume_samuel_137_trial32_samuel_137;round_sens_loss_volume_samuel_137_trial50_samuel_137;round_sens_loss_volume_samuel_184_trial14_samuel_184;round_sens_loss_volume_samuel_184_trial32_samuel_184;round_sens_loss_volume_samuel_184_trial50_samuel_184
+k,accuracy per recording x seed,samuel_137,1000.0,95.3757,1,,round_sens_oat_samuel_137_trial2_samuel_137
+k,accuracy per recording x seed,samuel_184,1000.0,98.1182,1,,round_sens_oat_samuel_184_trial2_samuel_184
+k,Samuel mean,Samuel,1000.0,96.747,2,,round_sens_oat_samuel_137_trial2_samuel_137;round_sens_oat_samuel_184_trial2_samuel_184
+l,single-recording transfer from zimmer_1123,zimmer_1128,,98.0668,1,,transfer_t59_zimmer_1123_on_zimmer_1128
+l,single-recording transfer from zimmer_1210,zimmer_1128,,98.2303,1,,transfer_t59_zimmer_1210_on_zimmer_1128
+l,single-recording transfer from flavell_2022032402,zimmer_1128,,97.4659,1,,transfer_t59_flavell_2022032402_on_zimmer_1128
+l,single-recording transfer from flavell_2022033002,zimmer_1128,,97.0711,1,,transfer_t59_flavell_2022033002_on_zimmer_1128
+l,single-recording transfer from samuel_137,zimmer_1128,,98.179,1,,transfer_t59_samuel_137_on_zimmer_1128
+l,single-recording transfer from samuel_184,zimmer_1128,,98.223,1,,transfer_t59_samuel_184_on_zimmer_1128
+l,"own-recording (trial 59, mean of replicates)",zimmer_1128,,98.6784,5,,round_shared_v1_trial59_zimmer_1128;round_shared_v1_trial59r1_zimmer_1128;round_shared_v1_trial59r2_zimmer_1128;round_shared_v1_trial59r3_zimmer_1128;round_shared_v1_trial59r4_zimmer_1128
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1128,,98.27,3,,round_pooled_tuning6_trial0_on_zimmer_1128;round_pooled_tuning6_trial2_on_zimmer_1128;round_pooled_tuning6_trial1_on_zimmer_1128
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1128,,98.5019,3,,round_pooled_tuning6_trial9_on_zimmer_1128;round_pooled_tuning6_trial10_on_zimmer_1128;round_pooled_tuning6_trial11_on_zimmer_1128
+l,"own-recording (trial 59, mean of replicates)",leifer_stardist_paper,,96.2302,5,paper GT,round_shared_v1_trial59_leifer_stardist_paper;round_shared_v1_trial59r1_leifer_stardist_paper;round_shared_v1_trial59r2_leifer_stardist_paper;round_shared_v1_trial59r3_leifer_stardist_paper;round_shared_v1_trial59r4_leifer_stardist_paper
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,95.8015,3,paper GT,round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,96.0883,3,paper GT,round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
+l,single-recording transfer from zimmer_1123,leifer_stardist_strict,,93.7237,1,strict GT,transfer_t59_zimmer_1123_on_leifer_stardist_strict
+l,single-recording transfer from zimmer_1210,leifer_stardist_strict,,93.7662,1,strict GT,transfer_t59_zimmer_1210_on_leifer_stardist_strict
+l,single-recording transfer from flavell_2022032402,leifer_stardist_strict,,93.7051,1,strict GT,transfer_t59_flavell_2022032402_on_leifer_stardist_strict
+l,single-recording transfer from flavell_2022033002,leifer_stardist_strict,,93.5414,1,strict GT,transfer_t59_flavell_2022033002_on_leifer_stardist_strict
+l,single-recording transfer from samuel_137,leifer_stardist_strict,,93.8378,1,strict GT,transfer_t59_samuel_137_on_leifer_stardist_strict
+l,single-recording transfer from samuel_184,leifer_stardist_strict,,93.4927,1,strict GT,transfer_t59_samuel_184_on_leifer_stardist_strict
+l,"own-recording (trial 59, mean of replicates)",leifer_stardist_strict,,93.7092,5,strict GT,round_shared_v1_trial59_leifer_stardist_strict;round_shared_v1_trial59r1_leifer_stardist_strict;round_shared_v1_trial59r2_leifer_stardist_strict;round_shared_v1_trial59r3_leifer_stardist_strict;round_shared_v1_trial59r4_leifer_stardist_strict
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_strict,,93.4514,3,strict GT,round_pooled_tuning6_trial0_on_leifer_stardist_strict;round_pooled_tuning6_trial1_on_leifer_stardist_strict;round_pooled_tuning6_trial2_on_leifer_stardist_strict
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_strict,,93.7219,3,strict GT,round_pooled_tuning6_trial9_on_leifer_stardist_strict;round_pooled_tuning6_trial11_on_leifer_stardist_strict;round_pooled_tuning6_trial10_on_leifer_stardist_strict
+l,single-recording transfer from zimmer_1123,flavell,,96.1192,1,,transfer_t59_zimmer_1123_on_flavell
+l,single-recording transfer from zimmer_1210,flavell,,95.7007,1,,transfer_t59_zimmer_1210_on_flavell
+l,single-recording transfer from flavell_2022032402,flavell,,97.6257,1,,transfer_t59_flavell_2022032402_on_flavell
+l,single-recording transfer from flavell_2022033002,flavell,,97.6326,1,,transfer_t59_flavell_2022033002_on_flavell
+l,single-recording transfer from samuel_137,flavell,,97.09,1,,transfer_t59_samuel_137_on_flavell
+l,single-recording transfer from samuel_184,flavell,,96.4478,1,,transfer_t59_samuel_184_on_flavell
+l,"own-recording (trial 59, mean of replicates)",flavell,,97.1958,5,,round_shared_v1_trial59_flavell;round_shared_v1_trial59r1_flavell;round_shared_v1_trial59r2_flavell;round_shared_v1_trial59r3_flavell;round_shared_v1_trial59r4_flavell
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell,,96.0572,3,,round_pooled_tuning6_trial0_on_flavell;round_pooled_tuning6_trial1_on_flavell;round_pooled_tuning6_trial2_on_flavell
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell,,96.955,3,,round_pooled_tuning6_trial10_on_flavell;round_pooled_tuning6_trial9_on_flavell;round_pooled_tuning6_trial11_on_flavell
+l,single-recording transfer from zimmer_1123,flavell_2022031603,,98.2928,1,,transfer_t59_zimmer_1123_on_flavell_2022031603
+l,single-recording transfer from zimmer_1210,flavell_2022031603,,97.9289,1,,transfer_t59_zimmer_1210_on_flavell_2022031603
+l,single-recording transfer from flavell_2022032402,flavell_2022031603,,98.8968,1,,transfer_t59_flavell_2022032402_on_flavell_2022031603
+l,single-recording transfer from flavell_2022033002,flavell_2022031603,,98.7632,1,,transfer_t59_flavell_2022033002_on_flavell_2022031603
+l,single-recording transfer from samuel_137,flavell_2022031603,,98.2424,1,,transfer_t59_samuel_137_on_flavell_2022031603
+l,single-recording transfer from samuel_184,flavell_2022031603,,98.0452,1,,transfer_t59_samuel_184_on_flavell_2022031603
+l,"own-recording (trial 59, mean of replicates)",flavell_2022031603,,98.6789,5,,round_shared_v1_trial59_flavell_2022031603;round_shared_v1_trial59r1_flavell_2022031603;round_shared_v1_trial59r2_flavell_2022031603;round_shared_v1_trial59r3_flavell_2022031603;round_shared_v1_trial59r4_flavell_2022031603
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022031603,,98.1441,3,,round_pooled_tuning6_trial1_on_flavell_2022031603;round_pooled_tuning6_trial0_on_flavell_2022031603;round_pooled_tuning6_trial2_on_flavell_2022031603
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022031603,,98.5361,3,,round_pooled_tuning6_trial9_on_flavell_2022031603;round_pooled_tuning6_trial10_on_flavell_2022031603;round_pooled_tuning6_trial11_on_flavell_2022031603
+l,single-recording transfer from zimmer_1123,flavell_2022033001,,97.3275,1,,transfer_t59_zimmer_1123_on_flavell_2022033001
+l,single-recording transfer from zimmer_1210,flavell_2022033001,,97.2064,1,,transfer_t59_zimmer_1210_on_flavell_2022033001
+l,single-recording transfer from flavell_2022032402,flavell_2022033001,,98.2951,1,,transfer_t59_flavell_2022032402_on_flavell_2022033001
+l,single-recording transfer from flavell_2022033002,flavell_2022033001,,98.2013,1,,transfer_t59_flavell_2022033002_on_flavell_2022033001
+l,single-recording transfer from samuel_137,flavell_2022033001,,98.2216,1,,transfer_t59_samuel_137_on_flavell_2022033001
+l,single-recording transfer from samuel_184,flavell_2022033001,,97.6271,1,,transfer_t59_samuel_184_on_flavell_2022033001
+l,"own-recording (trial 59, mean of replicates)",flavell_2022033001,,97.9902,5,,round_shared_v1_trial59_flavell_2022033001;round_shared_v1_trial59r1_flavell_2022033001;round_shared_v1_trial59r2_flavell_2022033001;round_shared_v1_trial59r3_flavell_2022033001;round_shared_v1_trial59r4_flavell_2022033001
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022033001,,96.5336,3,,round_pooled_tuning6_trial0_on_flavell_2022033001;round_pooled_tuning6_trial2_on_flavell_2022033001;round_pooled_tuning6_trial1_on_flavell_2022033001
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022033001,,98.1363,3,,round_pooled_tuning6_trial11_on_flavell_2022033001;round_pooled_tuning6_trial9_on_flavell_2022033001;round_pooled_tuning6_trial10_on_flavell_2022033001
+l,single-recording transfer from zimmer_1123,samuel,,97.3371,1,,transfer_t59_zimmer_1123_on_samuel
+l,single-recording transfer from zimmer_1210,samuel,,96.6623,1,,transfer_t59_zimmer_1210_on_samuel
+l,single-recording transfer from flavell_2022032402,samuel,,97.5877,1,,transfer_t59_flavell_2022032402_on_samuel
+l,single-recording transfer from flavell_2022033002,samuel,,97.7457,1,,transfer_t59_flavell_2022033002_on_samuel
+l,single-recording transfer from samuel_137,samuel,,98.5594,1,,transfer_t59_samuel_137_on_samuel
+l,single-recording transfer from samuel_184,samuel,,98.7959,1,,transfer_t59_samuel_184_on_samuel
+l,"own-recording (trial 59, mean of replicates)",samuel,,99.1482,5,,round_shared_v1_trial59_samuel;round_shared_v1_trial59r1_samuel;round_shared_v1_trial59r2_samuel;round_shared_v1_trial59r3_samuel;round_shared_v1_trial59r4_samuel
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel,,97.7845,3,,round_pooled_tuning6_trial0_on_samuel;round_pooled_tuning6_trial2_on_samuel;round_pooled_tuning6_trial1_on_samuel
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel,,98.6405,3,,round_pooled_tuning6_trial9_on_samuel;round_pooled_tuning6_trial10_on_samuel;round_pooled_tuning6_trial11_on_samuel
+l,single-recording transfer from zimmer_1210,zimmer_1123,,98.6507,1,,transfer_t59_zimmer_1210_on_zimmer_1123
+l,single-recording transfer from flavell_2022032402,zimmer_1123,,98.0039,1,,transfer_t59_flavell_2022032402_on_zimmer_1123
+l,single-recording transfer from flavell_2022033002,zimmer_1123,,97.8954,1,,transfer_t59_flavell_2022033002_on_zimmer_1123
+l,single-recording transfer from samuel_137,zimmer_1123,,98.4885,1,,transfer_t59_samuel_137_on_zimmer_1123
+l,single-recording transfer from samuel_184,zimmer_1123,,98.4195,1,,transfer_t59_samuel_184_on_zimmer_1123
+l,"own-recording (trial 59, mean of replicates)",zimmer_1123,,98.0171,1,,round_shared_v1_trial59_zimmer_1123
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1123,,98.4246,3,,round_pooled_tuning6_trial0_on_zimmer_1123;round_pooled_tuning6_trial1_on_zimmer_1123;round_pooled_tuning6_trial2_on_zimmer_1123
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1123,,97.8187,3,,round_pooled_tuning6_trial9_on_zimmer_1123;round_pooled_tuning6_trial10_on_zimmer_1123;round_pooled_tuning6_trial11_on_zimmer_1123
+l,single-recording transfer from zimmer_1123,zimmer_1210,,94.2915,1,,transfer_t59_zimmer_1123_on_zimmer_1210
+l,single-recording transfer from flavell_2022032402,zimmer_1210,,93.8396,1,,transfer_t59_flavell_2022032402_on_zimmer_1210
+l,single-recording transfer from flavell_2022033002,zimmer_1210,,94.0086,1,,transfer_t59_flavell_2022033002_on_zimmer_1210
+l,single-recording transfer from samuel_137,zimmer_1210,,94.2364,1,,transfer_t59_samuel_137_on_zimmer_1210
+l,single-recording transfer from samuel_184,zimmer_1210,,94.1646,1,,transfer_t59_samuel_184_on_zimmer_1210
+l,"own-recording (trial 59, mean of replicates)",zimmer_1210,,95.0708,1,,round_shared_v1_trial59_zimmer_1210
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1210,,94.282,3,,round_pooled_tuning6_trial0_on_zimmer_1210;round_pooled_tuning6_trial2_on_zimmer_1210;round_pooled_tuning6_trial1_on_zimmer_1210
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1210,,94.6458,3,,round_pooled_tuning6_trial9_on_zimmer_1210;round_pooled_tuning6_trial10_on_zimmer_1210;round_pooled_tuning6_trial11_on_zimmer_1210
+l,single-recording transfer from zimmer_1123,flavell_2022032402,,96.3194,1,,transfer_t59_zimmer_1123_on_flavell_2022032402
+l,single-recording transfer from zimmer_1210,flavell_2022032402,,95.9757,1,,transfer_t59_zimmer_1210_on_flavell_2022032402
+l,single-recording transfer from flavell_2022033002,flavell_2022032402,,97.493,1,,transfer_t59_flavell_2022033002_on_flavell_2022032402
+l,single-recording transfer from samuel_137,flavell_2022032402,,96.9974,1,,transfer_t59_samuel_137_on_flavell_2022032402
+l,single-recording transfer from samuel_184,flavell_2022032402,,96.7382,1,,transfer_t59_samuel_184_on_flavell_2022032402
+l,"own-recording (trial 59, mean of replicates)",flavell_2022032402,,97.6711,1,,round_shared_v1_trial59_flavell_2022032402
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022032402,,96.015,3,,round_pooled_tuning6_trial1_on_flavell_2022032402;round_pooled_tuning6_trial2_on_flavell_2022032402;round_pooled_tuning6_trial0_on_flavell_2022032402
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022032402,,96.8138,3,,round_pooled_tuning6_trial11_on_flavell_2022032402;round_pooled_tuning6_trial9_on_flavell_2022032402;round_pooled_tuning6_trial10_on_flavell_2022032402
+l,single-recording transfer from zimmer_1123,flavell_2022033002,,95.2939,1,,transfer_t59_zimmer_1123_on_flavell_2022033002
+l,single-recording transfer from zimmer_1210,flavell_2022033002,,94.2117,1,,transfer_t59_zimmer_1210_on_flavell_2022033002
+l,single-recording transfer from flavell_2022032402,flavell_2022033002,,97.3928,1,,transfer_t59_flavell_2022032402_on_flavell_2022033002
+l,single-recording transfer from samuel_137,flavell_2022033002,,96.8696,1,,transfer_t59_samuel_137_on_flavell_2022033002
+l,single-recording transfer from samuel_184,flavell_2022033002,,95.9811,1,,transfer_t59_samuel_184_on_flavell_2022033002
+l,"own-recording (trial 59, mean of replicates)",flavell_2022033002,,97.3325,1,,round_shared_v1_trial59_flavell_2022033002
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022033002,,94.3638,3,,round_pooled_tuning6_trial0_on_flavell_2022033002;round_pooled_tuning6_trial1_on_flavell_2022033002;round_pooled_tuning6_trial2_on_flavell_2022033002
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022033002,,96.6871,3,,round_pooled_tuning6_trial11_on_flavell_2022033002;round_pooled_tuning6_trial9_on_flavell_2022033002;round_pooled_tuning6_trial10_on_flavell_2022033002
+l,single-recording transfer from zimmer_1123,samuel_137,,89.5481,1,,transfer_t59_zimmer_1123_on_samuel_137
+l,single-recording transfer from zimmer_1210,samuel_137,,87.103,1,,transfer_t59_zimmer_1210_on_samuel_137
+l,single-recording transfer from flavell_2022032402,samuel_137,,89.9359,1,,transfer_t59_flavell_2022032402_on_samuel_137
+l,single-recording transfer from flavell_2022033002,samuel_137,,89.4989,1,,transfer_t59_flavell_2022033002_on_samuel_137
+l,single-recording transfer from samuel_184,samuel_137,,92.9282,1,,transfer_t59_samuel_184_on_samuel_137
+l,"own-recording (trial 59, mean of replicates)",samuel_137,,93.7764,1,,round_shared_v1_trial59_samuel_137
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel_137,,90.1886,3,,round_pooled_tuning6_trial0_on_samuel_137;round_pooled_tuning6_trial1_on_samuel_137;round_pooled_tuning6_trial2_on_samuel_137
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel_137,,94.0951,3,,round_pooled_tuning6_trial9_on_samuel_137;round_pooled_tuning6_trial10_on_samuel_137;round_pooled_tuning6_trial11_on_samuel_137
+l,single-recording transfer from zimmer_1123,samuel_184,,93.8037,1,,transfer_t59_zimmer_1123_on_samuel_184
+l,single-recording transfer from zimmer_1210,samuel_184,,93.285,1,,transfer_t59_zimmer_1210_on_samuel_184
+l,single-recording transfer from flavell_2022032402,samuel_184,,93.2028,1,,transfer_t59_flavell_2022032402_on_samuel_184
+l,single-recording transfer from flavell_2022033002,samuel_184,,92.8386,1,,transfer_t59_flavell_2022033002_on_samuel_184
+l,single-recording transfer from samuel_137,samuel_184,,96.6549,1,,transfer_t59_samuel_137_on_samuel_184
+l,"own-recording (trial 59, mean of replicates)",samuel_184,,97.7179,1,,round_shared_v1_trial59_samuel_184
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel_184,,94.6958,3,,round_pooled_tuning6_trial0_on_samuel_184;round_pooled_tuning6_trial1_on_samuel_184;round_pooled_tuning6_trial2_on_samuel_184
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel_184,,97.4609,3,,round_pooled_tuning6_trial9_on_samuel_184;round_pooled_tuning6_trial10_on_samuel_184;round_pooled_tuning6_trial11_on_samuel_184
+l_alt,single-recording transfer from zimmer_1123,zimmer_1128,,-0.6116,1,,transfer_t59_zimmer_1123_on_zimmer_1128
+l_alt,single-recording transfer from zimmer_1210,zimmer_1128,,-0.4481,1,,transfer_t59_zimmer_1210_on_zimmer_1128
+l_alt,single-recording transfer from flavell_2022032402,zimmer_1128,,-1.2125,1,,transfer_t59_flavell_2022032402_on_zimmer_1128
+l_alt,single-recording transfer from flavell_2022033002,zimmer_1128,,-1.6072,1,,transfer_t59_flavell_2022033002_on_zimmer_1128
+l_alt,single-recording transfer from samuel_137,zimmer_1128,,-0.4994,1,,transfer_t59_samuel_137_on_zimmer_1128
+l_alt,single-recording transfer from samuel_184,zimmer_1128,,-0.4553,1,,transfer_t59_samuel_184_on_zimmer_1128
+l_alt,"own-recording (trial 59, mean of replicates)",zimmer_1128,,0.0,5,,round_shared_v1_trial59_zimmer_1128;round_shared_v1_trial59r1_zimmer_1128;round_shared_v1_trial59r2_zimmer_1128;round_shared_v1_trial59r3_zimmer_1128;round_shared_v1_trial59r4_zimmer_1128
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1128,,-0.4084,3,,round_pooled_tuning6_trial0_on_zimmer_1128;round_pooled_tuning6_trial2_on_zimmer_1128;round_pooled_tuning6_trial1_on_zimmer_1128
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1128,,-0.1765,3,,round_pooled_tuning6_trial9_on_zimmer_1128;round_pooled_tuning6_trial10_on_zimmer_1128;round_pooled_tuning6_trial11_on_zimmer_1128
+l_alt,"own-recording (trial 59, mean of replicates)",leifer_stardist_paper,,0.0,5,paper GT,round_shared_v1_trial59_leifer_stardist_paper;round_shared_v1_trial59r1_leifer_stardist_paper;round_shared_v1_trial59r2_leifer_stardist_paper;round_shared_v1_trial59r3_leifer_stardist_paper;round_shared_v1_trial59r4_leifer_stardist_paper
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.4288,3,paper GT,round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.1419,3,paper GT,round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
+l_alt,single-recording transfer from zimmer_1123,leifer_stardist_strict,,0.0145,1,strict GT,transfer_t59_zimmer_1123_on_leifer_stardist_strict
+l_alt,single-recording transfer from zimmer_1210,leifer_stardist_strict,,0.057,1,strict GT,transfer_t59_zimmer_1210_on_leifer_stardist_strict
+l_alt,single-recording transfer from flavell_2022032402,leifer_stardist_strict,,-0.0041,1,strict GT,transfer_t59_flavell_2022032402_on_leifer_stardist_strict
+l_alt,single-recording transfer from flavell_2022033002,leifer_stardist_strict,,-0.1678,1,strict GT,transfer_t59_flavell_2022033002_on_leifer_stardist_strict
+l_alt,single-recording transfer from samuel_137,leifer_stardist_strict,,0.1287,1,strict GT,transfer_t59_samuel_137_on_leifer_stardist_strict
+l_alt,single-recording transfer from samuel_184,leifer_stardist_strict,,-0.2165,1,strict GT,transfer_t59_samuel_184_on_leifer_stardist_strict
+l_alt,"own-recording (trial 59, mean of replicates)",leifer_stardist_strict,,0.0,5,strict GT,round_shared_v1_trial59_leifer_stardist_strict;round_shared_v1_trial59r1_leifer_stardist_strict;round_shared_v1_trial59r2_leifer_stardist_strict;round_shared_v1_trial59r3_leifer_stardist_strict;round_shared_v1_trial59r4_leifer_stardist_strict
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_strict,,-0.2578,3,strict GT,round_pooled_tuning6_trial0_on_leifer_stardist_strict;round_pooled_tuning6_trial1_on_leifer_stardist_strict;round_pooled_tuning6_trial2_on_leifer_stardist_strict
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_strict,,0.0127,3,strict GT,round_pooled_tuning6_trial9_on_leifer_stardist_strict;round_pooled_tuning6_trial11_on_leifer_stardist_strict;round_pooled_tuning6_trial10_on_leifer_stardist_strict
+l_alt,single-recording transfer from zimmer_1123,flavell,,-1.0766,1,,transfer_t59_zimmer_1123_on_flavell
+l_alt,single-recording transfer from zimmer_1210,flavell,,-1.4951,1,,transfer_t59_zimmer_1210_on_flavell
+l_alt,single-recording transfer from flavell_2022032402,flavell,,0.4299,1,,transfer_t59_flavell_2022032402_on_flavell
+l_alt,single-recording transfer from flavell_2022033002,flavell,,0.4368,1,,transfer_t59_flavell_2022033002_on_flavell
+l_alt,single-recording transfer from samuel_137,flavell,,-0.1059,1,,transfer_t59_samuel_137_on_flavell
+l_alt,single-recording transfer from samuel_184,flavell,,-0.748,1,,transfer_t59_samuel_184_on_flavell
+l_alt,"own-recording (trial 59, mean of replicates)",flavell,,0.0,5,,round_shared_v1_trial59_flavell;round_shared_v1_trial59r1_flavell;round_shared_v1_trial59r2_flavell;round_shared_v1_trial59r3_flavell;round_shared_v1_trial59r4_flavell
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell,,-1.1386,3,,round_pooled_tuning6_trial0_on_flavell;round_pooled_tuning6_trial1_on_flavell;round_pooled_tuning6_trial2_on_flavell
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell,,-0.2408,3,,round_pooled_tuning6_trial10_on_flavell;round_pooled_tuning6_trial9_on_flavell;round_pooled_tuning6_trial11_on_flavell
+l_alt,single-recording transfer from zimmer_1123,flavell_2022031603,,-0.3862,1,,transfer_t59_zimmer_1123_on_flavell_2022031603
+l_alt,single-recording transfer from zimmer_1210,flavell_2022031603,,-0.75,1,,transfer_t59_zimmer_1210_on_flavell_2022031603
+l_alt,single-recording transfer from flavell_2022032402,flavell_2022031603,,0.2179,1,,transfer_t59_flavell_2022032402_on_flavell_2022031603
+l_alt,single-recording transfer from flavell_2022033002,flavell_2022031603,,0.0842,1,,transfer_t59_flavell_2022033002_on_flavell_2022031603
+l_alt,single-recording transfer from samuel_137,flavell_2022031603,,-0.4365,1,,transfer_t59_samuel_137_on_flavell_2022031603
+l_alt,single-recording transfer from samuel_184,flavell_2022031603,,-0.6338,1,,transfer_t59_samuel_184_on_flavell_2022031603
+l_alt,"own-recording (trial 59, mean of replicates)",flavell_2022031603,,0.0,5,,round_shared_v1_trial59_flavell_2022031603;round_shared_v1_trial59r1_flavell_2022031603;round_shared_v1_trial59r2_flavell_2022031603;round_shared_v1_trial59r3_flavell_2022031603;round_shared_v1_trial59r4_flavell_2022031603
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022031603,,-0.5348,3,,round_pooled_tuning6_trial1_on_flavell_2022031603;round_pooled_tuning6_trial0_on_flavell_2022031603;round_pooled_tuning6_trial2_on_flavell_2022031603
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022031603,,-0.1428,3,,round_pooled_tuning6_trial9_on_flavell_2022031603;round_pooled_tuning6_trial10_on_flavell_2022031603;round_pooled_tuning6_trial11_on_flavell_2022031603
+l_alt,single-recording transfer from zimmer_1123,flavell_2022033001,,-0.6627,1,,transfer_t59_zimmer_1123_on_flavell_2022033001
+l_alt,single-recording transfer from zimmer_1210,flavell_2022033001,,-0.7838,1,,transfer_t59_zimmer_1210_on_flavell_2022033001
+l_alt,single-recording transfer from flavell_2022032402,flavell_2022033001,,0.3049,1,,transfer_t59_flavell_2022032402_on_flavell_2022033001
+l_alt,single-recording transfer from flavell_2022033002,flavell_2022033001,,0.2111,1,,transfer_t59_flavell_2022033002_on_flavell_2022033001
+l_alt,single-recording transfer from samuel_137,flavell_2022033001,,0.2314,1,,transfer_t59_samuel_137_on_flavell_2022033001
+l_alt,single-recording transfer from samuel_184,flavell_2022033001,,-0.3631,1,,transfer_t59_samuel_184_on_flavell_2022033001
+l_alt,"own-recording (trial 59, mean of replicates)",flavell_2022033001,,0.0,5,,round_shared_v1_trial59_flavell_2022033001;round_shared_v1_trial59r1_flavell_2022033001;round_shared_v1_trial59r2_flavell_2022033001;round_shared_v1_trial59r3_flavell_2022033001;round_shared_v1_trial59r4_flavell_2022033001
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022033001,,-1.4566,3,,round_pooled_tuning6_trial0_on_flavell_2022033001;round_pooled_tuning6_trial2_on_flavell_2022033001;round_pooled_tuning6_trial1_on_flavell_2022033001
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022033001,,0.1461,3,,round_pooled_tuning6_trial11_on_flavell_2022033001;round_pooled_tuning6_trial9_on_flavell_2022033001;round_pooled_tuning6_trial10_on_flavell_2022033001
+l_alt,single-recording transfer from zimmer_1123,samuel,,-1.8111,1,,transfer_t59_zimmer_1123_on_samuel
+l_alt,single-recording transfer from zimmer_1210,samuel,,-2.4859,1,,transfer_t59_zimmer_1210_on_samuel
+l_alt,single-recording transfer from flavell_2022032402,samuel,,-1.5605,1,,transfer_t59_flavell_2022032402_on_samuel
+l_alt,single-recording transfer from flavell_2022033002,samuel,,-1.4025,1,,transfer_t59_flavell_2022033002_on_samuel
+l_alt,single-recording transfer from samuel_137,samuel,,-0.5888,1,,transfer_t59_samuel_137_on_samuel
+l_alt,single-recording transfer from samuel_184,samuel,,-0.3523,1,,transfer_t59_samuel_184_on_samuel
+l_alt,"own-recording (trial 59, mean of replicates)",samuel,,0.0,5,,round_shared_v1_trial59_samuel;round_shared_v1_trial59r1_samuel;round_shared_v1_trial59r2_samuel;round_shared_v1_trial59r3_samuel;round_shared_v1_trial59r4_samuel
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel,,-1.3637,3,,round_pooled_tuning6_trial0_on_samuel;round_pooled_tuning6_trial2_on_samuel;round_pooled_tuning6_trial1_on_samuel
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel,,-0.5078,3,,round_pooled_tuning6_trial9_on_samuel;round_pooled_tuning6_trial10_on_samuel;round_pooled_tuning6_trial11_on_samuel
+l_alt,single-recording transfer from zimmer_1210,zimmer_1123,,0.6336,1,,transfer_t59_zimmer_1210_on_zimmer_1123
+l_alt,single-recording transfer from flavell_2022032402,zimmer_1123,,-0.0132,1,,transfer_t59_flavell_2022032402_on_zimmer_1123
+l_alt,single-recording transfer from flavell_2022033002,zimmer_1123,,-0.1217,1,,transfer_t59_flavell_2022033002_on_zimmer_1123
+l_alt,single-recording transfer from samuel_137,zimmer_1123,,0.4714,1,,transfer_t59_samuel_137_on_zimmer_1123
+l_alt,single-recording transfer from samuel_184,zimmer_1123,,0.4025,1,,transfer_t59_samuel_184_on_zimmer_1123
+l_alt,"own-recording (trial 59, mean of replicates)",zimmer_1123,,0.0,1,,round_shared_v1_trial59_zimmer_1123
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1123,,0.4075,3,,round_pooled_tuning6_trial0_on_zimmer_1123;round_pooled_tuning6_trial1_on_zimmer_1123;round_pooled_tuning6_trial2_on_zimmer_1123
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1123,,-0.1984,3,,round_pooled_tuning6_trial9_on_zimmer_1123;round_pooled_tuning6_trial10_on_zimmer_1123;round_pooled_tuning6_trial11_on_zimmer_1123
+l_alt,single-recording transfer from zimmer_1123,zimmer_1210,,-0.7793,1,,transfer_t59_zimmer_1123_on_zimmer_1210
+l_alt,single-recording transfer from flavell_2022032402,zimmer_1210,,-1.2312,1,,transfer_t59_flavell_2022032402_on_zimmer_1210
+l_alt,single-recording transfer from flavell_2022033002,zimmer_1210,,-1.0622,1,,transfer_t59_flavell_2022033002_on_zimmer_1210
+l_alt,single-recording transfer from samuel_137,zimmer_1210,,-0.8344,1,,transfer_t59_samuel_137_on_zimmer_1210
+l_alt,single-recording transfer from samuel_184,zimmer_1210,,-0.9062,1,,transfer_t59_samuel_184_on_zimmer_1210
+l_alt,"own-recording (trial 59, mean of replicates)",zimmer_1210,,0.0,1,,round_shared_v1_trial59_zimmer_1210
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1210,,-0.7888,3,,round_pooled_tuning6_trial0_on_zimmer_1210;round_pooled_tuning6_trial2_on_zimmer_1210;round_pooled_tuning6_trial1_on_zimmer_1210
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1210,,-0.4251,3,,round_pooled_tuning6_trial9_on_zimmer_1210;round_pooled_tuning6_trial10_on_zimmer_1210;round_pooled_tuning6_trial11_on_zimmer_1210
+l_alt,single-recording transfer from zimmer_1123,flavell_2022032402,,-1.3518,1,,transfer_t59_zimmer_1123_on_flavell_2022032402
+l_alt,single-recording transfer from zimmer_1210,flavell_2022032402,,-1.6954,1,,transfer_t59_zimmer_1210_on_flavell_2022032402
+l_alt,single-recording transfer from flavell_2022033002,flavell_2022032402,,-0.1781,1,,transfer_t59_flavell_2022033002_on_flavell_2022032402
+l_alt,single-recording transfer from samuel_137,flavell_2022032402,,-0.6737,1,,transfer_t59_samuel_137_on_flavell_2022032402
+l_alt,single-recording transfer from samuel_184,flavell_2022032402,,-0.9329,1,,transfer_t59_samuel_184_on_flavell_2022032402
+l_alt,"own-recording (trial 59, mean of replicates)",flavell_2022032402,,0.0,1,,round_shared_v1_trial59_flavell_2022032402
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022032402,,-1.6561,3,,round_pooled_tuning6_trial1_on_flavell_2022032402;round_pooled_tuning6_trial2_on_flavell_2022032402;round_pooled_tuning6_trial0_on_flavell_2022032402
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022032402,,-0.8573,3,,round_pooled_tuning6_trial11_on_flavell_2022032402;round_pooled_tuning6_trial9_on_flavell_2022032402;round_pooled_tuning6_trial10_on_flavell_2022032402
+l_alt,single-recording transfer from zimmer_1123,flavell_2022033002,,-2.0385,1,,transfer_t59_zimmer_1123_on_flavell_2022033002
+l_alt,single-recording transfer from zimmer_1210,flavell_2022033002,,-3.1208,1,,transfer_t59_zimmer_1210_on_flavell_2022033002
+l_alt,single-recording transfer from flavell_2022032402,flavell_2022033002,,0.0603,1,,transfer_t59_flavell_2022032402_on_flavell_2022033002
+l_alt,single-recording transfer from samuel_137,flavell_2022033002,,-0.4629,1,,transfer_t59_samuel_137_on_flavell_2022033002
+l_alt,single-recording transfer from samuel_184,flavell_2022033002,,-1.3514,1,,transfer_t59_samuel_184_on_flavell_2022033002
+l_alt,"own-recording (trial 59, mean of replicates)",flavell_2022033002,,0.0,1,,round_shared_v1_trial59_flavell_2022033002
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",flavell_2022033002,,-2.9687,3,,round_pooled_tuning6_trial0_on_flavell_2022033002;round_pooled_tuning6_trial1_on_flavell_2022033002;round_pooled_tuning6_trial2_on_flavell_2022033002
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",flavell_2022033002,,-0.6453,3,,round_pooled_tuning6_trial11_on_flavell_2022033002;round_pooled_tuning6_trial9_on_flavell_2022033002;round_pooled_tuning6_trial10_on_flavell_2022033002
+l_alt,single-recording transfer from zimmer_1123,samuel_137,,-4.2283,1,,transfer_t59_zimmer_1123_on_samuel_137
+l_alt,single-recording transfer from zimmer_1210,samuel_137,,-6.6735,1,,transfer_t59_zimmer_1210_on_samuel_137
+l_alt,single-recording transfer from flavell_2022032402,samuel_137,,-3.8405,1,,transfer_t59_flavell_2022032402_on_samuel_137
+l_alt,single-recording transfer from flavell_2022033002,samuel_137,,-4.2775,1,,transfer_t59_flavell_2022033002_on_samuel_137
+l_alt,single-recording transfer from samuel_184,samuel_137,,-0.8482,1,,transfer_t59_samuel_184_on_samuel_137
+l_alt,"own-recording (trial 59, mean of replicates)",samuel_137,,0.0,1,,round_shared_v1_trial59_samuel_137
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel_137,,-3.5878,3,,round_pooled_tuning6_trial0_on_samuel_137;round_pooled_tuning6_trial1_on_samuel_137;round_pooled_tuning6_trial2_on_samuel_137
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel_137,,0.3187,3,,round_pooled_tuning6_trial9_on_samuel_137;round_pooled_tuning6_trial10_on_samuel_137;round_pooled_tuning6_trial11_on_samuel_137
+l_alt,single-recording transfer from zimmer_1123,samuel_184,,-3.9142,1,,transfer_t59_zimmer_1123_on_samuel_184
+l_alt,single-recording transfer from zimmer_1210,samuel_184,,-4.4329,1,,transfer_t59_zimmer_1210_on_samuel_184
+l_alt,single-recording transfer from flavell_2022032402,samuel_184,,-4.5152,1,,transfer_t59_flavell_2022032402_on_samuel_184
+l_alt,single-recording transfer from flavell_2022033002,samuel_184,,-4.8793,1,,transfer_t59_flavell_2022033002_on_samuel_184
+l_alt,single-recording transfer from samuel_137,samuel_184,,-1.0631,1,,transfer_t59_samuel_137_on_samuel_184
+l_alt,"own-recording (trial 59, mean of replicates)",samuel_184,,0.0,1,,round_shared_v1_trial59_samuel_184
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",samuel_184,,-3.0221,3,,round_pooled_tuning6_trial0_on_samuel_184;round_pooled_tuning6_trial1_on_samuel_184;round_pooled_tuning6_trial2_on_samuel_184
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",samuel_184,,-0.257,3,,round_pooled_tuning6_trial9_on_samuel_184;round_pooled_tuning6_trial10_on_samuel_184;round_pooled_tuning6_trial11_on_samuel_184

@@ -1,0 +1,23 @@
+quantity,value_pct
+"pooled371 mean, 6 not-selected (Leifer paper)",97.80968334956718
+"pooled16 mean, 6 not-selected (Leifer paper)",97.09849141635986
+"own mean, 6 not-selected (Leifer paper)",97.98696694774054
+"transfer mean, 5 not-selected (no Leifer)",97.71962243610858
+"pooled371 mean, 6 not-selected (Leifer strict)",97.41527928325551
+"pooled16 mean, 6 not-selected (Leifer strict)",96.70681081249218
+"own mean, 6 not-selected (Leifer strict)",97.56678509600903
+"tr_mean mean, 6 not-selected (Leifer strict)",97.04598533077763
+"pooled371 mean, 5 not-selected (no Leifer)",98.15395480785945
+"pooled16 mean, 5 not-selected (no Leifer)",97.35789485305119
+"own mean, 5 not-selected (no Leifer)",98.33831054595176
+"tr_min mean, 5 not-selected (no Leifer)",96.9138909301479
+"tr_mean mean, 5 not-selected (no Leifer)",97.71962243610858
+"tr_max mean, 5 not-selected (no Leifer)",98.37016330990784
+"pooled371 mean, 6 tuning",96.25356776091265
+"pooled16 mean, 6 tuning",94.66163674046352
+"pooled64 mean, 6 tuning",95.60538008162344
+"pooled128 mean, 6 tuning",95.7800767317244
+"own mean, 6 tuning",96.59764703444324
+"tr_mean mean, 6 tuning",94.80235218176138
+"pooled64 mean, 6 not-selected (Leifer paper)",97.60530265127791
+"pooled128 mean, 6 not-selected (Leifer paper)",97.64791812840421

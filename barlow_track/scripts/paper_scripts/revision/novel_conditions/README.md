@@ -30,7 +30,8 @@ M=barlow_track.scripts.paper_scripts.revision.novel_conditions
 python -m $M.make_projects            # 1. new wbfm projects (configs + behavior copy), segmentation linked
 bash barlow_track/scripts/paper_scripts/revision/novel_conditions/run_local.sh   # 2. track -> ids -> traces
 python -m $M.figure_data              # 3. cache panel data (also --source original for the preprint projects)
-python -m $M.make_figures             # 4. SVGs (+ PNG previews, panel_numbers.csv)
+python -m $M.make_figures             # 4. SVGs (+ PNG previews, panel_numbers.csv); per-panel SVGs in docs/paper/panels/{fig4,supp_s2}
+python -m $M.proxy_panel              # optional: GT-free cross-network panel (after cross_network.py)
 ```
 
 1. `make_projects.py`: `wbfm make_project_like` with `preprocessing`, `segmentation`, `training_data` linked to the

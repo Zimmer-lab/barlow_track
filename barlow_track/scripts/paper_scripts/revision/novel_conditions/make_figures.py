@@ -10,7 +10,9 @@ every label to LaTeX, which re-sets it in the document font and stops on non-ASC
 
     python -m barlow_track.scripts.paper_scripts.revision.novel_conditions.make_figures [--source original] [--out DIR]
 
-Writes <out>/fig_more_datasets.svg, supp_more_datasets.svg (+ .png previews) and panel_numbers.csv.
+Writes <out>/fig_more_datasets.svg, supp_more_datasets.svg (+ .png previews) and panel_numbers.csv. With --source new
+it also writes every panel as its own SVG at its final size (editable text, panel_style.py) plus a starting layout to
+docs/paper/panels/fig4/ and docs/paper/panels/supp_s2/ (--panels_dir to change, --no_panels / --panels_only).
 """
 import argparse
 import json
@@ -19,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
@@ -167,11 +170,16 @@ def condition_columns(fig, gs, keys, data, cfg, letters, colorbar=True):
     if colorbar:
         pos = heat_axes[-1].get_position()
         cax = fig.add_axes([pos.x1 + 0.015, pos.y0 + 0.15 * pos.height, 0.012, 0.7 * pos.height])
-        cb = fig.colorbar(im, cax=cax)
-        cb.set_label(r'$\Delta R/R_{20}$', rotation=270, labelpad=10)
-        cb.outline.set_linewidth(0.4)
-        cb.set_ticks([0, 0.2, 0.4, 0.6])
+        draw_colorbar(fig, cax, im)
     return numbers, axes_t[0]
+
+
+def draw_colorbar(fig, cax, mappable, labelpad=10):
+    cb = fig.colorbar(mappable, cax=cax)
+    cb.set_label(r'$\Delta R/R_{20}$', rotation=270, labelpad=labelpad)
+    cb.outline.set_linewidth(0.4)
+    cb.set_ticks([0, 0.2, 0.4, 0.6])
+    return cb
 
 
 def reversal_legend(fig, ax):
@@ -220,20 +228,144 @@ def fig_supp(cfg, data, out):
     reversal_legend(fig, top_trace_ax)
 
     gb = GridSpecFromSubplotSpec(3, 1, subplot_spec=outer[1], hspace=0.75)
-    keys = [k for k in BOXPLOT if k in data]
-    disp = {k: data[k]['dist']['displacement'].ravel() for k in keys}
-    disp_nn = {k: data[k]['dist']['displacement_nn'].ravel() for k in keys}
-    nn = {k: data[k]['dist']['nn'].ravel() for k in keys}
     box = {}
-    for i, (vals, ylabel, ylim, letter) in enumerate([
-            (disp, 'Inter-volume displacement\n(voxels)', (0, 100), 'g'),
-            (disp_nn, 'Inter-volume displacement\n(nearest-neighbour units)', (0, 10), 'h'),
-            (nn, 'Nearest-neighbour\ndistance (voxels)', (0, 15), 'i')]):
+    for i, (field, ylabel, ylim, letter) in enumerate(BOX_PANELS):
         ax = fig.add_subplot(gb[i])
-        box[letter] = box_panel(ax, vals, cfg, ylabel, ylim)
+        box[letter] = box_panel(ax, box_values(data, field), cfg, ylabel, ylim)
         panel_letter(fig, ax, letter, dx=-0.085)
     save(fig, out / 'supp_more_datasets')
     return numbers, box
+
+
+# S2 g-i: (distances.npz field, y label, y limits, letter)
+BOX_PANELS = [('displacement', 'Inter-volume displacement\n(voxels)', (0, 100), 'g'),
+              ('displacement_nn', 'Inter-volume displacement\n(nearest-neighbour units)', (0, 10), 'h'),
+              ('nn', 'Nearest-neighbour\ndistance (voxels)', (0, 15), 'i')]
+
+
+def box_values(data, field):
+    return {k: data[k]['dist'][field].ravel() for k in BOXPLOT if k in data}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Individual panels (one SVG each, final physical size, editable text) for assembly in Inkscape; see
+# docs/paper/panels/{fig4,supp_s2}/README.md. Same drawing functions as the combined figures above.
+# Sizes in mm: (width, height, left, right, bottom, top) = panel size and the axes' margins inside it, fixed so that
+# axes line up across panels (save_panel(tight=False) keeps the size exact).
+PANELS_DIR = Path(__file__).resolve().parents[5] / 'docs' / 'paper' / 'panels'
+GEOM = dict(heat=(54, 50, 7, 2.5, 9, 6), traces=(54, 66, 7, 2.5, 9, 5), coverage=(54, 36, 9, 2.5, 9, 5),
+            colorbar=(12, 50, 1.5, 6.5, 9 + 0.15 * 35, 6 + 0.15 * 35), box=(52, 55, 12, 1.5, 22, 4))
+COL_PITCH = 54   # mm between condition columns in the layouts
+ROW_Y = dict(heat=0, traces=52, coverage=120)
+
+
+def _rect(kind):
+    w, h, l, r, b, t = GEOM[kind]
+    return [l / w, b / h, (w - l - r) / w, (h - b - t) / h]
+
+
+def _panel(kind):
+    from barlow_track.scripts.paper_scripts.revision import panel_style
+    w, h = GEOM[kind][:2]
+    return panel_style.panel_figure(w, h)
+
+
+def _save_panel(fig, out_dir, name):
+    from barlow_track.scripts.paper_scripts.revision import panel_style
+    return panel_style.save_panel(fig, out_dir, name, tight=False)
+
+
+def condition_panels(keys, data, cfg, letters, out_dir, legend_on=None):
+    """Heatmap, traces and coverage panels per condition; returns ({letter: svg}, numbers)."""
+    files, numbers = {}, []
+    for j, key in enumerate(keys):
+        d, c = data[key], cfg['conditions'][key]
+        la, lb, lc = letters[3 * j:3 * j + 3]
+        fig = _panel('heat')
+        ax = fig.add_axes(_rect('heat'))
+        draw_heatmap(ax, d['heat'], ylabel=(j == 0))
+        ax.set_title(c['label'], fontweight='bold', pad=4)
+        files[la] = _save_panel(fig, out_dir, f'{la}_heatmap_{key}')
+
+        fig = _panel('traces')
+        w, h, l, r, b, t = GEOM['traces']
+        spec = GridSpec(1, 1, figure=fig, left=l / w, right=1 - r / w, bottom=b / h, top=1 - t / h)[0]
+        axes_t = draw_stacked(fig, spec, d['stacked'], d['spans'])
+        if key == legend_on:
+            reversal_legend(fig, axes_t[0])
+        files[lb] = _save_panel(fig, out_dir, f'{lb}_traces_{key}')
+
+        fig = _panel('coverage')
+        stats = coverage_hist(fig.add_axes(_rect('coverage')), d['coverage'])
+        files[lc] = _save_panel(fig, out_dir, f'{lc}_coverage_{key}')
+        numbers.append(dict(condition=key, label=c['label'], panels=f'{la}-{lc}', **stats,
+                            neurons_missing=','.join(d['meta'].get('missing_neurons', []))))
+    fig = _panel('colorbar')
+    sm = plt.cm.ScalarMappable(cmap='jet', norm=matplotlib.colors.Normalize(0, HEAT_VMAX))
+    w, h, l, r, b, t = GEOM['colorbar']
+    draw_colorbar(fig, fig.add_axes([l / w, b / h, 2 / w, (h - b - t) / h]), sm, labelpad=8)
+    files['colorbar'] = _save_panel(fig, out_dir, 'colorbar')
+    return files, numbers
+
+
+def column_placements(files, keys, letters, x0=0):
+    out = []
+    for j in range(len(keys)):
+        for k, row in enumerate(['heat', 'traces', 'coverage']):
+            letter = letters[3 * j + k]
+            out.append((files[letter], x0 + j * COL_PITCH, ROW_Y[row], letter))
+    return out
+
+
+def render_png(svg):
+    """layout.svg -> layout.png with Inkscape, if installed (the layout is for looking at, not for the paper)."""
+    import subprocess
+    if shutil.which('inkscape'):
+        png = Path(svg).with_suffix('.png')
+        subprocess.run(['inkscape', str(svg), '--export-type=png', f'--export-filename={png}', '--export-dpi=150',
+                        '--export-background=white', '--export-background-opacity=1'],
+                       check=False, capture_output=True)
+
+
+def panels_main(cfg, data, panels_dir):
+    """Fig. 4 and S2 as individual panels plus a starting layout each; returns the panel numbers."""
+    from barlow_track.scripts.paper_scripts.revision.panel_style import compose_layout
+    rows = []
+    with plt.rc_context():
+        if all(k in data for k in MAIN):
+            out = Path(panels_dir) / 'fig4'
+            files, n = condition_panels(MAIN, data, cfg, 'abcdefghi', out, legend_on=MAIN[-1])
+            rows += [dict(figure='Fig. 4', **r) for r in n]
+            place = column_placements(files, MAIN, 'abcdefghi')
+            place.append((files['colorbar'], 3 * COL_PITCH, ROW_Y['heat'], None))
+            compose_layout(place, out / 'layout.svg', width_mm=174, height_mm=ROW_Y['coverage'] + GEOM['coverage'][1])
+            render_png(out / 'layout.svg')
+            print(f'wrote {out}')
+        if all(k in data for k in SUPP):
+            out = Path(panels_dir) / 'supp_s2'
+            files, n = condition_panels(SUPP, data, cfg, 'abcdef', out, legend_on=SUPP[-1])
+            rows += [dict(figure='Fig. S2', **r) for r in n]
+            place = column_placements(files, SUPP, 'abcdef')
+            place.append((files['colorbar'], 2 * COL_PITCH, ROW_Y['heat'], None))
+            for i, (field, ylabel, ylim, letter) in enumerate(BOX_PANELS):
+                fig = _panel('box')
+                ax = fig.add_axes(_rect('box'))
+                stats = box_panel(ax, box_values(data, field), cfg, ylabel, ylim)
+                ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(nbins=5, steps=[1, 2, 5, 10]))
+                svg = _save_panel(fig, out, f'{letter}_box_{field}')
+                place.append((svg, 174 - GEOM['box'][0], i * (GEOM['box'][1] + 2), letter))
+                rows += [dict(figure='Fig. S2', condition=k, panels=letter, **s) for k, s in stats.items()]
+            height = max(ROW_Y['coverage'] + GEOM['coverage'][1], 3 * GEOM['box'][1] + 4)
+            compose_layout(place, out / 'layout.svg', width_mm=174, height_mm=height)
+            render_png(out / 'layout.svg')
+            print(f'wrote {out}')
+    if rows:
+        df = pd.DataFrame(rows)
+        for fig_name, sub in [('Fig. 4', 'fig4'), ('Fig. S2', 'supp_s2')]:
+            part = df[df['figure'] == fig_name].dropna(axis=1, how='all')
+            if len(part):
+                part.to_csv(Path(panels_dir) / sub / 'panel_numbers.csv', index=False)
+    return rows
 
 
 def fig_compare(cfg, orig, new, out):
@@ -295,6 +427,11 @@ def main():
     ap.add_argument('--source', choices=['new', 'original'], default='new')
     ap.add_argument('--out', help='output folder (default <output_dir>/figures/<source>)')
     ap.add_argument('--editable_text', action='store_true', help='keep SVG text as text (not for \\includesvg)')
+    ap.add_argument('--panels_dir', default=None,
+                    help=f'also write every panel as its own SVG (editable text, final size) to <dir>/fig4 and '
+                         f'<dir>/supp_s2 (default {PANELS_DIR} for --source new; none for --source original)')
+    ap.add_argument('--no_panels', action='store_true', help='only the combined figures')
+    ap.add_argument('--panels_only', action='store_true', help='only the individual panels')
     a = ap.parse_args()
     cfg = load_conditions()
     cache = Path(cfg['output_dir']) / 'cache' / a.source
@@ -305,6 +442,11 @@ def main():
     missing = [k for k in MAIN + SUPP + ['baseline'] if k not in data]
     if missing:
         print(f'not cached yet: {missing}')
+    panels_dir = a.panels_dir or (PANELS_DIR if a.source == 'new' else None)
+    if panels_dir and not a.no_panels:
+        panels_main(cfg, data, panels_dir)
+        if a.panels_only:
+            return
     rows = []
     if all(k in data for k in MAIN):
         rows += fig_main(cfg, data, out)

@@ -71,11 +71,14 @@ recipe and recording with other seeds. For each condition the panel shows:
 
 These estimates are upper bounds, because errors that all networks share are invisible to the proxy. Over the 12
 benchmark recordings (round_shared_v1 `cross_network_proxy_v2.jsonl`, all networks), the proxy overestimates by
-**+0.66 pt** on average. That figure is the mean of the per-recording mean biases, which range from -1.1 to +4.1 pt;
-the largest is Samuel 137 (Zimmer 1210 +3.6, Leifer +2.3).
-- Leifer is on the paper GT: the proxy jsonl stores strict-GT accuracies, so `benchmark_bias()` pairs each Leifer
-  network's (label-free) estimate with the same network's paper-GT accuracy from `exp_results_v2.jsonl`. On the
-  strict GT, Leifer was +4.7 and the mean +0.86; those numbers are superseded.
+**+1.00 pt** on average. That figure is the mean of the per-recording mean biases, which range from -1.1 to +6.4 pt;
+the largest is Leifer (Samuel 137 +4.1, Zimmer 1210 +3.6).
+- Leifer is in full points (all kept clicks, the paper's Leifer number; `leifer_full_points.py`): the proxy jsonl
+  stores strict-GT accuracies, so `benchmark_bias()` pairs each Leifer network's (label-free) estimate with that
+  network's full-points accuracy from its saved paper-label tracks.
+- Basis is a judgement call, to confirm: the proxy cannot see segmentation misses, which full points count as errors.
+  Against the label's assigned-click accuracy instead, Leifer is +2.3 and the mean +0.66 (max Samuel 137 +4.1); on the
+  strict GT, +4.7 and +0.86. Full points is used because it is the Leifer accuracy the paper reports.
 - The bias rows are recomputed on every run; the cached CSV only spares re-reading the condition tracks.
 
 Placed as **S2 j**, single column under the S2 columns (`make_figures.py` adds it to the layout when
@@ -84,9 +87,9 @@ Placed as **S2 j**, single column under the S2 columns (`make_figures.py` adds i
 ## Open issues
 
 - **Proxy numbers versus TODO.md.** The five-network estimates span 96.8-98.8 % (larval r2 is 96.83), not 96.9. The
-  mean benchmark bias is +0.66 pt with Leifer on the paper GT (it was +0.86 / max +4.7 on the strict GT).
+  mean benchmark bias is +1.00 pt, max +6.4 (Leifer, full points).
 - **Bias reference set.** The bias uses every round_shared_v1 network, not only trial 59. Trial-59 networks alone
-  overestimate Leifer by +2.4 to +2.9 pt on the paper GT.
+  overestimate Leifer by +6.5 to +6.9 pt in full points (+2.4 to +2.9 against the label's assigned-click accuracy).
 - **Low-agreement manual ID.** Marker **BAGL** (panel e) moved to its new track with only 80 % mask agreement. Check
   it in the GUI. All other S2 IDs agree at 97 % or more.
 - The boxplots pool track x volume values, which are not independent, so do not quote p-values. Distances are in

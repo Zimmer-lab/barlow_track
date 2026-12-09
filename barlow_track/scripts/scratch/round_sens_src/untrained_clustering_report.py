@@ -3,7 +3,7 @@
 Untrained: round_sens_untrained_<label> (the trial 59 recipe at epochs 0, 5 initialisations; untrained_clustering.sh),
 scored in the job with label propagation v2 (exp_results.jsonl) and rescored from the cached embeddings with HDBSCAN
 (rescore_round --cluster global / global_excl at the defaults: exp_results_global[_excl]_mcs0.5_ms0.02.jsonl).
-Trained: trial 59 and its replicates in round_shared_v1 (exp_results_v2.jsonl and the T3 HDBSCAN files, the same
+Trained: trial 59 and its replicates (held-out recordings only) in round_shared_v1 (exp_results_v2.jsonl and the T3 HDBSCAN files, the same
 variants and settings).
 
 Prints per recording the mean (sample SD, n) of each cell and writes the table as tsv.
@@ -21,8 +21,10 @@ import pandas as pd
 from barlow_track.scripts.paper_scripts.revision.t3_report import DEFAULT, latest, load
 
 B = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files'
-LABELS = ['zimmer_1210', 'zimmer_1123', 'flavell_2022033002', 'flavell_2022032402', 'samuel_137', 'samuel_184',
-          'leifer_stardist_paper']
+TUNING = ['zimmer_1210', 'zimmer_1123', 'flavell_2022033002', 'flavell_2022032402', 'samuel_137', 'samuel_184']
+# held-out benchmark recordings: trial 59 has 5 trained seeds here (rep 0 + r1-r4), the tuning ones only rep 0
+HELDOUT = ['zimmer_1128', 'flavell', 'flavell_2022031603', 'flavell_2022033001', 'samuel', 'leifer_stardist_paper']
+LABELS = TUNING + HELDOUT
 # column -> (records file in an untrained round, records file name in round_shared_v1)
 CELLS = {'labelprop': ('exp_results.jsonl', 'v2'),
          'hdbscan': (f'exp_results_global{DEFAULT}.jsonl', f'global{DEFAULT}'),

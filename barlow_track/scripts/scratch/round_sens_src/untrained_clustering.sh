@@ -2,11 +2,13 @@
 # Untrained networks x tracker: how much of the accuracy comes from training and how much from the tracker.
 # The trial 59 recipe at epochs 0 (5 initialisations per recording) on the six tuning recordings and Leifer (paper
 # GT), scored with label propagation v2 in the job, then rescored from the cached embeddings with HDBSCAN on CPU
-# (global and global_excl at the defaults, as T3 did for trial 59). Run on the login node, with the env active:
+# (global and global_excl at the defaults, as T3 did for trial 59). LABELS overrides the recordings, e.g. the held-out
+# benchmark ones where trial 59 has 5 trained seeds too (rep 0 + r1-r4): LABELS=heldout bash $X <stage>.
+# Run on the login node, with the env active:
 #
 #   cd /lisc/data/scratch/neurobiology/zimmer/wbfm/code/barlow_track && git pull
 #   X=barlow_track/scripts/scratch/round_sens_src/untrained_clustering.sh
-#   bash $X stage     # round_sens_untrained_<label> for the six tuning recordings (Leifer's exists)
+#   bash $X stage     # round_sens_untrained_<label> for each recording without one (Leifer's exists)
 #   bash $X launch    # one dispatcher per recording, 5 initialisations; Leifer keeps its 3 and adds 2
 #   bash $X hdbscan   # after launch has finished: CPU dispatchers, 2 per recording
 #   bash $X status
@@ -20,7 +22,12 @@ B=${B:-/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/co
 CODE=${CODE:-/lisc/data/scratch/neurobiology/zimmer/wbfm/code/barlow_track}
 S=barlow_track/scripts/scratch/round_sens_src
 TUNING="zimmer_1210 zimmer_1123 flavell_2022033002 flavell_2022032402 samuel_137 samuel_184"
-ALL="$TUNING leifer_stardist_paper"
+HELDOUT="zimmer_1128 flavell flavell_2022031603 flavell_2022033001 samuel"  # trial 59 replicated (r1-r4) here
+case ${LABELS:-} in
+  "") ALL="$TUNING leifer_stardist_paper" ;;
+  heldout) ALL=$HELDOUT ;;
+  *) ALL=$LABELS ;;
+esac
 P=barlow_track/scripts/scratch/gt_free_proxy/rescore_round.py
 cd "$CODE"
 
@@ -28,10 +35,12 @@ run() { if [ -n "${DRY:-}" ]; then echo "DRY: $*"; else "$@"; fi; }
 
 case ${1:-} in
   stage)
-    for L in $TUNING; do
-      [ -e $B/round_sens_untrained_$L ] && { echo "$B/round_sens_untrained_$L exists; not restaging"; exit 1; }
+    new=""
+    for L in $ALL; do
+      if [ -e $B/round_sens_untrained_$L ]; then echo "$L: round exists, not restaging"; else new="$new $L"; fi
     done
-    run env LABELS="$TUNING" bash $S/launch_sensitivity.sh stage untrained
+    [ -n "$new" ] || { echo "nothing to stage"; exit 0; }
+    run env LABELS="${new# }" bash $S/launch_sensitivity.sh stage untrained
     ;;
   launch)
     run env SKIP=1 LABELS="$ALL" bash $S/launch_sensitivity.sh launch untrained

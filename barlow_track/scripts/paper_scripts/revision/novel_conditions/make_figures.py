@@ -356,6 +356,10 @@ def panels_main(cfg, data, panels_dir):
                 place.append((svg, 174 - GEOM['box'][0], i * (GEOM['box'][1] + 2), letter))
                 rows += [dict(figure='Fig. S2', condition=k, panels=letter, **s) for k, s in stats.items()]
             height = max(ROW_Y['coverage'] + GEOM['coverage'][1], 3 * GEOM['box'][1] + 4)
+            proxy = out / 'j_cross_network_proxy.svg'  # proxy_panel.py (GT-free cross-network check), if drawn
+            if proxy.exists():
+                place.append((proxy, 0, height + 3, 'j'))
+                height += 3 + 50
             compose_layout(place, out / 'layout.svg', width_mm=174, height_mm=height)
             render_png(out / 'layout.svg')
             print(f'wrote {out}')

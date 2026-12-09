@@ -46,10 +46,10 @@ Medians of the boxplots, as median [IQR]:
 | Fast | 27.3 [14.6-48.3] | 3.16 [1.69-5.47] | 8.7 [6.8-10.3] |
 | High magnification | 38.6 [21.3-65.9] | 3.83 [2.03-6.53] | 10.4 [7.8-13.1] |
 
-## Optional panel, not in the layout: GT-free cross-network check (TEST_PLAN T8)
+## j: GT-free cross-network check (TEST_PLAN T8; in the layout since 2026-12-09)
 
-`extra_cross_network_proxy.svg` (84 x 50 mm, single column) is drawn by
-`novel_conditions/proxy_panel.py`. Its numbers are cached in `extra_cross_network_proxy.csv`; use `--refresh` to
+`j_cross_network_proxy.svg` (84 x 50 mm, single column) is drawn by
+`novel_conditions/proxy_panel.py`. Its numbers are cached in `j_cross_network_proxy.csv`; use `--refresh` to
 recompute them from `revision_analysis/novel_conditions/cross_network/tracks/`.
 
 Each condition was tracked by five trial-59 networks: the figure network and replicates r1-r4, which use the same
@@ -71,23 +71,22 @@ recipe and recording with other seeds. For each condition the panel shows:
 
 These estimates are upper bounds, because errors that all networks share are invisible to the proxy. Over the 12
 benchmark recordings (round_shared_v1 `cross_network_proxy_v2.jsonl`, all networks), the proxy overestimates by
-**+0.86 pt** on average. That figure is the mean of the per-recording mean biases, which range from -1.1 to +4.7 pt;
-the largest is Leifer.
+**+0.66 pt** on average. That figure is the mean of the per-recording mean biases, which range from -1.1 to +4.1 pt;
+the largest is Samuel 137 (Zimmer 1210 +3.6, Leifer +2.3).
+- Leifer is on the paper GT: the proxy jsonl stores strict-GT accuracies, so `benchmark_bias()` pairs each Leifer
+  network's (label-free) estimate with the same network's paper-GT accuracy from `exp_results_v2.jsonl`. On the
+  strict GT, Leifer was +4.7 and the mean +0.86; those numbers are superseded.
+- The bias rows are recomputed on every run; the cached CSV only spares re-reading the condition tracks.
 
-Suggested placement: **S2 j**, as a full-width strip under the current S2, or at the bottom of the right column with
-the boxplots shortened. This is the only figure where all five conditions appear together, and it pairs with the
-all-condition boxplots. If the main text quotes accuracy estimates for Fig. 4, it could instead be **Fig. 4 j**,
-single column, beside a shortened coverage row.
+Placed as **S2 j**, single column under the S2 columns (`make_figures.py` adds it to the layout when
+`j_cross_network_proxy.svg` exists, so run `proxy_panel.py` before `make_figures.py --panels_only`).
 
 ## Open issues
 
-- **Proxy numbers versus TODO.md.** TODO §6 says "96.9-98.8 %" and "+0.8 pt". The cached tracks give 96.8-98.8 %:
-  larval r2 is 96.83, while high_mag r2 is 96.89. The current v2 jsonl gives a mean bias of +0.86 pt, which rounds to
-  +0.9. The maximum of +4.7 matches.
-- **Leifer label.** The +4.7 pt maximum is from `leifer_stardist_strict`, while the final paper label is
-  `leifer_stardist_paper`. If Leifer is rescored under the paper GT, this bias could change.
+- **Proxy numbers versus TODO.md.** The five-network estimates span 96.8-98.8 % (larval r2 is 96.83), not 96.9. The
+  mean benchmark bias is +0.66 pt with Leifer on the paper GT (it was +0.86 / max +4.7 on the strict GT).
 - **Bias reference set.** The bias uses every round_shared_v1 network, not only trial 59. Trial-59 networks alone
-  overestimate Leifer by +4.8 to +5.9 pt.
+  overestimate Leifer by +2.4 to +2.9 pt on the paper GT.
 - **Low-agreement manual ID.** Marker **BAGL** (panel e) moved to its new track with only 80 % mask agreement. Check
   it in the GUI. All other S2 IDs agree at 97 % or more.
 - The boxplots pool track x volume values, which are not independent, so do not quote p-values. Distances are in

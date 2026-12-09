@@ -11,7 +11,7 @@ Reads the tracks from the cluster mount once and caches the numbers next to the 
 
     python -m barlow_track.scripts.paper_scripts.revision.novel_conditions.proxy_panel [--out DIR] [--refresh]
 
-Writes <out>/extra_cross_network_proxy.{svg,png,csv}; default out docs/paper/panels/supp_s2/.
+Writes <out>/j_cross_network_proxy.{svg,png,csv}; default out docs/paper/panels/supp_s2/.
 """
 import argparse
 import json
@@ -27,7 +27,9 @@ from barlow_track.scripts.paper_scripts.revision.novel_conditions.cross_network 
 PANELS_DIR = Path(__file__).resolve().parents[5] / 'docs' / 'paper' / 'panels' / 'supp_s2'
 BENCHMARK = ('/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files/round_shared_v1/'
              'cross_network_proxy_v2.jsonl')
-NAME = 'extra_cross_network_proxy'
+ACCURACY = BENCHMARK.replace('cross_network_proxy_v2.jsonl', 'exp_results_v2.jsonl')
+STRICT, PAPER = 'leifer_stardist_strict', 'leifer_stardist_paper'
+NAME = 'j_cross_network_proxy'
 REPS = [0, 1, 2, 3, 4]
 SIZE_MM = (84, 50)
 SHORT = dict(fast='Fast', high_mag='High mag.', larval='Larval', neuropal='Neuropal', marker='Marker')
@@ -50,14 +52,33 @@ def compute(cfg, min_cover=0.5):
                 rows.append(dict(kind='pair', condition=key, i=REPS[i], j=REPS[j], value=100 * agree[i, j]))
         for k, p in zip(REPS, rank_one_accuracy(agree)):
             rows.append(dict(kind='estimate', condition=key, i=k, value=100 * p))
-    # benchmark bias of the same estimate: est_long - accuracy, averaged per recording
-    recs = [json.loads(line) for line in open(BENCHMARK)]
-    d = pd.DataFrame([dict(lab=r['lab'], bias=100 * (r['est_long'] - r['accuracy'])) for r in recs
-                      if r.get('accuracy') is not None])
-    per_rec = d.groupby('lab')['bias'].mean()
-    for lab, b in per_rec.items():
-        rows.append(dict(kind='bias', condition=lab, value=b))
-    return pd.DataFrame(rows)
+    return pd.concat([pd.DataFrame(rows), benchmark_bias()], ignore_index=True)
+
+
+def benchmark_bias():
+    """kind 'bias' rows: est_long - accuracy (pt) on the 12 benchmark recordings, averaged per recording.
+
+    The proxy jsonl stores Leifer on the strict GT; the estimate is label-free, so each Leifer network's estimate is
+    paired with its accuracy on the paper GT (same network, record <tag with paper label> in exp_results_v2.jsonl).
+    """
+    acc = {}
+    for line in open(ACCURACY):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        acc[r['tag']] = r['accuracy']
+    rows = []
+    for line in open(BENCHMARK):
+        r = json.loads(line)
+        if r.get('accuracy') is None:
+            continue
+        lab, a = r['lab'], r['accuracy']
+        if lab == STRICT:
+            lab, a = PAPER, acc[r['tag'][:-len(STRICT)] + PAPER]  # KeyError if a network lacks a paper-GT score
+        rows.append(dict(lab=lab, bias=100 * (r['est_long'] - a)))
+    per_rec = pd.DataFrame(rows).groupby('lab')['bias'].mean()
+    return pd.DataFrame([dict(kind='bias', condition=lab, value=b) for lab, b in per_rec.items()])
 
 
 def draw(df, cfg, out):
@@ -109,6 +130,8 @@ def main():
     csv = Path(a.out) / f'{NAME}.csv'
     if csv.exists() and not a.refresh:
         df = pd.read_csv(csv)
+        df = pd.concat([df[df.kind != 'bias'], benchmark_bias()], ignore_index=True)  # bias: cheap, always fresh
+        df.to_csv(csv, index=False)
     else:
         df = compute(cfg)
         os.makedirs(a.out, exist_ok=True)

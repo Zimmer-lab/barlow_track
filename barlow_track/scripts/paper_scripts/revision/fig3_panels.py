@@ -25,13 +25,14 @@ import yaml
 from matplotlib.lines import Line2D
 
 from barlow_track.scripts.paper_scripts.revision.figure3_benchmark import (
-    MIN_CONSISTENCY_PCT, VOLUMES, load_results, own_tag, pool_transfer, projection, scores)
+    VOLUMES, load_results, own_tag, pool_transfer, projection, scores)
 from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, track_accuracy
 from barlow_track.scripts.paper_scripts.revision import leifer_full_points as lfp
 from barlow_track.scripts.paper_scripts.revision.panel_style import (
     INK, INK2, GRID, LAB_COLORS, MM, NAMES, NOT_SELECTED, TUNING, compose_layout, lab_of, panel_figure, save_panel)
 
 STRICT, PAPER = 'leifer_stardist_strict', 'leifer_stardist_paper'
+MIN_CONSISTENCY_PCT = 60  # panel i shows evaluations with propagation consistency >= this
 _FULL = {}
 
 
@@ -242,7 +243,7 @@ def panel_tracks(root, data, out, w=42, h=38):
         correct, valid = track_accuracy(path)
         pred_all = pd.read_hdf(path, 'pred_all').reindex(index=valid.index)
         if rec_id == PAPER:  # full points per identity; coverage from the same strict-GT match of the same file
-            ident = lfp.per_identity(own_tag(PAPER), 'tracks_v2', 'round_shared_v1')
+            ident = lfp.per_identity_file(path)  # the same file as the histogram, under the given root
             np.testing.assert_allclose(100 * ident.correct.sum() / ident.kept.sum(), pct(data['own'][own_tag(PAPER)]))
             acc, cov = ident.full_points, ident.coverage
         else:

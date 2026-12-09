@@ -72,11 +72,16 @@ def track_path(tag, variant, round_dir):
     return path
 
 
-def per_identity(tag, variant, round_dir):
-    """Per GT identity of a record's own track file: correct, kept, coverage (%), full_points (%)."""
-    d = _scorer()(str(track_path(tag, variant, round_dir)), per_identity=True)
+def per_identity_file(path):
+    """Per GT identity of a track file: correct, kept, coverage (%), full_points (%)."""
+    d = _scorer()(str(path), per_identity=True)
     d['full_points'] = 100 * d.correct / d.kept
     return d
+
+
+def per_identity(tag, variant, round_dir):
+    """per_identity_file() of a record's own track file."""
+    return per_identity_file(track_path(tag, variant, round_dir))
 
 
 def track_files(rounds=None):
@@ -91,10 +96,15 @@ def track_files(rounds=None):
 
 
 def load_table():
-    return pd.read_csv(TABLE) if TABLE.exists() else pd.DataFrame(columns=COLUMNS)
+    if not TABLE.exists():
+        return pd.DataFrame(columns=COLUMNS)
+    t = pd.read_csv(TABLE, dtype={'size': 'int64', 'mtime_ns': 'int64', 'correct': 'int64', 'kept': 'int64'})
+    return t[COLUMNS]
 
 
 def update(rounds=None, refresh=False):
+    if not ROUNDS.is_dir():
+        raise FileNotFoundError(f'{ROUNDS} is not mounted; refusing to treat every track file as deleted')
     table = load_table().set_index('key')
     files = track_files(rounds)
     gone = [k for k in table.index if (rounds is None or k.split('/')[0] in rounds) and k not in files]
@@ -108,10 +118,13 @@ def update(rounds=None, refresh=False):
         score = score or _scorer()
         correct, kept = score(path)
         rnd, variant, tag = key.split('/')
-        table.loc[key, COLUMNS[1:]] = [rnd, variant, tag, path, st.st_size, st.st_mtime_ns, correct, kept,
-                                       100 * correct / kept]
+        row = pd.DataFrame([[rnd, variant, tag, path, st.st_size, st.st_mtime_ns, correct, kept,
+                             100 * correct / kept]], columns=COLUMNS[1:], index=[key])
+        table = pd.concat([table.drop(index=key, errors='ignore'), row])  # keeps the int64 columns exact
         print(f'{key}: {100 * correct / kept:.2f}', flush=True)
-    table = table.reset_index().rename(columns={'index': 'key'}).sort_values('key')[COLUMNS]
+    table = table.rename_axis('key').reset_index().sort_values('key')[COLUMNS]
+    for c in ('size', 'mtime_ns', 'correct', 'kept'):
+        table[c] = table[c].astype('int64')
     table.to_csv(TABLE, index=False, float_format='%.6f')
     return table
 

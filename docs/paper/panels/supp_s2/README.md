@@ -76,9 +76,9 @@ the largest is Leifer (Samuel 137 +4.1, Zimmer 1210 +3.6).
 - Leifer is in full points (all kept clicks, the paper's Leifer number; `leifer_full_points.py`): the proxy jsonl
   stores strict-GT accuracies, so `benchmark_bias()` pairs each Leifer network's (label-free) estimate with that
   network's full-points accuracy from its saved paper-label tracks.
-- Basis is a judgement call, to confirm: the proxy cannot see segmentation misses, which full points count as errors.
-  Against the label's assigned-click accuracy instead, Leifer is +2.3 and the mean +0.66 (max Samuel 137 +4.1); on the
-  strict GT, +4.7 and +0.86. Full points is used because it is the Leifer accuracy the paper reports.
+- Basis decided by the user (2026-12-09): every Leifer comparison uses full points, i.e. all kept clicks including
+  those with no StarDist mask (conservative). For reference only: against the label's assigned-click accuracy, Leifer
+  would be +2.3 and the mean +0.66; on the strict GT, +4.7 and +0.86.
 - The bias rows are recomputed on every run; the cached CSV only spares re-reading the condition tracks.
 
 Placed as **S2 j**, single column under the S2 columns (`make_figures.py` adds it to the layout when

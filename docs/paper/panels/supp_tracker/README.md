@@ -22,7 +22,7 @@ inkscape layout.svg --export-type=png --export-filename=layout.png --export-dpi=
 | a | `supp_untrained_boxes.svg` | 125 × 53 | untrained: `round_sens_untrained_<label>/exp_results.jsonl` (label prop. v2) and `exp_results_global_mcs0.5_ms0.02.jsonl`; trained: `round_shared_v1/exp_results_v2.jsonl`, `exp_results_global_mcs0.5_ms0.02.jsonl` (trial 59) | 12 recordings; 5 untrained initialisations each; trained 5 networks on the 6 recordings not used to select the recipe, 1 on the 6 used |
 | b | `supp_untrained_means.svg` | 39 × 44 | as a, recording means | 12 recordings |
 | c | `supp_t3_labelprop.svg` | 46 × 54 | `round_shared_v1/exp_results_{v2,v2_noE2,v2_noE3,v2_noexcl}.jsonl` | 12 recordings, 41 paired networks (5 + 1 per recording as above) |
-| d | `supp_t3_hdbscan.svg` | 116 × 51 | `round_shared_v1/exp_results_{global,global_soft,global_excl_hard,global_excl}_mcs<a>_ms<b>.jsonl` vs `exp_results_v2.jsonl` | default: 12 recordings, 41 paired networks; tuned: 12 recordings, rep 0 only (1 network each) |
+| d | `supp_t3_hdbscan.svg` | 70 × 51 | `round_shared_v1/exp_results_{global,global_soft,global_excl_hard,global_excl}_mcs<a>_ms<b>.jsonl` vs `exp_results_v2.jsonl` | default: 12 recordings, 41 paired networks (the GT-free tuned setting is no longer drawn; its numbers stay in `numbers.csv`) |
 
 Leifer is always the paper GT label (`leifer_stardist_paper`, "Leifer worm 1"). The strict-label cells are not used.
 Panel a annotates the Zimmer 1123 case on purpose. The best untrained network (label prop.) scores **97.8**, against
@@ -102,9 +102,9 @@ Caveats for the user to weigh (not paper text):
 2. The HDBSCAN cells of some networks read the non-slide embedding cache, while v2 reads `_slide`. This mismatch is
    already noted in `t3_launch.sh` (mean relative difference 2e-4). The v2 − HDBSCAN pairs are therefore same
    network, near-identical embeddings.
-3. Tuned HDBSCAN cells are rep 0 only (1 network per recording), and the GT-free rule does not help on average
-   (tuned hard 92.4 vs default 92.9). Decide whether the tuned half of panel d earns its place, or whether to state
-   it in the caption only.
+3. **Decided 2026-12-09: the tuned half of panel d is removed.** Tuned cells were rep 0 only (1 network per
+   recording) and the GT-free rule did not help on average (tuned hard 92.4 vs default 92.9). Its numbers stay in
+   `numbers.csv` and the tables below, e.g. for a caption sentence.
 4. Panel d's y-axis runs to −20 for Samuel 137 (−18.8). The other recordings sit within −10. A broken axis is
    possible but not done.
 5. Panel heights differ (a 53, b 44, c 54, d 51 mm) because of tight bounding boxes. Align them in Inkscape.

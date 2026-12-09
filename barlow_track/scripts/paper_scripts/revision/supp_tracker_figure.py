@@ -11,7 +11,7 @@ are paired with rep 0 of the reference.
 
 Writes to docs/paper/panels/supp_tracker/ (panel_style: one SVG + PNG per panel at final size):
     supp_t3_labelprop.svg   label propagation with each or both one-to-one assignment steps off, minus full v2
-    supp_t3_hdbscan.svg     label propagation (both steps off) and the HDBSCAN 2 x 2, default and tuned, minus v2
+    supp_t3_hdbscan.svg     label propagation (both steps off) and the HDBSCAN 2 x 2 at the default setting, minus v2
     t3_per_recording.csv    per recording x variant: accuracy (mean over networks), n, paired delta vs v2
     numbers.csv             every number a caption or the R2.3 reply would quote, with the exact comparison
                             (panels a-b rows from docs/paper/untrained_tracker/per_network.csv)
@@ -210,19 +210,19 @@ def panel_labelprop(t, out_dir, w_mm=50, h_mm=58):
     return ps.save_panel(fig, out_dir, 'supp_t3_labelprop')
 
 
-def panel_hdbscan(t, out_dir, w_mm=118, h_mm=58):
+def panel_hdbscan(t, out_dir, w_mm=72, h_mm=58):
+    """Label propagation with both steps off and the HDBSCAN 2 x 2 at the default setting, minus v2. The GT-free tuned
+    setting was dropped from the panel (2026-12-09: it does not beat the default); its numbers stay in numbers.csv."""
     fig = ps.panel_figure(w_mm, h_mm)
-    ax = fig.add_axes([0.085, 0.2, 0.9, 0.68])
-    cols = ['v2_noexcl', *HD, *(f'tuned_{k}' for k in HD)]
+    ax = fig.add_axes([10 / w_mm, 0.2, (w_mm - 11.5) / w_mm, 0.68])
+    cols = ['v2_noexcl', *HD]
     ylim = (-20, 1.5)
     _strip(ax, t, cols, ylim, label_points=[('samuel_137', 'global'), ('zimmer_1210', 'global_soft')])
     ax.set_yticks(range(-20, 1, 5))
-    ax.set_xticklabels(['Label prop.,\nboth steps off'] + list(HD.values()) * 2)
+    ax.set_xticklabels(['Label prop.,\nboth steps off'] + list(HD.values()))
     ax.set_ylabel('Δ accuracy vs full label propagation (pt)')
-    for x in (0.5, 4.5):
-        ax.axvline(x, color=ps.INK2, linewidth=0.6, linestyle=(0, (3, 3)))
-    for xc, s in ((2.5, 'HDBSCAN, default setting'), (6.5, 'HDBSCAN, GT-free tuned setting (1 network)')):
-        ax.text(xc, 2.9, s, ha='center', va='bottom', color=ps.INK2, fontsize=ps.FONT - 1)
+    ax.axvline(0.5, color=ps.INK2, linewidth=0.6, linestyle=(0, (3, 3)))
+    ax.text(2.5, 2.9, 'HDBSCAN, default setting', ha='center', va='bottom', color=ps.INK2, fontsize=ps.FONT - 1)
     return ps.save_panel(fig, out_dir, 'supp_t3_hdbscan')
 
 

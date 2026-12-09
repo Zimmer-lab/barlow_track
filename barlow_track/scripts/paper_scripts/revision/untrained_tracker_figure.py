@@ -35,7 +35,8 @@ NAMES = {
     'flavell_2022032402': 'Flavell 03-24-02', 'flavell_2022033002': 'Flavell 03-30-02',
     'samuel': 'Samuel 153', 'samuel_137': 'Samuel 137', 'samuel_184': 'Samuel 184',
 }
-# held-out first (5 trained seeds), then tuning (1 trained network); within each, by lab
+# recordings not used to select trial 59 first (5 trained seeds; still GT-tuned in wk2-wk3, see caption), then the
+# six it was selected on (1 trained network); within each, by lab
 ORDER = ['zimmer_1128', 'leifer_stardist_paper', 'flavell', 'flavell_2022031603', 'flavell_2022033001', 'samuel',
          'zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_2022033002', 'samuel_137', 'samuel_184']
 assert sorted(ORDER) == sorted(HELDOUT + TUNING)
@@ -80,8 +81,8 @@ def latex_table(s):
              r'     & \multicolumn{2}{c|}{\textbf{Untrained network}} & \multicolumn{2}{c}{\textbf{Trained network}} \\',
              r'    \textbf{Recording} & Label prop. & HDBSCAN & Label prop. & HDBSCAN \\',
              r'    \hline']
-    for split, labels, title in (('held-out', ORDER[:6], 'Held out from recipe selection'),
-                                 ('tuning', ORDER[6:], 'Used for recipe selection')):
+    for split, labels, title in (('held-out', ORDER[:6], 'Not used to select the recipe'),
+                                 ('tuning', ORDER[6:], 'Used to select the recipe')):
         lines.append(f'    \\multicolumn{{5}}{{l}}{{\\textit{{{title}}}}} \\\\')
         for label in labels:
             cells = ' & '.join(cell_text(s, label, n, t) for n, t in CELLS)
@@ -116,8 +117,8 @@ def figure(df, s, out):
             ax.scatter(x + dx + rng.uniform(-0.03, 0.03, len(v)), v, s=7, zorder=3, linewidths=0.6,
                        facecolors=c if net == 'trained' else 'white', edgecolors=c)
     ax.axvline(5.5, color=INK2, linewidth=0.8, linestyle=(0, (3, 3)))
-    ax.text(2.5, 101.5, 'Held out (5 trained seeds)', ha='center', va='bottom', color=INK2)
-    ax.text(8.5, 101.5, 'Tuning (1 trained network)', ha='center', va='bottom', color=INK2)
+    ax.text(2.5, 101.5, 'Not used to select the recipe\n(5 trained seeds)', ha='center', va='bottom', color=INK2, fontsize=7, linespacing=1.1)
+    ax.text(8.5, 101.5, 'Used to select the recipe\n(1 trained network)', ha='center', va='bottom', color=INK2, fontsize=7, linespacing=1.1)
     ax.set_xticks(range(len(ORDER)))
     ax.set_xticklabels([NAMES[l] for l in ORDER], rotation=45, ha='right')
     ax.set_ylabel('Tracking accuracy (%)')

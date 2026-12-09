@@ -30,6 +30,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 
 from barlow_track.scripts.paper_scripts.revision import panel_style as ps
+from barlow_track.scripts.paper_scripts.revision.leifer_full_points import full_points
 from barlow_track.scripts.paper_scripts.revision.t3_report import (DEFAULT, ROUND, gt_free_choice, latest,
                                                                      trial59)
 
@@ -45,7 +46,10 @@ def records(name):
     out = {}
     for tag, r in trial59(latest(os.path.join(ROUND, f'exp_results_{name}.jsonl')), False).items():
         rep = re.search(r'_trial59(r\d+)?_', tag).group(1) or 'r0'
-        out[(r['lab'], rep)] = 100 * r['accuracy']
+        if r['lab'] == 'leifer_stardist_paper':  # full points (all kept clicks) from the saved tracks
+            out[(r['lab'], rep)] = full_points(tag, f'tracks_{name}')
+        else:
+            out[(r['lab'], rep)] = 100 * r['accuracy']
     return out
 
 

@@ -27,7 +27,6 @@ from barlow_track.scripts.paper_scripts.revision.novel_conditions.cross_network 
 PANELS_DIR = Path(__file__).resolve().parents[5] / 'docs' / 'paper' / 'panels' / 'supp_s2'
 BENCHMARK = ('/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files/round_shared_v1/'
              'cross_network_proxy_v2.jsonl')
-ACCURACY = BENCHMARK.replace('cross_network_proxy_v2.jsonl', 'exp_results_v2.jsonl')
 STRICT, PAPER = 'leifer_stardist_strict', 'leifer_stardist_paper'
 NAME = 'j_cross_network_proxy'
 REPS = [0, 1, 2, 3, 4]
@@ -59,23 +58,19 @@ def benchmark_bias():
     """kind 'bias' rows: est_long - accuracy (pt) on the 12 benchmark recordings, averaged per recording.
 
     The proxy jsonl stores Leifer on the strict GT; the estimate is label-free, so each Leifer network's estimate is
-    paired with its accuracy on the paper GT (same network, record <tag with paper label> in exp_results_v2.jsonl).
+    paired with its paper accuracy in full points (all kept clicks; leifer_full_points.py, from its saved tracks).
     """
-    acc = {}
-    for line in open(ACCURACY):
-        try:
-            r = json.loads(line)
-        except ValueError:
-            continue
-        acc[r['tag']] = r['accuracy']
+    from barlow_track.scripts.paper_scripts.revision.leifer_full_points import lookup
+    full = lookup('tracks_v2')
     rows = []
     for line in open(BENCHMARK):
         r = json.loads(line)
         if r.get('accuracy') is None:
             continue
         lab, a = r['lab'], r['accuracy']
-        if lab == STRICT:
-            lab, a = PAPER, acc[r['tag'][:-len(STRICT)] + PAPER]  # KeyError if a network lacks a paper-GT score
+        if lab in (STRICT, PAPER):  # Leifer: always full points of the paper-label record's own tracks
+            tag = r['tag'][:-len(lab)] + PAPER
+            lab, a = PAPER, full[tag] / 100  # KeyError if a network lacks saved tracks
         rows.append(dict(lab=lab, bias=100 * (r['est_long'] - a)))
     per_rec = pd.DataFrame(rows).groupby('lab')['bias'].mean()
     return pd.DataFrame([dict(kind='bias', condition=lab, value=b) for lab, b in per_rec.items()])
@@ -106,7 +101,9 @@ def draw(df, cfg, out):
     ax.set_xticks(range(len(keys)))
     ax.set_xticklabels([SHORT[k] for k in keys])
     ax.set_xlim(-0.6, len(keys) - 0.4)
-    ax.set_ylim(92, 100)
+    est0 = df[(df.kind == 'estimate') & (df.i == 0)]['value']
+    low = min(est0.min() - max_bias, df[df.kind == 'pair']['value'].min())
+    ax.set_ylim(np.floor(low) - 0.5, 100)  # the bias bars are never clipped
     ax.set_ylabel('Agreement or estimated\naccuracy (%)')
     ax.yaxis.grid(True, color=ps.GRID, lw=0.4)
     ax.set_axisbelow(True)

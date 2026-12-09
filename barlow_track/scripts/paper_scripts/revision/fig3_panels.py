@@ -7,6 +7,9 @@ GT from their cached embeddings, rescore_round.py --relabel, 2026-12-09; the Lei
 project, whose training never reads GT, so its transfers onto other recordings carry the strict name only). New panels:
 pooled training on the six tuning recordings, and the Leifer training-volume grid inside the volume panel.
 
+Leifer accuracies are in full points (all-kept, the paper's Leifer number; leifer_full_points.py), never the
+label's jsonl accuracy: every Leifer value is looked up by tag from the saved tracks' full-points table.
+
 Outputs (docs/paper/panels/fig3/): one SVG + PNG per panel, layout.svg/.png, numbers.csv (every plotted value with
 its source tags). Run from the repo root:
     /home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.fig3_panels
@@ -24,10 +27,25 @@ from matplotlib.lines import Line2D
 from barlow_track.scripts.paper_scripts.revision.figure3_benchmark import (
     MIN_CONSISTENCY_PCT, VOLUMES, load_results, own_tag, pool_transfer, projection, scores)
 from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, track_accuracy
+from barlow_track.scripts.paper_scripts.revision import leifer_full_points as lfp
 from barlow_track.scripts.paper_scripts.revision.panel_style import (
     INK, INK2, GRID, LAB_COLORS, MM, NAMES, NOT_SELECTED, TUNING, compose_layout, lab_of, panel_figure, save_panel)
 
 STRICT, PAPER = 'leifer_stardist_strict', 'leifer_stardist_paper'
+_FULL = {}
+
+
+def pct(rec, variant='tracks_v2'):
+    """Accuracy (%) of a jsonl record; Leifer (paper label) in full points from its saved tracks (`variant` folder)."""
+    if rec['lab'] == PAPER:
+        if variant not in _FULL:
+            _FULL[variant] = lfp.lookup(variant)
+        if rec['tag'] not in _FULL[variant]:
+            raise KeyError(f"no full-points score for {variant}/{rec['tag']}: save its tracks, run leifer_full_points.py")
+        return _FULL[variant][rec['tag']]
+    if rec['lab'] == STRICT:
+        raise ValueError(f"{rec['tag']}: strict-label Leifer accuracy must not be plotted")
+    return 100 * rec['accuracy']
 # the 12 benchmark recordings, Leifer on the paper GT (transfers onto Leifer rescored on it)
 RECORDINGS = ['zimmer_1128', 'zimmer_1123', 'zimmer_1210', PAPER,
               'flavell', 'flavell_2022031603', 'flavell_2022033001', 'flavell_2022032402', 'flavell_2022033002',
@@ -85,10 +103,10 @@ def load(root):
                 if c['labelprop'] != 'v2' or c['n_runs'] != 50:
                     raise ValueError(tag)
                 if pd.notna(c['agree_mean']):
-                    rows.append((rec_id, trial, 100 * c['agree_mean'], 100 * own[tag]['accuracy'], tag))
+                    rows.append((rec_id, trial, 100 * c['agree_mean'], pct(own[tag]), tag))
     consistency = pd.DataFrame(rows, columns=['recording', 'trial', 'agreement', 'accuracy', 'tag'])
     key = ['recording', 'agreement', 'accuracy']
-    mine = consistency[consistency.recording != PAPER][key].sort_values(key).reset_index(drop=True)
+    mine = consistency[consistency.recording != PAPER][key].sort_values(key).reset_index(drop=True)  # Leifer differs
     theirs = consistency_strict[consistency_strict.recording != STRICT].sort_values(key).reset_index(drop=True)
     pd.testing.assert_frame_equal(mine, theirs)
     if len(consistency_strict[consistency_strict.recording == STRICT]) != len(consistency[consistency.recording == PAPER]):
@@ -108,8 +126,7 @@ def load(root):
     for tag, rec in leifer_volume.items():
         if rec['lab'] != PAPER or rec['gt_matching'] != 'gt_valid':
             raise ValueError(tag)
-        size.append((PAPER, rec['train_config']['num_frames'], rec['train_config']['seed'], 100 * rec['accuracy'],
-                     tag, rec))
+        size.append((PAPER, rec['train_config']['num_frames'], rec['train_config']['seed'], pct(rec), tag, rec))
     for rec_id, *_, tag, rec in size:
         check_recipe(rec['train_config'], own[own_tag(rec_id)]['train_config'], tag)
     sizes = pd.DataFrame([s[:5] for s in size], columns=['recording', 'volumes', 'seed', 'accuracy', 'tag'])
@@ -124,6 +141,8 @@ def load(root):
     for tag, rec in pooled.items():
         m = re.fullmatch(r'round_pooled_tuning6_trial(\d+)_on_(.+)', tag)
         trial, target = int(m.group(1)), m.group(2)
+        if target == STRICT:  # pooled networks were also scored on the strict label; never plotted
+            continue
         cfg = yaml.safe_load(open(root / 'round_pooled_tuning6' / f'trial_{trial}' / 'train_config.yaml'))
         if (target != rec['lab'] or cfg['num_frames'] != rec['pooled_num_frames']
                 or sorted(p['label'] for p in cfg['project_paths']) != sorted(TUNING)):
@@ -131,15 +150,15 @@ def load(root):
         if target == PAPER and rec['gt_matching'] != 'gt_valid':
             raise ValueError(tag)
         check_recipe(rec['train_config'], ref, tag)  # pooled: one crop size for all six (z 8, as Zimmer/Samuel)
-        prow.append((target, trial, cfg['num_frames'], cfg['seed'], 100 * rec['accuracy'], tag))
+        prow.append((target, trial, cfg['num_frames'], cfg['seed'], pct(rec), tag))
     pooled = pd.DataFrame(prow, columns=['recording', 'trial', 'volumes', 'seed', 'accuracy', 'tag'])
-    if len(pooled) != 156 or (pooled.groupby(['recording', 'volumes']).size() != 3).any():
+    if len(pooled) != 144 or (pooled.groupby(['recording', 'volumes']).size() != 3).any():
         raise ValueError('Unexpected pooled cells')
 
     own59 = {}
-    for rec_id in RECORDINGS + [STRICT]:
+    for rec_id in RECORDINGS:
         tags = [t for t in own if re.fullmatch(rf'round_shared_v1_trial59(r\d)?_{rec_id}', t)]
-        own59[rec_id] = (np.mean([100 * own[t]['accuracy'] for t in tags]), sorted(tags))
+        own59[rec_id] = (np.mean([pct(own[t]) for t in tags]), sorted(tags))
     return dict(own=own, transfer=transfer, matrix=matrix, consistency=consistency, sizes=sizes, pooled=pooled,
                 own59=own59)
 
@@ -154,16 +173,16 @@ def paper_matrix(matrix, own, transfer):
     m = matrix.rename(index={STRICT: PAPER}, columns={STRICT: PAPER})
     for src in m.index:
         if src == PAPER:
-            rec = own[own_tag(PAPER)]
-        else:
-            rec = transfer[transfer_tag(src, PAPER)]
-            strict = transfer[transfer_tag(src, STRICT)]  # the cell it rescores: same network and embedding
-            if (rec.get('rescore_tag'), rec.get('relabel_of'), rec['gt_matching'], rec['lab']) != \
-                    (strict['tag'], STRICT, 'gt_valid', PAPER) or not rec['weights'].endswith(f'/{src}/resnet50.pth') \
-                    or (rec['weights'], rec['emb_path'], rec['visnet_z_scale']) != \
-                    (strict['weights'], strict['emb_path'], strict['visnet_z_scale']):
-                raise ValueError(f'Unexpected paper-GT transfer metadata for {src}')
-        m.loc[src, PAPER] = 100 * rec['accuracy']
+            m.loc[src, PAPER] = pct(own[own_tag(PAPER)])
+            continue
+        rec = transfer[transfer_tag(src, PAPER)]
+        strict = transfer[transfer_tag(src, STRICT)]  # the cell it rescores: same network and embedding
+        if (rec.get('rescore_tag'), rec.get('relabel_of'), rec['gt_matching'], rec['lab']) != \
+                (strict['tag'], STRICT, 'gt_valid', PAPER) or not rec['weights'].endswith(f'/{src}/resnet50.pth') \
+                or (rec['weights'], rec['emb_path'], rec['visnet_z_scale']) != \
+                (strict['weights'], strict['emb_path'], strict['visnet_z_scale']):
+            raise ValueError(f'Unexpected paper-GT transfer metadata for {src}')
+        m.loc[src, PAPER] = pct(rec, 'tracks_transfer_v2')
     if m.loc[[r for r in m.index if r != PAPER], PAPER].isna().any():
         raise ValueError('Missing paper-GT transfers onto Leifer')
     return m
@@ -175,7 +194,7 @@ def transfers_onto(data, target, sources=TUNING):
     for src in sources:
         if src != target:
             tag = transfer_tag(src, target)
-            out[src] = (100 * data['transfer'][tag]['accuracy'], tag)
+            out[src] = (pct(data['transfer'][tag], 'tracks_transfer_v2'), tag)
     return out
 
 
@@ -221,12 +240,17 @@ def panel_tracks(root, data, out, w=42, h=38):
     for rec_id in EXAMPLES:
         path = root / 'round_shared_v1/tracks_v2' / (own_tag(rec_id) + '.h5')
         correct, valid = track_accuracy(path)
-        np.testing.assert_allclose(100 * correct.to_numpy().sum() / valid.to_numpy().sum(),
-                                   100 * data['own'][own_tag(rec_id)]['accuracy'])
-        pred = pd.read_hdf(path, 'pred_matched').reindex(index=valid.index, columns=valid.columns)
         pred_all = pd.read_hdf(path, 'pred_all').reindex(index=valid.index)
-        acc = 100 * correct.sum() / valid.sum().replace(0, np.nan)
-        cov = 100 * pred.notna().mean()
+        if rec_id == PAPER:  # full points per identity; coverage from the same strict-GT match of the same file
+            ident = lfp.per_identity(own_tag(PAPER), 'tracks_v2', 'round_shared_v1')
+            np.testing.assert_allclose(100 * ident.correct.sum() / ident.kept.sum(), pct(data['own'][own_tag(PAPER)]))
+            acc, cov = ident.full_points, ident.coverage
+        else:
+            np.testing.assert_allclose(100 * correct.to_numpy().sum() / valid.to_numpy().sum(),
+                                       100 * data['own'][own_tag(rec_id)]['accuracy'])
+            acc = 100 * correct.sum() / valid.sum().replace(0, np.nan)
+            pred = pd.read_hdf(path, 'pred_matched').reindex(index=valid.index, columns=valid.columns)
+            cov = 100 * pred.notna().mean()
         keep = (cov >= 90) & acc.notna()
         per[rec_id] = (path, acc, cov, keep, 100 * pred_all.notna().mean())
     low = min(min(90, 10 * np.floor(acc[keep].min() / 10)) for _, acc, _, keep, _ in per.values())
@@ -255,7 +279,7 @@ def panel_tracks(root, data, out, w=42, h=38):
             hist.set_ylabel('Tracks\n(%)', fontsize=6)
         else:
             ax.set_yticklabels([])
-        label = 'paper GT' if rec_id == PAPER else ''
+        label = 'paper GT, full points' if rec_id == PAPER else ''
         ax.text(.03, .04, f'{int(keep.sum())}/{int(acc.notna().sum())} identities', transform=ax.transAxes,
                 fontsize=6, color=INK2)
         tag = own_tag(rec_id)
@@ -289,7 +313,7 @@ def panel_consistency(data, out, w=58, h=50):
         for r in g.itertuples():
             note('i', 'consistency vs accuracy (tuning)' if rec_id in TUNING else 'consistency vs accuracy (not used '
                  'to select)', rec_id, round(r.accuracy, 4), r.tag, x=round(r.agreement, 4),
-                 label='paper GT' if rec_id == PAPER else '')
+                 label='paper GT, full points' if rec_id == PAPER else '')
     ax.set(xlabel='Propagation consistency (%)', ylabel='Accuracy (%)',
            xlim=(MIN_CONSISTENCY_PCT - .4, np.ceil(shown.agreement.max()) + .6),
            ylim=(5 * np.floor(shown.accuracy.min() / 5), 100.4))
@@ -337,7 +361,7 @@ def panel_transfer(data, out, w=56, h=50):
                 if s != t and lab_of(s) == r.training_lab and lab_of(t) == r.test_lab]
         note('j', f'transfer mean (sd {r.sd_accuracy_pct:.4f}) {r.training_lab}->{r.test_lab}', '',
              r.mean_accuracy_pct, tags, n=r.scored_pairs,
-             label='paper GT' if r.test_lab == 'Leifer' else '')
+             label='paper GT, full points' if r.test_lab == 'Leifer' else '')
     return save_panel(fig, out, 'fig3_j_transfer_by_lab', tight=False), pooled
 
 
@@ -361,9 +385,9 @@ def panel_volumes(data, out, name='fig3_k_training_volumes', labs=('Zimmer', 'Le
             means.append((j + offs[lab], cell.accuracy.mean()))
             for r in cell.itertuples():
                 note(letter, 'accuracy per recording x seed', r.recording, round(r.accuracy, 4), r.tag, x=v,
-                     label='paper GT' if r.recording == PAPER else '')
+                     label='paper GT, full points' if r.recording == PAPER else '')
             note(letter, f'{lab} mean', lab, round(cell.accuracy.mean(), 4), list(cell.tag), x=v, n=len(cell),
-                 label='paper GT' if lab == 'Leifer' else '')
+                 label='paper GT, full points' if lab == 'Leifer' else '')
         mx, my = zip(*means)
         ax.plot(mx, my, color=col, lw=.9, marker=MARKERS[lab], markersize=3, markerfacecolor='white',
                 markeredgewidth=.7, label=lab + (' (1 rec.)' if lab == 'Leifer' else ''))
@@ -412,7 +436,7 @@ def panel_pooled(data, out, delta=False, w=174, h=50):
         lab = lab_of(rec_id)
         col = LAB_COLORS[lab]
         base = r.own if delta else 0
-        label = 'paper GT' if rec_id == PAPER else ''
+        label = 'paper GT, full points' if rec_id == PAPER else ''
         if r.transfer:
             vals = np.array([a for a, _ in r.transfer.values()]) - base
             ax.plot([x - .2] * 2, [vals.min(), vals.max()], color='#9a9a9a', lw=.9, solid_capstyle='butt')

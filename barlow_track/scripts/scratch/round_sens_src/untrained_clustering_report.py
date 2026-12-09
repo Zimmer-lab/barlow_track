@@ -31,17 +31,30 @@ CELLS = {'labelprop': ('exp_results.jsonl', 'v2'),
          'hdbscan_excl': (f'exp_results_global_excl{DEFAULT}.jsonl', f'global_excl{DEFAULT}')}
 
 
+def _accuracy(r, variant):
+    """A record's accuracy (fraction); Leifer on the paper label in full points (all kept clicks, the paper's Leifer
+    number) from the cell's saved tracks in tracks_<variant>/, never the label's assigned-click jsonl accuracy."""
+    if r.get('lab') == 'leifer_stardist_strict':
+        raise ValueError(f"{r['tag']}: strict-label Leifer accuracy is not reported; use leifer_stardist_paper")
+    if r.get('lab') != 'leifer_stardist_paper':
+        return r['accuracy']
+    from barlow_track.scripts.paper_scripts.revision.leifer_full_points import full_points
+    return full_points(r['tag'], 'tracks_' + variant) / 100
+
+
 def untrained_accuracies(round_dir, records_file, label):
     """Accuracies of the round's trials on its own label (one per initialisation)."""
+    # label propagation records (exp_results.jsonl) were re-tracked with saved tracks into tracks_v2/
+    variant = 'v2' if records_file == 'exp_results.jsonl' else records_file[len('exp_results_'):-len('.jsonl')]
     out = []
     for tag, r in latest(os.path.join(round_dir, records_file)).items():
         if r.get('lab') == label and r.get('accuracy') is not None and re.search(r'_trial\d+_', tag):
-            out.append(r['accuracy'])
+            out.append(_accuracy(r, variant))
     return out
 
 
 def trained_accuracies(shared_round, name, label):
-    return [r['accuracy'] for r in load(shared_round, name, False).values() if r.get('lab') == label]
+    return [_accuracy(r, name) for r in load(shared_round, name, False).values() if r.get('lab') == label]
 
 
 def summarize(values):

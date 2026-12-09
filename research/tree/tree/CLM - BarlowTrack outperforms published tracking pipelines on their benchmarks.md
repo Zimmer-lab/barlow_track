@@ -17,7 +17,7 @@ BarlowTrack's zero-shot accuracy exceeds every published freely moving *C. elega
 
 ## Rationale
 
-Table 2: Leifer 97.4% vs ZephIR 94.5%*, CeNDeR 88.25%*, NeRVE 82.9%, fDNC 79.1%; Zimmer 97.3% vs tracklets 91.4%.
+Table 2: Leifer 97.4% vs ZephIR 94.5%*, CeNDeR 86.51%* (corrected 2026-12-09: 88.25% was CeNDeR's own C1 worm), NeRVE 82.9%, fDNC 79.1%; Zimmer 97.3% vs tracklets 91.4%.
 
 ## Scope
 

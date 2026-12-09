@@ -22,7 +22,7 @@ Table 2, other rows: published accuracies on the Leifer dataset (NeRVE, fDNC, Ce
 
 ## Results
 
-Leifer: NeRVE 82.9%, fDNC 79.1%, CeNDeR 88.25%*, ZephIR 94.5%* (* needs partial GT annotation) vs BarlowTrack 97.4%. Zimmer tracklet method: Zimmer 91.4%, Flavell 3.5% (near noise, Fig. S1d broken axis), vs BarlowTrack 97.3% and 96.7%.
+Leifer: NeRVE 82.9%, fDNC 79.1%, CeNDeR 86.51%* (corrected 2026-12-09: 88.25% was CeNDeR's own C1 worm), ZephIR 94.5%* (* needs partial GT annotation) vs BarlowTrack 97.4%. Zimmer tracklet method: Zimmer 91.4%, Flavell 3.5% (near noise, Fig. S1d broken axis), vs BarlowTrack 97.3% and 96.7%.
 
 ## Conclusion
 

@@ -275,8 +275,9 @@ the papers; every paper uses its own metric, so they are not directly comparable
   experiment (`e2_wa_nerve.py`).
 - **Method:** detection, then a supervised multi-class neuron-recognition network trained on human-annotated
   volumes of the same recording.
-- **Accuracy:** "above 80%" tracking on their own data. Our preprint quotes 88.25%* on NeRVE (needs annotation);
-  we did not re-verify that number in this search.
+- **Accuracy:** "above 80%" tracking on their own data. Our preprint quoted 88.25%*, but that is CeNDeR on its
+  own C1 worm (30 training volumes). On NeRVE (Leifer worm 1) it reports 86.51% with 130 annotated training volumes,
+  tested on the other 1,222 (Wu et al. 2022, Table 4 / Fig 8E; verified 2026-12-09). The paper table now says 86.51%.
 - **Fit:** quote only. It is supervised per recording and tuned to their 1024x1024x18 data.
 
 ## 10. BrainAlignNet + ANTSUN 2.0 (Flavell lab)

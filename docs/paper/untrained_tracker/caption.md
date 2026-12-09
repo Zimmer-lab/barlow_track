@@ -30,8 +30,11 @@ means from (a), untrained to trained (thin lines), and their mean over the 12 re
 
 - Held out: training adds 10.8 pt with label propagation and 18.9 pt with HDBSCAN; label propagation beats HDBSCAN
   by 11.0 pt on untrained networks and 2.9 pt on trained ones.
-- Training improves every recording under both trackers (smallest: Flavell 03-16-03, +1.9 pt with label propagation;
-  largest: Flavell 03-30-01, +36.8 / +47.4 pt).
+- Training improves every recording under both trackers. Smallest gain: Zimmer 1123, +1.2 pt with label propagation
+  and +2.1 pt with HDBSCAN (tuning, one trained network); among the held-out recordings, Flavell 03-16-03, +1.9 pt.
+  Largest: Flavell 03-30-01, +36.8 / +47.4 pt.
+- Label propagation beats HDBSCAN on all 12 recordings, with both untrained and trained networks. With trained
+  networks the gap ranges from 0.8 pt (Leifer) to 18.8 pt (Samuel 137).
 - Spread over networks: trained 0.1–0.5 pt SD with label propagation, untrained 0.6–8.2 pt.
 - With per-volume exclusivity added to HDBSCAN (`untrained_clustering.tsv` on the cluster) the pattern is the same
   (held-out means: untrained 77.9, trained 95.7).

@@ -1,6 +1,6 @@
 variant,recording,name,lab,split,hdbscan_setting,accuracy,n,delta_vs_v2,n_paired
 v2,zimmer_1128,Zimmer 1128,Zimmer,not_selected,,98.678,5,0.000,5
-v2,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,96.230,5,0.000,5
+v2,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,92.161,5,0.000,5
 v2,flavell,Flavell 03-31-01,Flavell,not_selected,,97.196,5,0.000,5
 v2,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,,98.679,5,0.000,5
 v2,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,,97.990,5,0.000,5
@@ -12,7 +12,7 @@ v2,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,,97.332,1,0.000,1
 v2,samuel_137,Samuel 137,Samuel,tuning,,93.776,1,0.000,1
 v2,samuel_184,Samuel 184,Samuel,tuning,,97.718,1,0.000,1
 v2_noE2,zimmer_1128,Zimmer 1128,Zimmer,not_selected,,98.612,5,-0.067,5
-v2_noE2,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,96.613,5,0.383,5
+v2_noE2,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,92.530,5,0.368,5
 v2_noE2,flavell,Flavell 03-31-01,Flavell,not_selected,,97.044,5,-0.152,5
 v2_noE2,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,,98.457,5,-0.222,5
 v2_noE2,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,,97.893,5,-0.098,5
@@ -24,7 +24,7 @@ v2_noE2,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,,97.649,1,0.317,1
 v2_noE2,samuel_137,Samuel 137,Samuel,tuning,,91.855,1,-1.921,1
 v2_noE2,samuel_184,Samuel 184,Samuel,tuning,,97.390,1,-0.328,1
 v2_noE3,zimmer_1128,Zimmer 1128,Zimmer,not_selected,,98.518,5,-0.160,5
-v2_noE3,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,96.253,5,0.023,5
+v2_noE3,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,92.184,5,0.022,5
 v2_noE3,flavell,Flavell 03-31-01,Flavell,not_selected,,97.086,5,-0.109,5
 v2_noE3,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,,98.650,5,-0.029,5
 v2_noE3,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,,98.017,5,0.027,5
@@ -36,7 +36,7 @@ v2_noE3,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,,97.102,1,-0.230,1
 v2_noE3,samuel_137,Samuel 137,Samuel,tuning,,93.222,1,-0.554,1
 v2_noE3,samuel_184,Samuel 184,Samuel,tuning,,97.534,1,-0.184,1
 v2_noexcl,zimmer_1128,Zimmer 1128,Zimmer,not_selected,,98.181,5,-0.497,5
-v2_noexcl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,96.231,5,0.001,5
+v2_noexcl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,,92.162,5,0.001,5
 v2_noexcl,flavell,Flavell 03-31-01,Flavell,not_selected,,95.509,5,-1.687,5
 v2_noexcl,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,,97.191,5,-1.488,5
 v2_noexcl,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,,97.597,5,-0.393,5
@@ -48,7 +48,7 @@ v2_noexcl,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,,96.795,1,-0.537,1
 v2_noexcl,samuel_137,Samuel 137,Samuel,tuning,,84.868,1,-8.909,1
 v2_noexcl,samuel_184,Samuel 184,Samuel,tuning,,94.317,1,-3.401,1
 global,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.02,96.980,5,-1.698,5
-global,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,95.439,5,-0.791,5
+global,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,91.400,5,-0.761,5
 global,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.5_ms0.02,92.934,5,-4.262,5
 global,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,96.559,5,-2.120,5
 global,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.02,95.697,5,-2.293,5
@@ -60,7 +60,7 @@ global,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0.02,94.622,
 global,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,74.948,1,-18.829,1
 global,samuel_184,Samuel 184,Samuel,tuning,_mcs0.5_ms0.02,89.476,1,-8.242,1
 global_soft,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.02,97.356,5,-1.322,5
-global_soft,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,95.425,5,-0.805,5
+global_soft,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,91.387,5,-0.775,5
 global_soft,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.5_ms0.02,93.845,5,-3.350,5
 global_soft,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,97.280,5,-1.399,5
 global_soft,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.02,95.977,5,-2.014,5
@@ -72,7 +72,7 @@ global_soft,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0.02,95
 global_soft,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,77.238,1,-16.538,1
 global_soft,samuel_184,Samuel 184,Samuel,tuning,_mcs0.5_ms0.02,92.844,1,-4.874,1
 global_excl_hard,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.02,96.526,5,-2.152,5
-global_excl_hard,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,95.268,5,-0.962,5
+global_excl_hard,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,91.236,5,-0.926,5
 global_excl_hard,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.5_ms0.02,92.941,5,-4.255,5
 global_excl_hard,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,96.649,5,-2.030,5
 global_excl_hard,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.02,95.778,5,-2.213,5
@@ -84,7 +84,7 @@ global_excl_hard,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0.
 global_excl_hard,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,76.279,1,-17.498,1
 global_excl_hard,samuel_184,Samuel 184,Samuel,tuning,_mcs0.5_ms0.02,90.004,1,-7.714,1
 global_excl,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.02,97.105,5,-1.573,5
-global_excl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,95.315,5,-0.915,5
+global_excl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.02,91.281,5,-0.881,5
 global_excl,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.5_ms0.02,94.366,5,-2.830,5
 global_excl,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,97.551,5,-1.128,5
 global_excl,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.02,95.971,5,-2.019,5
@@ -96,7 +96,7 @@ global_excl,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0.02,95
 global_excl,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,78.486,1,-15.291,1
 global_excl,samuel_184,Samuel 184,Samuel,tuning,_mcs0.5_ms0.02,93.821,1,-3.897,1
 tuned_global,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.05,97.389,1,-1.209,1
-tuned_global,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,94.781,1,-1.695,1
+tuned_global,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,90.767,1,-1.631,1
 tuned_global,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.25_ms0.05,90.740,1,-6.875,1
 tuned_global,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,94.418,1,-3.665,1
 tuned_global,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.05,96.213,1,-1.711,1
@@ -108,7 +108,7 @@ tuned_global,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0.005,
 tuned_global,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,74.948,1,-18.829,1
 tuned_global,samuel_184,Samuel 184,Samuel,tuning,_mcs0.25_ms0.05,89.941,1,-7.777,1
 tuned_global_soft,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.05,97.476,1,-1.122,1
-tuned_global_soft,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,94.758,1,-1.718,1
+tuned_global_soft,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,90.745,1,-1.653,1
 tuned_global_soft,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.25_ms0.05,92.212,1,-5.403,1
 tuned_global_soft,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,95.700,1,-2.383,1
 tuned_global_soft,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.05,96.600,1,-1.324,1
@@ -120,7 +120,7 @@ tuned_global_soft,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.5_ms0
 tuned_global_soft,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,77.238,1,-16.538,1
 tuned_global_soft,samuel_184,Samuel 184,Samuel,tuning,_mcs0.25_ms0.05,92.941,1,-4.777,1
 tuned_global_excl_hard,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.05,97.187,1,-1.411,1
-tuned_global_excl_hard,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,94.714,1,-1.762,1
+tuned_global_excl_hard,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,90.700,1,-1.698,1
 tuned_global_excl_hard,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.25_ms0.05,92.036,1,-5.579,1
 tuned_global_excl_hard,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,95.027,1,-3.056,1
 tuned_global_excl_hard,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.05,96.226,1,-1.698,1
@@ -132,7 +132,7 @@ tuned_global_excl_hard,flavell_2022033002,Flavell 03-30-02,Flavell,tuning,_mcs0.
 tuned_global_excl_hard,samuel_137,Samuel 137,Samuel,tuning,_mcs0.5_ms0.02,76.279,1,-17.498,1
 tuned_global_excl_hard,samuel_184,Samuel 184,Samuel,tuning,_mcs0.25_ms0.05,91.097,1,-6.621,1
 tuned_global_excl,zimmer_1128,Zimmer 1128,Zimmer,not_selected,_mcs0.5_ms0.05,97.274,1,-1.324,1
-tuned_global_excl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,94.785,1,-1.691,1
+tuned_global_excl,leifer_stardist_paper,Leifer worm 1,Leifer,not_selected,_mcs0.5_ms0.05,90.771,1,-1.627,1
 tuned_global_excl,flavell,Flavell 03-31-01,Flavell,not_selected,_mcs0.25_ms0.05,92.590,1,-5.025,1
 tuned_global_excl,flavell_2022031603,Flavell 03-16-03,Flavell,not_selected,_mcs0.5_ms0.02,96.155,1,-1.928,1
 tuned_global_excl,flavell_2022033001,Flavell 03-30-01,Flavell,not_selected,_mcs0.5_ms0.05,96.822,1,-1.102,1

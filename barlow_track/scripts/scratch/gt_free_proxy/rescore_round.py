@@ -128,6 +128,18 @@ def relabel_cell(rec, old, new, datasets=None):
     return rec['tag'][:len(rec['tag']) - len(old)] + new, kw
 
 
+def same_label_kwargs(rec):
+    """evaluate_trained_checkpoint keywords re-tracking a recorded cell on its own label: its GT, its cached embedding
+    (emb_path may name another label's file, e.g. pooled cells share the strict-label embedding) and a recorded
+    visnet_z_scale override (required for networks trained on several recordings, e.g. the pooled round)."""
+    kw = dict(cell_kwargs(rec), gt=rec.get('gt'))
+    if rec.get('emb_path') and os.path.exists(rec['emb_path']):
+        kw['emb_file'] = rec['emb_path']
+    if rec.get('visnet_z_scale_override'):
+        kw['visnet_z_scale'] = rec['visnet_z_scale']
+    return kw
+
+
 def source_cells(a, rd):
     labs = a.labs
     if a.relabel:
@@ -147,7 +159,7 @@ def run_shard(a, shard):
     from barlow_track.scripts.eval_accuracy import evaluate_trained_checkpoint
     n_fail = 0
     for c in mine:
-        tag, kw = relabel_cell(c, *a.relabel) if a.relabel else (c['tag'], dict(cell_kwargs(c), gt=c.get('gt')))
+        tag, kw = relabel_cell(c, *a.relabel) if a.relabel else (c['tag'], same_label_kwargs(c))
         tracks = os.path.join(tracks_dir, f'{tag}.h5')
         done = latest_records(out_jsonl).get(tag)
         if done is not None and done.get('accuracy') is not None and os.path.exists(tracks):

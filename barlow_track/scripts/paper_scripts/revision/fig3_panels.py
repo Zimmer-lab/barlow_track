@@ -2,7 +2,9 @@
 
 Reuses the loaders of figure3_benchmark.py (the one-file preview) and the shared panel_style module. Differences from
 the preview: Leifer uses the paper GT (leifer_stardist_paper) wherever it is scored (example tracks, consistency,
-training volumes, pooled training); the transfer matrix only exists on the strict label and is flagged. New panels:
+training volumes, pooled training, and the transfer matrix: the 11 transfers onto Leifer were rescored on the paper
+GT from their cached embeddings, rescore_round.py --relabel, 2026-12-09; the Leifer network was trained on the same
+project, whose training never reads GT, so its transfers onto other recordings carry the strict name only). New panels:
 pooled training on the six tuning recordings, and the Leifer training-volume grid inside the volume panel.
 
 Outputs (docs/paper/panels/fig3/): one SVG + PNG per panel, layout.svg/.png, numbers.csv (every plotted value with
@@ -26,7 +28,7 @@ from barlow_track.scripts.paper_scripts.revision.panel_style import (
     INK, INK2, GRID, LAB_COLORS, MM, NAMES, NOT_SELECTED, TUNING, compose_layout, lab_of, panel_figure, save_panel)
 
 STRICT, PAPER = 'leifer_stardist_strict', 'leifer_stardist_paper'
-# the 12 benchmark recordings, Leifer on the paper GT; transfers exist only on STRICT
+# the 12 benchmark recordings, Leifer on the paper GT (transfers onto Leifer rescored on it)
 RECORDINGS = ['zimmer_1128', 'zimmer_1123', 'zimmer_1210', PAPER,
               'flavell', 'flavell_2022031603', 'flavell_2022033001', 'flavell_2022032402', 'flavell_2022033002',
               'samuel', 'samuel_137', 'samuel_184']
@@ -70,6 +72,7 @@ def load(root):
     pooled = scores(root / 'round_pooled_tuning6' / 'exp_results_pooled_v2.jsonl')
     leifer_volume = scores(root / 'round_sens_volume_leifer_stardist_paper' / 'exp_results.jsonl')
     matrix, consistency_strict, sizes_preview = load_results(root)
+    matrix = paper_matrix(matrix, own, transfer)
     ref = own[own_tag('zimmer_1128')]['train_config']
 
     # consistency vs accuracy (panel i), Leifer on the paper GT; consistency itself is label-free
@@ -141,13 +144,37 @@ def load(root):
                 own59=own59)
 
 
+def transfer_tag(source, target):
+    """Tag of a transfer cell; the Leifer network is recorded under the strict name (its training reads no GT)."""
+    return f"transfer_t59_{STRICT if source == PAPER else source}_on_{target}"
+
+
+def paper_matrix(matrix, own, transfer):
+    """The preview's transfer matrix with Leifer as a test recording on the paper GT (rows and columns renamed)."""
+    m = matrix.rename(index={STRICT: PAPER}, columns={STRICT: PAPER})
+    for src in m.index:
+        if src == PAPER:
+            rec = own[own_tag(PAPER)]
+        else:
+            rec = transfer[transfer_tag(src, PAPER)]
+            strict = transfer[transfer_tag(src, STRICT)]  # the cell it rescores: same network and embedding
+            if (rec.get('rescore_tag'), rec.get('relabel_of'), rec['gt_matching'], rec['lab']) != \
+                    (strict['tag'], STRICT, 'gt_valid', PAPER) or not rec['weights'].endswith(f'/{src}/resnet50.pth') \
+                    or (rec['weights'], rec['emb_path'], rec['visnet_z_scale']) != \
+                    (strict['weights'], strict['emb_path'], strict['visnet_z_scale']):
+                raise ValueError(f'Unexpected paper-GT transfer metadata for {src}')
+        m.loc[src, PAPER] = 100 * rec['accuracy']
+    if m.loc[[r for r in m.index if r != PAPER], PAPER].isna().any():
+        raise ValueError('Missing paper-GT transfers onto Leifer')
+    return m
+
+
 def transfers_onto(data, target, sources=TUNING):
-    """Single-recording transfers from tuning recordings onto target (Leifer: strict label only)."""
-    tgt = STRICT if target == PAPER else target
+    """Single-recording transfers from tuning recordings onto target (Leifer on the paper GT)."""
     out = {}
     for src in sources:
-        if src != tgt:
-            tag = f'transfer_t59_{src}_on_{tgt}'
+        if src != target:
+            tag = transfer_tag(src, target)
             out[src] = (100 * data['transfer'][tag]['accuracy'], tag)
     return out
 
@@ -286,7 +313,7 @@ def panel_transfer(data, out, w=56, h=50):
     cmap = plt.get_cmap('viridis').copy()
     cmap.set_bad('white')
     im = ax.imshow(values, cmap=cmap, vmin=np.floor(values.min().min()), vmax=np.ceil(values.max().max()))
-    ticks = [f'{lab}†' if lab == 'Leifer' else lab for lab in labs]
+    ticks = labs
     ax.set(xticks=range(4), yticks=range(4), xticklabels=ticks, yticklabels=ticks, xlabel='Test lab',
            ylabel='Training lab')
     ax.tick_params(length=0)
@@ -304,14 +331,13 @@ def panel_transfer(data, out, w=56, h=50):
     cb.set_label('Accuracy (%)', fontsize=6, labelpad=2)
     cb.ax.tick_params(labelsize=6, length=2)
     cb.outline.set_visible(False)
-    fig.text(1 / w, 1.2 / h, '† Leifer: strict GT (transfers not scored on paper GT)', fontsize=6, color=INK2)
     m = data['matrix']
     for r in pooled[pooled.scored_pairs > 0].itertuples():
-        tags = [f'transfer_t59_{s}_on_{t}' for s in m.index for t in m.columns
+        tags = [transfer_tag(s, t) for s in m.index for t in m.columns
                 if s != t and lab_of(s) == r.training_lab and lab_of(t) == r.test_lab]
         note('j', f'transfer mean (sd {r.sd_accuracy_pct:.4f}) {r.training_lab}->{r.test_lab}', '',
              r.mean_accuracy_pct, tags, n=r.scored_pairs,
-             label='strict GT' if 'Leifer' in (r.training_lab, r.test_lab) else '')
+             label='paper GT' if r.test_lab == 'Leifer' else '')
     return save_panel(fig, out, 'fig3_j_transfer_by_lab', tight=False), pooled
 
 
@@ -354,8 +380,8 @@ def panel_volumes(data, out, name='fig3_k_training_volumes', labs=('Zimmer', 'Le
 def pooled_table(data):
     p = data['pooled'].groupby(['recording', 'volumes'])
     rows = []
-    for rec_id in RECORDINGS + [STRICT]:
-        tr = transfers_onto(data, rec_id) if rec_id != PAPER else {}
+    for rec_id in RECORDINGS:
+        tr = transfers_onto(data, rec_id)
         own, own_tags = data['own59'][rec_id]
         row = dict(recording=rec_id, group='tuning' if rec_id in TUNING else 'not_selected',
                    own=own, own_n=len(own_tags), own_tags=own_tags,
@@ -374,7 +400,7 @@ def pooled_table(data):
 
 def panel_pooled(data, out, delta=False, w=174, h=50):
     T = pooled_table(data)
-    order_ns = ['zimmer_1128', PAPER, STRICT, 'flavell', 'flavell_2022031603', 'flavell_2022033001', 'samuel']
+    order_ns = ['zimmer_1128', PAPER, 'flavell', 'flavell_2022031603', 'flavell_2022033001', 'samuel']
     order_t = ['zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_2022033002', 'samuel_137', 'samuel_184']
     xs = {r: i for i, r in enumerate(order_ns)}
     xs.update({r: len(order_ns) + .7 + i for i, r in enumerate(order_t)})
@@ -386,7 +412,7 @@ def panel_pooled(data, out, delta=False, w=174, h=50):
         lab = lab_of(rec_id)
         col = LAB_COLORS[lab]
         base = r.own if delta else 0
-        label = 'strict GT' if rec_id == STRICT else ('paper GT' if rec_id == PAPER else '')
+        label = 'paper GT' if rec_id == PAPER else ''
         if r.transfer:
             vals = np.array([a for a, _ in r.transfer.values()]) - base
             ax.plot([x - .2] * 2, [vals.min(), vals.max()], color='#9a9a9a', lw=.9, solid_capstyle='butt')
@@ -412,10 +438,7 @@ def panel_pooled(data, out, delta=False, w=174, h=50):
     ax.set_axisbelow(True)
     ticks = sorted(xs, key=xs.get)
     ax.set_xticks([xs[t] for t in ticks])
-    ax.set_xticklabels([short(t) + ('†' if t == STRICT else '') for t in ticks], fontsize=6, linespacing=1.0)
-    for t, lbl in zip(ticks, ax.get_xticklabels()):
-        if t == STRICT:
-            lbl.set_color(INK2)
+    ax.set_xticklabels([short(t) for t in ticks], fontsize=6, linespacing=1.0)
     ax.set_xlim(-.5, max(xs.values()) + .5)
     ax.tick_params(axis='x', length=0)
     y0, y1 = ax.get_ylim()
@@ -434,8 +457,6 @@ def panel_pooled(data, out, delta=False, w=174, h=50):
                       label='Pooled, 16 volumes/rec.')]
     fig.legend(handles=handles, loc='upper left', bbox_to_anchor=((w - 34) / w, (h - 3) / h), frameon=False,
                fontsize=6, handlelength=1.4, handletextpad=.4, labelspacing=.8)
-    fig.text((w - 34) / w, 2 / h, '† Leifer strict GT: the only\nLeifer label with transfers;\n'
-             'paper-GT column has no\ntransfer range.', fontsize=6, color=INK2, va='bottom')
     name = 'fig3_l_pooled_training_delta_alt' if delta else 'fig3_l_pooled_training'
     return save_panel(fig, out, name, tight=False), T
 
@@ -445,18 +466,10 @@ def panel_pooled(data, out, delta=False, w=174, h=50):
 def summaries(data, T, transfer_by_lab, shown):
     lines = []
     ns = [r for r in NOT_SELECTED]
-    ns5 = [r for r in NOT_SELECTED if r != PAPER]
     f = lambda rows, col: T.loc[rows, col].astype(float).mean()
-    lines.append(('pooled371 mean, 6 not-selected (Leifer paper)', f(ns, 'pooled371')))
-    lines.append(('pooled16 mean, 6 not-selected (Leifer paper)', f(ns, 'pooled16')))
-    lines.append(('own mean, 6 not-selected (Leifer paper)', f(ns, 'own')))
-    lines.append(('transfer mean, 5 not-selected (no Leifer)', f(ns5, 'tr_mean')))
-    ns_strict = ns5 + [STRICT]
-    for col in ('pooled371', 'pooled16', 'own', 'tr_mean'):
-        lines.append((f'{col} mean, 6 not-selected (Leifer strict)', f(ns_strict, col)))
     for col in ('pooled371', 'pooled16', 'own', 'tr_min', 'tr_mean', 'tr_max'):
-        lines.append((f'{col} mean, 5 not-selected (no Leifer)', f(ns5, col)))
-    for col in ('pooled371', 'pooled16', 'pooled64', 'pooled128', 'own', 'tr_mean'):
+        lines.append((f'{col} mean, 6 not-selected (Leifer paper)', f(ns, col)))
+    for col in ('pooled371', 'pooled16', 'pooled64', 'pooled128', 'own', 'tr_min', 'tr_mean', 'tr_max'):
         lines.append((f'{col} mean, 6 tuning', f(TUNING, col)))
     for col in ('pooled64', 'pooled128'):
         lines.append((f'{col} mean, 6 not-selected (Leifer paper)', f(ns, col)))

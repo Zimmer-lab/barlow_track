@@ -12,13 +12,14 @@ cd docs/paper/panels/fig3 && inkscape layout.svg --export-type=png --export-file
 Each panel is an SVG with editable text, 7 pt (6 pt ticks), at its final size (saved with `tight=False`, so the sizes
 below are exact). `layout.svg` is the starting arrangement at 174 × 185 mm. The letters are provisional.
 
-`numbers.csv` lists every plotted value with its source tag(s) and the GT label: 1,144 rows, a–l. Each of the 694
-accuracy values in panels i–l was re-checked against the raw jsonl (last line per tag, no filtering), and all match.
+`numbers.csv` lists every plotted value with its source tag(s) and the GT label: 1,137 rows, a–l (2026-12-09, after
+the Leifer transfer rescore; the earlier 694 accuracy values of panels i–l were re-checked against the raw jsonl).
 Panels e–h come from the saved track files; the overall accuracy of each file reproduces its jsonl record exactly.
 `pooled_per_recording.csv` and `pooled_summary.csv` hold the panel l table and its group means.
 
 All accuracies use label propagation v2 (50 seeds). Leifer uses the paper GT (`leifer_stardist_paper`, `gt_valid`)
-wherever it is scored. The only exception is panel j, which has transfers on the strict label only; see Open issues.
+everywhere, including the transfers onto Leifer (rescored 2026-12-09 from their cached embeddings with
+`rescore_round.py --records exp_results_transfer_v2.jsonl --relabel leifer_stardist_strict=leifer_stardist_paper`).
 
 Wording: "used to select the recipe" (TUNING) vs "not used to select the recipe" (NOT_SELECTED). Do not say "held
 out": all 12 recordings were in earlier per-recording GT searches.
@@ -50,36 +51,28 @@ The Leifer image is the same for both GT labels. The frame is in the lab colour.
   - Open markers: the selected recipes on the not-selected recordings.
 - **Leifer:** 8 evaluations, with accuracy on the paper GT. Consistency does not depend on the label (both labels
   share the embedding; agree_mean is equal to within 0.1 pt).
-- **Open issue:** the preprint's panel g was *validation loss* vs accuracy. This follows the preview, which plots
-  propagation consistency. Decide which one goes in the paper.
+- **Decided (2026-12-09):** propagation consistency, not the preprint's validation loss.
 
 ## j `fig3_j_transfer_by_lab.svg`, 56 × 50 mm
 - **Source:** `round_shared_v1/exp_results_transfer_v2.jsonl`, tags `transfer_t59_<src>_on_<tgt>`.
   - 132/132 directed pairs.
   - Each cell is the mean ± sample SD over recording pairs. Same-recording pairs are excluded.
   - The Leifer→Leifer cell is empty.
-- **Leifer row and column are on `leifer_stardist_strict`** (marked † in the panel): 11 transfers from Leifer and
-  11 onto it. No transfers were scored on the paper GT, so this panel is the one place where Leifer is not on the
-  paper GT.
-  - On the targets where both labels exist, strict scores ~2.5 pt lower than paper (trial 59: 94.08 vs 96.48).
-  - So the "→ Leifer" column (93.6 ± 0.2 from Zimmer, 93.6 ± 0.1 from Flavell, 93.7 ± 0.2 from Samuel) is not
-    comparable to the paper-GT Leifer numbers elsewhere in the figure.
-  - The "Leifer →" row is scored on other labs' GT, so its values are valid. Only the training network is the
-    strict-label trial 59 network, which is the same network.
+- **Leifer:** the column (test on Leifer) is on the paper GT: 11 rescored cells
+  `transfer_t59_<src>_on_leifer_stardist_paper`, same networks and embeddings as the strict cells, ~2.4 pt higher.
+  The row (Leifer network tested elsewhere) is scored on the other labs' GT; that network is recorded under the strict
+  name (`transfer_t59_leifer_stardist_strict_on_<tgt>`) because its training never reads GT.
 - **Cell values (mean ± SD, n):**
 
-  | Training ↓ / Test → | Zimmer | Leifer† | Flavell | Samuel |
+  | Training ↓ / Test → | Zimmer | Leifer | Flavell | Samuel |
   |---|---|---|---|---|
-  | Zimmer | 97.0 ± 1.9 (6) | 93.6 ± 0.2 (3) | 96.5 ± 1.2 (15) | 93.1 ± 3.9 (9) |
+  | Zimmer | 97.0 ± 1.9 (6) | 96.0 ± 0.2 (3) | 96.5 ± 1.2 (15) | 93.1 ± 3.9 (9) |
   | Leifer | 97.0 ± 2.4 (3) | – | 97.3 ± 0.9 (5) | 95.5 ± 3.0 (3) |
-  | Flavell | 96.3 ± 1.9 (15) | 93.6 ± 0.1 (5) | 97.5 ± 0.9 (20) | 92.5 ± 4.1 (15) |
-  | Samuel | 96.9 ± 2.1 (9) | 93.7 ± 0.2 (3) | 97.4 ± 0.8 (15) | 96.4 ± 2.4 (6) |
-
-- **To fix it properly:** rescore the 11 transfers onto Leifer on `leifer_stardist_paper`. They reuse the cached
-  embeddings, so only label propagation and matching run. This was not launched.
+  | Flavell | 96.3 ± 1.9 (15) | 96.0 ± 0.1 (5) | 97.5 ± 0.9 (20) | 92.5 ± 4.1 (15) |
+  | Samuel | 96.9 ± 2.1 (9) | 96.0 ± 0.2 (3) | 97.4 ± 0.8 (15) | 96.4 ± 2.4 (6) |
 
 ## k `fig3_k_training_volumes.svg`, 58 × 50 mm
-**Decision: Leifer goes inside this panel, as a fourth lab, rather than in a separate panel k.**
+**Decided (2026-12-09): Leifer goes inside this panel, as a fourth lab.**
 - The recipe (trial 59) is the same and the volume grid is the same.
 - The code checks that every cell's train_config equals that recording's trial 59 config, apart from num_frames,
   seed and paths.
@@ -110,8 +103,6 @@ Leifer range: 16 volumes 95.83–95.87, 1000 volumes 96.43–96.82.
   the caption.
 - The Leifer cell at 371 volumes / seed 769243397 has the trial 59 configuration. It scores 96.73 vs 96.48 for
   trial 59 itself. This is a retrain, so it shows GPU nondeterminism and is not a contradiction.
-- Alternative: drop Leifer here and put it in its own small panel (~40 × 50 mm) next to k. The code supports this
-  through the `labs=` argument of `panel_volumes`.
 
 ## l `fig3_l_pooled_training.svg`, 174 × 50 mm (main)
 **Data.**
@@ -140,17 +131,13 @@ It shows the intended message:
   never worse than the worst source.
 - Pooling is not shown as the thing that makes the recipe generalize.
 
-**Leifer.** Leifer appears twice:
-- "Leifer worm 1" on the paper GT: own and pooled only, with no transfer range.
-- "Leifer worm 1†" on the strict GT: the only label with all three comparisons.
+**Leifer** is on the paper GT, with all three comparisons (one column).
 
 **Numbers a caption would quote** (mean over recordings; the pooled value is the mean of 3 seeds per recording):
 
 | Set | Pooled 371 | Pooled 16 | Own | Transfer from tuning recordings |
 |---|---|---|---|---|
-| 6 not-selected (Leifer paper) | **97.81** | **97.10** | **97.99** | – (no paper-GT transfers) |
-| 5 not-selected, no Leifer | 98.15 | 97.36 | 98.34 | mean 97.72 (worst 96.91, best 98.37); cross-lab only 97.43 |
-| 6 not-selected (Leifer strict) | 97.42 | 96.71 | 97.57 | 97.05 |
+| 6 not-selected (Leifer paper) | **97.81** | **97.10** | **97.99** | mean **97.44** (worst 96.74, best 98.01); cross-lab only 97.20 |
 | 6 tuning (pooled saw the target) | **96.25** | **94.66** | **96.60** | **94.80** (other 5 tuning sources) |
 
 Per recording, pooled 371 vs the worst / mean / best transfer source:
@@ -162,15 +149,15 @@ Per recording, pooled 371 vs the worst / mean / best transfer source:
 | Flavell 03-16-03 | 98.54 | 97.93 | 98.36 | 98.90 |
 | Flavell 03-30-01 | 98.14 | 97.21 | 97.81 | 98.30 |
 | Samuel 153 | 98.64 | 96.66 | 97.78 | 98.80 |
-| Leifer worm 1 (strict) | 93.72 | 93.49 | 93.68 | 93.84 |
+| Leifer worm 1 | 96.09 | 95.85 | 96.06 | 96.22 |
 
-- The worst source is Zimmer 1210 for 4 of the 5 non-Leifer targets. For Zimmer 1128 it is Flavell 03-30-02.
+- The worst source is Zimmer 1210 for 4 of the 6 targets; Flavell 03-30-02 for Zimmer 1128, Samuel 184 for Leifer.
 - On the tuning recordings, pooled beats the mean transfer by +1.45 pt. Most of this comes from Samuel 137 (94.10
   vs 89.80) and Samuel 184 (97.46 vs 93.96).
 - Per-volume pooled means over the 6 not-selected: 97.10 / 97.61 / 97.65 / 97.81 at 16 / 64 / 128 / 371.
 - Per-volume pooled means over the 6 tuning: 94.66 / 95.61 / 95.78 / 96.25.
 
-**Alternative: `fig3_l_pooled_training_delta_alt.svg` (174 × 50 mm).** This is the same panel with each value
+**Decided (2026-12-09): absolute accuracy.** Not used: `fig3_l_pooled_training_delta_alt.svg` (174 × 50 mm). This is the same panel with each value
 minus the own-recording accuracy, so own = 0.
 - It removes the differences between recordings (Leifer at 93–96 vs Samuel at 99) and makes "pooled ≈ own, transfer
   0–2.5 pt below" readable at a glance.
@@ -179,7 +166,7 @@ minus the own-recording accuracy, so own = 0.
 - A second option, not drawn: a small companion plot of pooled accuracy vs volumes/recording (the per-volume means
   above). I left it out so pooling does not take two panels' worth of emphasis.
 
-**Open issues.**
+**Caption must say (decided 2026-12-09):**
 - **Crop size:** the pooled network used `target_sz_z: 8` for all six recordings. Flavell's own trial 59 and the
   Flavell-source transfers use 16. This may understate pooled performance on Flavell targets. Pooled is below own on 4
   of the 5 Flavell recordings, by −0.14 to −0.86 pt (03-24-02 −0.86, 03-30-02 −0.64, 03-31-01 −0.24,
@@ -191,10 +178,9 @@ minus the own-recording accuracy, so own = 0.
 
 ---
 
-## Palette note (for `panel_style.py`, not edited)
+## Palette note (decided 2026-12-09: keep the colours; readers use their own colour tools)
 `LAB_COLORS` fails a colour-vision check:
 - Leifer orange #ed8519 vs Flavell green #299735 have protanopia ΔE 3.4 (validator floor 6–8).
 - Zimmer #4c79a7 is below the chroma floor.
 
-The panels add marker shape as secondary encoding: Zimmer ○, Leifer ◇, Flavell □, Samuel △. Option: change Leifer
-or Flavell in `panel_style.py` for all figures.
+The panels add marker shape as secondary encoding: Zimmer ○, Leifer ◇, Flavell □, Samuel △.

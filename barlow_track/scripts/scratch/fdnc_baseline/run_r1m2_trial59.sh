@@ -5,6 +5,8 @@
 # 5-template vote; the convention is picked afterwards by fDNC's mean match probability (fdnc_paired_table.py).
 # Detections = the revision's: project source every segmented object; Flavell every NWB detection
 # (--nwb_objects all, GT mapped to mask labels by centroid); Samuel the NWB GT objects (oracle).
+# Outputs (this run wrote to ~/.cache on the analysis machine) were copied 2026-12-10 to
+# /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/fdnc_local_runs/ (whole ~/.cache/barlow_scratch/fdnc, incl. the reused leifer/ and top-level runs).
 set -u
 cd /home/charles/Current_work/repos/barlow_track
 OUT=/home/charles/.cache/barlow_scratch/fdnc/r1m2_trial59

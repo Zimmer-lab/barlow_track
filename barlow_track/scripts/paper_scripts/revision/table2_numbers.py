@@ -4,8 +4,8 @@ Rows and sources (all accuracies in %):
 - BarlowTrack (Label Propagation): docs/paper/panels/supp_tracker/t3_per_recording.csv, variant v2 (mean over the
   five trial-59 seeds on recordings not used to select the recipe, one network on the six tuning recordings).
 - BarlowTrack (HDBSCAN): the same file, variant global (default HDBSCAN on the same embeddings).
-- fDNC: the fdnc_track_and_score.py records in --fdnc_dir (default ~/.cache/barlow_scratch/fdnc/r1m2_trial59, written
-  by barlow_track/scripts/scratch/fdnc_baseline/run_r1m2_trial59.sh; local to the analysis machine), axis convention
+- fDNC: the fdnc_track_and_score.py records in --fdnc_dir (default /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/fdnc_local_runs/r1m2_trial59, written
+  by barlow_track/scripts/scratch/fdnc_baseline/run_r1m2_trial59.sh on the analysis machine's ~/.cache, copied there 2026-12-10), axis convention
   chosen GT-free with fdnc_paired_table.choose_convention, so the values equal fdnc_paired_table.py's paired table
   (which also verifies detections / frames / GT per recording). Its Leifer row is the older strict GT and is not used.
 - Leifer fDNC and NeRVE: docs/paper/leifer_click_cohort_scores.csv, cohort 'After 30% screen' (all 108,392 kept clicks;
@@ -77,7 +77,7 @@ def samuel_185():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fdnc_dir', default=os.path.expanduser('~/.cache/barlow_scratch/fdnc/r1m2_trial59'))
+    ap.add_argument('--fdnc_dir', default='/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/fdnc_local_runs/r1m2_trial59')
     a = ap.parse_args()
     fd = fpt.latest_by_tag(fpt.read_jsonl(os.path.join(a.fdnc_dir, 'fdnc_results.jsonl')))
     t3 = pd.read_csv(os.path.join(DOCS, 'panels', 'supp_tracker', 't3_per_recording.csv'))

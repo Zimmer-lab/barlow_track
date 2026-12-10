@@ -21,7 +21,7 @@ recording) and the BarlowTrack trial-59 records (exp_results_v2.jsonl, labelprop
    coincident clicks stay out (decision 2026-11).
 
 Run:
-  /home/charles/anaconda3/envs/wbfm/bin/python fdnc_paired_table.py --fdnc_dir ~/.cache/barlow_scratch/fdnc/r1m2_trial59
+  /home/charles/anaconda3/envs/wbfm/bin/python fdnc_paired_table.py  # records: fdnc_local_runs/r1m2_trial59 (copy of the local ~/.cache run)
 """
 import argparse
 import json
@@ -203,7 +203,7 @@ def leifer_all_kept_denominator(fdnc_gt_path=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fdnc_dir', default=os.path.expanduser('~/.cache/barlow_scratch/fdnc/r1m2_trial59'))
+    ap.add_argument('--fdnc_dir', default='/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/fdnc_local_runs/r1m2_trial59')
     args = ap.parse_args()
     fd = latest_by_tag(read_jsonl(os.path.join(args.fdnc_dir, 'fdnc_results.jsonl')))
     rows, details = [], {}

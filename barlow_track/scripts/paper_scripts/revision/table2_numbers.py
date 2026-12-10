@@ -4,8 +4,10 @@ Rows and sources (all accuracies in %):
 - BarlowTrack (Label Propagation): docs/paper/panels/supp_tracker/t3_per_recording.csv, variant v2 (mean over the
   five trial-59 seeds on recordings not used to select the recipe, one network on the six tuning recordings).
 - BarlowTrack (HDBSCAN): the same file, variant global (default HDBSCAN on the same embeddings).
-- fDNC: docs/paper/table2/fdnc_paired_table.csv (copy of fdnc_paired_table.py's output, GT-free axis convention, same
-  detections / frames / GT; Leifer there is the older strict GT and is replaced by the cohort file below).
+- fDNC: the fdnc_track_and_score.py records in --fdnc_dir (default ~/.cache/barlow_scratch/fdnc/r1m2_trial59, written
+  by barlow_track/scripts/scratch/fdnc_baseline/run_r1m2_trial59.sh; local to the analysis machine), axis convention
+  chosen GT-free with fdnc_paired_table.choose_convention, so the values equal fdnc_paired_table.py's paired table
+  (which also verifies detections / frames / GT per recording). Its Leifer row is the older strict GT and is not used.
 - Leifer fDNC and NeRVE: docs/paper/leifer_click_cohort_scores.csv, cohort 'After 30% screen' (all 108,392 kept clicks;
   fDNC on StarDist, NeRVE on its own segmentation).
 - Samuel 185 (not in the files above): read from the cluster. BarlowTrack = round_sens_recipe_reps_samuel_185 trials 0-4
@@ -15,9 +17,10 @@ Rows and sources (all accuracies in %):
 
 Writes docs/paper/table2/table2.csv (lab means, the table's cells) and table2_per_recording.csv.
 
-Run (reads /lisc):
+Run (reads /lisc and --fdnc_dir):
   /home/charles/anaconda3/envs/wbfm/bin/python barlow_track/scripts/paper_scripts/revision/table2_numbers.py
 """
+import argparse
 import json
 import os
 import sys
@@ -73,19 +76,22 @@ def samuel_185():
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fdnc_dir', default=os.path.expanduser('~/.cache/barlow_scratch/fdnc/r1m2_trial59'))
+    a = ap.parse_args()
+    fd = fpt.latest_by_tag(fpt.read_jsonl(os.path.join(a.fdnc_dir, 'fdnc_results.jsonl')))
     t3 = pd.read_csv(os.path.join(DOCS, 'panels', 'supp_tracker', 't3_per_recording.csv'))
     v2 = t3[t3.variant == 'v2'].set_index('recording')
     hd = t3[t3.variant == 'global'].set_index('recording')
-    fd = pd.read_csv(os.path.join(OUT, 'fdnc_paired_table.csv')).set_index('recording')
     coh = pd.read_csv(os.path.join(DOCS, 'leifer_click_cohort_scores.csv'))
     coh = coh[coh.cohort == 'After 30% screen'].set_index(['method', 'segmentation']).accuracy
     rows = []
     for rec, r in v2.iterrows():
         if r.lab == 'Leifer':
             fdnc, nerve = 100 * coh[('fDNC', 'StarDist')], 100 * coh[('NeRVE', 'NeRVE')]
-        else:  # fdnc_paired_table names: 'Flavell 2022-03-31-01' vs t3 'Flavell 03-31-01'
-            key = r['name'].replace('Flavell ', 'Flavell 2022-')
-            fdnc, nerve = 100 * fd.loc[key, 'fdnc'], np.nan
+        else:
+            chosen, conv = fpt.choose_convention(fd, rec)
+            fdnc, nerve = 100 * conv[chosen]['multi']['accuracy'], np.nan
         rows.append(dict(recording=rec, name=r['name'], lab=r.lab, labelprop=r.accuracy,
                          hdbscan=hd.loc[rec, 'accuracy'], fdnc=fdnc, nerve=nerve, n_seeds=int(r.n)))
     rows.append(samuel_185())

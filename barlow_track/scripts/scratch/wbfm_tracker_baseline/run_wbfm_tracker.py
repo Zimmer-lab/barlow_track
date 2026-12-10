@@ -136,6 +136,41 @@ def run_wbfm_script(name, config_updates):
     module.ex.run(config_updates=config_updates)
 
 
+def patch_wbfm_for_benchmark_data():
+    """Two input cases the installed wbfm rejects, handled without changing its results on any other input.
+
+    1. uint32 red data (Flavell 03-24-02, 03-30-01, 03-30-02 NWB exports): ReferenceFrame.get_uint8_data accepts
+       only uint8 / uint16. uint32 is scaled exactly as its uint16 branch does, by alpha_red, which step 2a sets to
+       254 / the recording's maximum, so the result is in 0..254 whatever the integer type.
+    2. A volume with no detections as SuperGlueUnpackerWithTemplate's template (volume 0 is empty in Samuel 137 and
+       185): the unpacker's __post_init__ builds a template from volume 0 and crashes on its missing features. Step
+       2b never uses that template (adjacent pairs go through convert_frames_to_superglue_format, which skips
+       pairs with an empty frame); 3a draws its templates from volumes with enough neurons. An empty frame now
+       unpacks to empty tensors; a frame with detections unpacks exactly as before.
+    """
+    import torch
+    from wbfm.utils.neuron_matching.class_reference_frame import ReferenceFrame
+    from wbfm.utils.nn_utils.superglue import SuperGlueUnpackerWithTemplate
+    if getattr(ReferenceFrame, '_benchmark_patched', False):
+        return
+    orig_uint8, orig_unpack = ReferenceFrame.get_uint8_data, SuperGlueUnpackerWithTemplate.unpack_frame
+
+    def get_uint8_data(self):
+        raw_dat = self.get_raw_data()
+        if raw_dat.dtype == np.uint32:
+            return (raw_dat * self.alpha_red).astype('uint8')
+        return orig_uint8(self)
+
+    def unpack_frame(self, f0):
+        if f0.all_features is None or f0.neuron_locs is None or len(f0.neuron_locs) == 0:
+            return torch.zeros((0, 0)).float(), torch.zeros((0, 3)).float(), torch.zeros((0, 1)).float()
+        return orig_unpack(self, f0)
+
+    ReferenceFrame.get_uint8_data = get_uint8_data
+    SuperGlueUnpackerWithTemplate.unpack_frame = unpack_frame
+    ReferenceFrame._benchmark_patched = True
+
+
 def find_project(parent):
     found = sorted(glob.glob(os.path.join(parent, '*', 'project_config.yaml')))
     if len(found) > 1:
@@ -494,6 +529,7 @@ def run_label(label, out_root, create_only=False, score_only=False):
         # after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
         import pytorch_lightning  # noqa: F401
         project_cfg = prepare_project(label, out_root)
+        patch_wbfm_for_benchmark_data()
     rec['project'] = project_cfg
     rec['linked_source'] = source_project(label) if label in LINKED else None
     print(f"{label}: project {project_cfg}", flush=True)

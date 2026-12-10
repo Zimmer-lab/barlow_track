@@ -143,7 +143,21 @@ def _supp_tracker():
     return Figure('supp_tracker', 174, round(r2 + 53.99 + 0.5), p)
 
 
-FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker()]}
+def _supp_leifer_gt():
+    # Image grids 86 x 60, histograms 86 x 38, and two full-width tables (34 and 44 mm high).
+    plots = 60 + GAP
+    counts = plots + 38 + GAP
+    scores = counts + 34 + GAP
+    p = [Panel('supp_leifer_gt_a_two_labels.svg', 0, 0, 'a'),
+         Panel('supp_leifer_gt_b_click_between.svg', 88, 0, 'b'),
+         Panel('supp_leifer_gt_c_click_distance.svg', 0, plots, 'c'),
+         Panel('supp_leifer_gt_d_position_screen.svg', 88, plots, 'd'),
+         Panel('supp_leifer_gt_e_click_accounting.svg', 0, counts, 'e'),
+         Panel('supp_leifer_gt_f_tracking_accuracy.svg', 0, scores, 'f')]
+    return Figure('supp_leifer_gt', 174, scores + 44, p)
+
+
+FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker(), _supp_leifer_gt()]}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -185,8 +199,9 @@ def _prefix_ids(root, prefix):
             el.text = fix_url(el.text)
 
 
-def build(fig, letters=True):
-    """The assembled Inkscape SVG as an lxml tree."""
+def build(fig, letters=True, panels_dir=None):
+    """The assembled Inkscape SVG as an lxml tree. Read panels from the figure folder or an explicit directory."""
+    panels_dir = PANELS / fig.folder if panels_dir is None else Path(panels_dir)
     root = etree.Element(f'{{{SVG}}}svg', nsmap=NSMAP)
     root.set('width', f'{fig.width:g}mm')
     root.set('height', f'{fig.height:g}mm')
@@ -197,7 +212,7 @@ def build(fig, letters=True):
     nv.set('pagecolor', '#ffffff')
     nv.set('showgrid', 'false')
     for panel in fig.panels:
-        path = PANELS / fig.folder / panel.file
+        path = panels_dir / panel.file
         w, h, (minx, miny, vbw, vbh) = panel_size(path)
         src = etree.parse(str(path)).getroot()
         key = panel.letter or Path(panel.file).stem

@@ -157,7 +157,20 @@ def _supp_leifer_gt():
     return Figure('supp_leifer_gt', 174, scores + 44, p)
 
 
-FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker(), _supp_leifer_gt()]}
+def _supp_trace_fidelity():
+    # Equal-sized rank axes; panel a has 8 mm more width for its y-axis labels.
+    bottom = 46 + GAP
+    p = [Panel('a_rank_zimmer_1128.svg', 0, 0, 'a'),
+         Panel('b_rank_leifer_stardist_strict.svg', 50, 0, 'b'),
+         Panel('c_rank_samuel.svg', 92, 0, 'c'),
+         Panel('d_rank_flavell.svg', 134, 0, 'd'),
+         Panel('e_replicate_medians.svg', 0, bottom, 'e'),
+         Panel('f_first_replicate.svg', 64 + GAP, bottom, 'f')]
+    return Figure('supp_trace_fidelity', 174, bottom + 54, p)
+
+
+FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker(), _supp_leifer_gt(),
+                                 _supp_trace_fidelity()]}
 
 
 # ---------------------------------------------------------------------------------------------------------------

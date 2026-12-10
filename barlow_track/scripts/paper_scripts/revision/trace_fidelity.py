@@ -1,4 +1,9 @@
-"""Trace fidelity of trial 59 BarlowTrack and the paired five-template fDNC baseline. Run as a module from the repository root."""
+"""Trace fidelity of trial 59 BarlowTrack and the paired five-template fDNC baseline.
+
+Run as a module from the repository root. The default analysis writes tables and four whole figures.
+Use --panels_dir docs/paper/panels/supp_trace_fidelity to render the six panels of the BarlowTrack
+agreement figure directly from the completed CSVs in --out.
+"""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
@@ -25,6 +30,7 @@ SOURCE_TABLES = Path(__file__).with_name('trace_sources')
 DEFAULT_ROUND = Path(ROUNDS) / 'round_shared_v1'
 OVERVIEW_SECONDS = 120
 DETAIL_SECONDS = 8
+RANK_MARKERS = {'Median': 'o', '10th percentile': '^'}
 
 
 def track_files(round_dir, recording):
@@ -397,6 +403,71 @@ def disagreement_window(ref, pred, different, time):
     return start, start + DETAIL_SECONDS
 
 
+def agreement_rank_floor(tables):
+    """Keep the original common range for the BarlowTrack and fDNC rank plots."""
+    return np.floor(min(d.loc[d.replicate == 1, 'raw_r'].min() for d in tables) * 5) / 5
+
+
+def draw_rank(ax, recording_rows, landmarks, rank_floor, ink, threshold_color, show_ylabel):
+    neurons = recording_rows.dropna(subset=['raw_r']).sort_values(['raw_r', 'neuron']).reset_index(drop=True)
+    ranks = np.linspace(0, 100, len(neurons))
+    ax.axhline(.9, color=threshold_color, lw=.7, ls=(0, (2, 3)), zorder=0)
+    ax.plot(ranks, neurons.raw_r, lw=.8, color=ink, marker='.', markersize=2)
+    for key, marker in RANK_MARKERS.items():
+        k = neurons.index[neurons.neuron == landmarks[key]].item()
+        ax.plot(ranks[k], neurons.raw_r[k], marker=marker, markersize=5.8, color=ink,
+                markerfacecolor=ink if marker == 'o' else 'white', clip_on=False)
+    ax.set(xlim=(-2, 102), ylim=(rank_floor-.025, 1.035), xticks=[0, 50, 100])
+    if show_ylabel:
+        ax.set_ylabel('Pearson r')
+    else:
+        ax.tick_params(labelleft=False)
+    ax.spines['left'].set_visible(show_ylabel)
+
+
+def rank_legend_handles(ink):
+    from matplotlib.lines import Line2D
+
+    return [Line2D([], [], marker=m, ls='', color=ink, markerfacecolor=ink if m == 'o' else 'white', label=key)
+            for key, m in RANK_MARKERS.items()]
+
+
+def draw_replicate_medians(ax, group, i, ink, marker_size=4.1, edge_width=.85):
+    offsets = np.linspace(-.29, .29, len(group))
+    for k, (med, offset) in enumerate(zip(group.raw_median, offsets)):
+        ax.plot(med, i+offset, marker='o', ms=marker_size, color=ink, mew=edge_width,
+                markerfacecolor=ink if k == 0 else 'white', zorder=3)
+
+
+def format_summary_axis(ax, short, xlabel, grid_color):
+    from matplotlib.ticker import MaxNLocator
+
+    ax.set(yticks=range(4), yticklabels=short, ylim=(3.6, -.6), xlabel=xlabel)
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
+    ax.ticklabel_format(axis='x', style='plain', useOffset=False)
+    ax.grid(axis='x', color=grid_color, lw=.6)
+    ax.spines['left'].set_visible(False)
+    ax.tick_params(axis='y', length=0)
+
+
+def draw_agreement_table(table, first_summary, ink, fontsize, note_size):
+    table.axis('off')
+    xs = [0, .23, .41, .63, .81, .99]
+    headers = ['Lab', 'Median r', 'Q1–Q3', 'r < 0.9 / N', 'Coverage', 'Excl.']
+    for k, (x, label) in enumerate(zip(xs, headers)):
+        table.text(x, .89, label, fontsize=fontsize, ha='left' if k == 0 else 'right', weight='bold')
+    table.axhline(.825, color=ink, lw=.7)
+    for i, (name, title) in enumerate(RECORDINGS.items()):
+        s = first_summary.loc[name]
+        cells = [title.split(' ·')[0], f'{s.raw_median:.3f}', f'{s.raw_q25:.3f}–{s.raw_q75:.3f}',
+                 f'{s.raw_n_below_0_9} / {s.raw_n_evaluable}', f'{100*s.coverage_median:.1f}%',
+                 f'{s.raw_n_constant}/{s.raw_n_insufficient_overlap}']
+        y = .68 - i*.19
+        for k, (x, value) in enumerate(zip(xs, cells)):
+            table.text(x, y, value, fontsize=fontsize, ha='left' if k == 0 else 'right')
+    table.text(0, -.11, 'Coverage = median across neurons.  Excl. = constant / overlap < 10.', fontsize=note_size)
+
+
 def plot_figures(method, df, summary, examples, behavior, out, windows, rank_floor, bt_first):
     import matplotlib
     matplotlib.use('Agg')
@@ -518,40 +589,21 @@ def plot_figures(method, df, summary, examples, behavior, out, windows, rank_flo
     first = df[df.replicate == 1]
     first_summary = summary[summary.replicate == 1].set_index('recording')
     grid = fig.add_gridspec(1, 4, left=.075, right=.984, bottom=.565, top=.822, wspace=.18)
-    marks = {'Median': 'o', '10th percentile': '^'}
     for j, name in enumerate(names):
         ax = fig.add_subplot(grid[0,j])
-        neurons = first[first.recording == name].dropna(subset=['raw_r']).sort_values(
-            ['raw_r','neuron']).reset_index(drop=True)
-        ranks = np.linspace(0, 100, len(neurons))
-        ax.axhline(.9, color='#777', lw=.7, ls=(0,(2,3)), zorder=0)
-        ax.plot(ranks, neurons.raw_r, lw=.8, color=ink, marker='.', markersize=2)
-        for key, marker in marks.items():
-            row = examples[name][key][0]
-            k = neurons.index[neurons.neuron == row.neuron].item()
-            ax.plot(ranks[k], neurons.raw_r[k], marker=marker, markersize=5.8, color=ink,
-                    markerfacecolor=ink if marker == 'o' else 'white', clip_on=False)
+        landmarks = {key: examples[name][key][0].neuron for key in RANK_MARKERS}
+        draw_rank(ax, first[first.recording == name], landmarks, rank_floor, ink, '#777', j == 0)
         box = ax.get_position()
         panel_heading(fig, 'abcd'[j], short[j]+(' (GFP)' if name=='flavell' else ''), box.x0, box.y1+.02)
-        ax.set(xlim=(-2,102), ylim=(rank_floor-.025,1.035), xticks=[0,50,100])
-        if j == 0:
-            ax.set_ylabel('Pearson r')
-        else:
-            ax.tick_params(labelleft=False)
-        ax.spines['left'].set_visible(j == 0)
     fig.text(.526,.476,'Neuron percentile within full recording' + (' · first replicate' if is_barlow else ''), ha='center', fontsize=9)
-    legend = [Line2D([],[],marker=m,ls='',color=ink,markerfacecolor=ink if m=='o' else 'white') for m in marks.values()]
-    fig.legend(legend, list(marks), loc='upper right',
+    fig.legend(handles=rank_legend_handles(ink), loc='upper right',
                bbox_to_anchor=(.994,.93), ncol=2, frameon=False, handlelength=1)
     ax = fig.add_axes([.108, .102 if is_barlow else .145, .273, .263 if is_barlow else .22])
     panel_heading(fig, 'e', 'Median of each replicate' if is_barlow else 'Correct mask assignments', .027, .391)
     for i,name in enumerate(names):
         group = summary[summary.recording == name].sort_values('replicate')
         if is_barlow:
-            offsets = np.linspace(-.29,.29,len(group))
-            for k,(med,offset) in enumerate(zip(group.raw_median,offsets)):
-                ax.plot(med, i+offset, marker='o', ms=4.1, color=ink, mew=.85,
-                        markerfacecolor=ink if k==0 else 'white', zorder=3)
+            draw_replicate_medians(ax, group, i, ink)
         else:
             values = [100*group.mask_accuracy.item(), 100*bt_first.loc[name, 'mask_accuracy']]
             ax.plot(values,[i,i], color='#aab6bc', lw=1)
@@ -560,48 +612,81 @@ def plot_figures(method, df, summary, examples, behavior, out, windows, rank_flo
     if not is_barlow:
         fig.legend(*ax.get_legend_handles_labels(), loc='lower left', bbox_to_anchor=(.108, .004),
                    ncol=2, frameon=False, fontsize=7.5, handlelength=1, borderaxespad=0)
-    ax.set(yticks=range(4), yticklabels=short, ylim=(3.6,-.6),
-           xlabel='Median Pearson r' if is_barlow else 'Observed reference frames correct (%)')
-    ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
-    ax.ticklabel_format(axis='x', style='plain', useOffset=False)
-    ax.grid(axis='x', color='#dce2e5', lw=.6)
-    ax.spines['left'].set_visible(False)
-    ax.tick_params(axis='y', length=0)
+    format_summary_axis(ax, short, 'Median Pearson r' if is_barlow else 'Observed reference frames correct (%)',
+                        '#dce2e5')
 
     table = fig.add_axes([.437,.087,.548,.277])
-    table.axis('off')
     panel_heading(fig, 'f', 'First replicate' if is_barlow else 'Five-template vote', .437, .391)
-    xs = [0,.23,.41,.63,.81,.99]
-    headers = ['Lab','Median r','Q1–Q3','r < 0.9 / N','Coverage','Excl.']
-    for k, (x, label) in enumerate(zip(xs, headers)):
-        table.text(x,.89,label,fontsize=8,ha='left' if k==0 else 'right',weight='bold')
-    table.axhline(.825,color=ink,lw=.7)
-    for i,name in enumerate(names):
-        s = first_summary.loc[name]
-        cells = [short[i],f'{s.raw_median:.3f}',f'{s.raw_q25:.3f}–{s.raw_q75:.3f}',
-                 f'{s.raw_n_below_0_9} / {s.raw_n_evaluable}',f'{100*s.coverage_median:.1f}%',
-                 f'{s.raw_n_constant}/{s.raw_n_insufficient_overlap}']
-        y = .68 - i*.19
-        for k,(x,value) in enumerate(zip(xs,cells)):
-            table.text(x,y,value,fontsize=8,ha='left' if k==0 else 'right')
-    table.text(0,-.11,'Coverage = median across neurons.  Excl. = constant / overlap < 10.',
-               fontsize=7.4)
+    draw_agreement_table(table, first_summary, ink, fontsize=8, note_size=7.4)
     save(fig, basename + '_agreement')
+
+
+def agreement_panels(tables_dir, panels_dir):
+    """Render the BarlowTrack agreement panels from the original analysis outputs."""
+    from barlow_track.scripts.paper_scripts.revision import panel_style as ps
+
+    # Round-trip the saved correlations exactly, including ties at the top of the rank plots.
+    neurons = pd.read_csv(tables_dir / 'per_neuron.csv', float_precision='round_trip')
+    fdnc = pd.read_csv(tables_dir / 'fdnc_per_neuron.csv', usecols=['replicate', 'raw_r'],
+                       float_precision='round_trip')
+    summary = pd.read_csv(tables_dir / 'per_replicate.csv', float_precision='round_trip')
+    rank_floor = agreement_rank_floor([neurons, fdnc])
+    first = neurons[neurons.replicate == 1]
+
+    def panel(width, height, title):
+        fig = ps.panel_figure(width, height)
+        # Leave the top-left 4 mm clear for the assembler's letter.
+        fig.text(4.5 / width, 1 - 2.7 / height, title, weight='bold')
+        return fig
+
+    for letter, (name, title) in zip('abcd', RECORDINGS.items()):
+        # The first panel has an extra 8 mm for its labelled y-axis. The four plots have equal sizes.
+        width = 48 if letter == 'a' else 40
+        fig = panel(width, 46, title)
+        ax = fig.add_axes([(width - 36) / width, 9.5 / 46, 33.5 / width, 30 / 46])
+        rows = first[first.recording == name]
+        landmarks = rows.dropna(subset=['example']).set_index('example').neuron
+        draw_rank(ax, rows, landmarks, rank_floor, ps.INK, ps.INK2, letter == 'a')
+        ax.set_xlabel('Neuron percentile')
+        if letter == 'a':
+            ax.legend(handles=rank_legend_handles(ps.INK), loc='lower right', frameon=False, handlelength=1)
+        ps.save_panel(fig, panels_dir, f'{letter}_rank_{name}', tight=False)
+
+    fig = panel(64, 54, 'Median of each training replicate')
+    ax = fig.add_axes([12 / 64, 9.5 / 54, 49.5 / 64, 39.5 / 54])
+    for i, name in enumerate(RECORDINGS):
+        group = summary[summary.recording == name].sort_values('replicate')
+        draw_replicate_medians(ax, group, i, ps.INK, marker_size=2.8, edge_width=.6)
+    format_summary_axis(ax, [title.split(' ·')[0] for title in RECORDINGS.values()], 'Median Pearson r', ps.GRID)
+    ps.save_panel(fig, panels_dir, 'e_replicate_medians', tight=False)
+
+    fig = panel(108, 54, 'First training replicate')
+    table = fig.add_axes([1 / 108, 10 / 54, 106 / 108, 37 / 54])
+    draw_agreement_table(table, summary[summary.replicate == 1].set_index('recording'), ps.INK,
+                         fontsize=ps.FONT, note_size=ps.FONT)
+    ps.save_panel(fig, panels_dir, 'f_first_replicate', tight=False)
 
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--round-dir', type=Path, default=DEFAULT_ROUND)
     parser.add_argument('--fdnc-dir', type=Path, default=Path.home() / '.cache/barlow_scratch/fdnc/r1m2_trial59')
-    parser.add_argument('--out', type=Path, default=Path('docs/paper/trace_fidelity'))
+    parser.add_argument('--out', type=Path, default=Path('docs/paper/trace_fidelity'),
+                        help='Analysis output directory. In panel mode, read the completed CSVs from here.')
     parser.add_argument('--cache', type=Path, help='Optional reusable directory for per-mask intensities')
     parser.add_argument('--workers', type=int, default=6)
-    parser.add_argument('--extract-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--extract-only', action='store_true')
+    mode.add_argument('--panels_dir', type=Path, metavar='DIR',
+                      help='Only render BarlowTrack agreement panels from the saved tables into DIR.')
     return parser.parse_args()
 
 
 def main():
     args = arguments()
+    if args.panels_dir is not None:
+        agreement_panels(args.out, args.panels_dir)
+        return
     with (args.round_dir / 'exp_results_v2.jsonl').open() as fh:
         records = {rec['tag']: rec for rec in map(json.loads, fh)}
     if args.extract_only and not args.cache:
@@ -652,7 +737,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     data = {m: pd.concat(results[m], ignore_index=True) for m in methods}
     summaries = {m: summarize(data[m]) for m in methods}
-    rank_floor = np.floor(min(d.loc[d.replicate == 1, 'raw_r'].min() for d in data.values()) * 5) / 5
+    rank_floor = agreement_rank_floor(data.values())
     bt_first = summaries['BarlowTrack'].query('replicate == 1').set_index('recording')
     for method in methods:
         prefix = '' if method == 'BarlowTrack' else 'fdnc_'

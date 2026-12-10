@@ -776,7 +776,7 @@ def agreement_panels(tables_dir, panels_dir):
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--round-dir', type=Path, default=DEFAULT_ROUND)
-    parser.add_argument('--fdnc-dir', type=Path, default=Path.home() / '.cache/barlow_scratch/fdnc/r1m2_trial59')
+    parser.add_argument('--fdnc-dir', type=Path, default=Path('/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/fdnc_local_runs/r1m2_trial59'))
     parser.add_argument('--out', type=Path, default=Path('docs/paper/trace_fidelity'),
                         help='Analysis output directory. With --panels_dir, read the completed CSVs from here.')
     parser.add_argument('--cache', type=Path, help='Optional reusable directory for per-mask intensities')

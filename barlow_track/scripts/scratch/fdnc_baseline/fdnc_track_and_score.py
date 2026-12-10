@@ -435,24 +435,29 @@ def main():
           f"GT {df_gt.columns.get_level_values(0).nunique() if df_gt is not None else '-'} neurons "
           f"({time.time()-t_start:.0f}s), code {rev}", flush=True)
     save_detections(os.path.join(args.out_dir, f"{args.dataset}_detections.npz"), frames)
+    # A template frame without detections (e.g. a gap in an NWB's GT objects: Samuel 137 frame 1060, Samuel 185
+    # frame 10) moves to the nearest frame with at least the median number of detections (earlier frame on a
+    # tie). Detection counts only, no GT accuracy; frames that already have >= 2 detections are never moved, so
+    # earlier runs are unchanged. Applies to the requested templates and to the spread ones.
+    counts = np.array([len(frames[t][0]) if t in frames else 0 for t in range(n_frames)])
+    med = np.median(counts)
+    subs = {}
+
+    def usable(t):
+        if 0 <= t < n_frames and counts[t] >= 2:
+            return t
+        ok = np.flatnonzero(counts >= med)
+        new = int(ok[np.argmin(np.abs(ok - t) + 0.1 * (ok > t))])
+        subs[t] = new
+        return new
+
+    args.templates = list(dict.fromkeys(usable(t) for t in args.templates))
     if args.n_spread:
-        extra = np.linspace(0, n_frames - 1, args.n_spread + 2)[1:-1].round().astype(int).tolist()
-        # A spread frame without detections (e.g. a gap in an NWB's GT objects) moves to the nearest frame
-        # with at least the median number of detections (earlier frame on a tie). Detection counts only, no GT
-        # accuracy; frames that already have >= 2 detections are never moved, so earlier runs are unchanged.
-        counts = np.array([len(frames[t][0]) for t in range(n_frames)])
-        med = np.median(counts)
-        subs = {}
-        for k, t in enumerate(extra):
-            if counts[t] < 2:
-                ok = np.flatnonzero(counts >= med)
-                new = int(ok[np.argmin(np.abs(ok - t) + 0.1 * (ok > t))])
-                subs[t] = new
-                extra[k] = new
-        if subs:
-            print(f"[{args.dataset}] spread template frames without detections moved: {subs}", flush=True)
-        info['template_substitutions'] = {str(k): v for k, v in subs.items()}
+        extra = [usable(t) for t in np.linspace(0, n_frames - 1, args.n_spread + 2)[1:-1].round().astype(int).tolist()]
         args.templates = list(args.templates) + [t for t in extra if t not in args.templates]
+    if subs:
+        print(f"[{args.dataset}] template frames without detections moved: {subs}", flush=True)
+    info['template_substitutions'] = {str(k): v for k, v in subs.items()}
     bad = [t for t in args.templates if t not in frames or len(frames[t][0]) < 2]
     if bad:
         raise ValueError(f"template frames {bad} missing or with < 2 objects")

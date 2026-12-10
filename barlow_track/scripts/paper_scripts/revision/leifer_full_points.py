@@ -49,9 +49,11 @@ def _scorer():
         raise ValueError('fate table neuron order differs from the strict reference')
     unique = kept.fate.eq('Unique mask').to_numpy()
 
-    def score(path, per_identity=False):
+    def score(path, per_identity=False, per_frame=False):
         pred = match_native_tracks(path, gt, names)
         hit = unique & (pred[t, j] == label)
+        if per_frame:
+            return pd.DataFrame({'frame': t, 'correct': hit, 'kept': 1}).groupby('frame').sum()
         if per_identity:
             # per GT identity: correct, kept clicks, and coverage = % of volumes with a matched prediction (the same
             # strict-GT matching the accuracy uses)

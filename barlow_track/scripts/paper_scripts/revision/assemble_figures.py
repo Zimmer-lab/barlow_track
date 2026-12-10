@@ -169,8 +169,16 @@ def _supp_trace_fidelity():
     return Figure('supp_trace_fidelity', 174, bottom + 54, p)
 
 
+def _supp_motion():
+    lag_y = 80 + GAP
+    score_y = lag_y + 76 + GAP
+    return Figure('supp_motion', 174, score_y + 49,
+                  [Panel('a_intervolume.svg', 0, 0, 'a'), Panel('b_intervolume_nn.svg', 114, 0, 'b'),
+                   Panel('c_lag.svg', 0, lag_y, 'c'), Panel('d_accuracy.svg', 0, score_y, 'd')])
+
+
 FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker(), _supp_leifer_gt(),
-                                 _supp_trace_fidelity()]}
+                                 _supp_trace_fidelity(), _supp_motion()]}
 
 
 # ---------------------------------------------------------------------------------------------------------------

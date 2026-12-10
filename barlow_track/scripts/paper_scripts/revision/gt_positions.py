@@ -2,9 +2,8 @@
 
 Shared by t1_deformation_table.py (TEST_PLAN T1) and t2_modality_contribution.py (T2).
 
-Positions are (T, N, 3) in (z, x, y), z multiplied by the recording's ViSNet z_scale (the value its trial-59 network
-used: xy voxels per z voxel), so distances are in roughly isotropic xy-voxel units. Every analysis divides them by
-the recording's median nearest-neighbour (NN) distance, so the unit cancels.
+Positions are (T, N, 3) in (z, x, y). The trained network's z scale converts axial steps to approximate
+xy-voxel equivalents. T1 reports displacement in units of the median detection nearest-neighbour distance.
 """
 import os
 
@@ -18,8 +17,10 @@ _F = '/lisc/data/scratch/neurobiology/zimmer/fieseler'
 _PAPER = f'{_F}/barlow_track_paper'
 _ZIM = f'{_F}/wbfm_projects/manually_annotated/paper_data'
 ROUNDS = f'{_F}/barlow_track_revisions/config_files'
+_TRACKER = f'{_F}/barlow_track_revisions/wbfm_tracker_baseline'
+_LEIFER_SD = f'{_TRACKER}/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
 
-# GT source of each benchmark recording, as eval_accuracy recorded it in round_shared_v1/exp_results_v2.jsonl
+# GT sources from the exp_results_v2.jsonl records of round_shared_v1 and round_sens_recipe_reps_samuel_185.
 GT_PATHS = {
     'zimmer_1123': f'{_ZIM}/2022-11-23_worm11_updated_format/project_config.yaml',
     'zimmer_1128': f'{_ZIM}/ZIM2165_Gcamp7b_worm1-2022_11_28_updated_format/project_config.yaml',
@@ -32,16 +33,18 @@ GT_PATHS = {
     'samuel': f'{_PAPER}/samuel_data/153.nwb',
     'samuel_137': f'{_PAPER}/samuel_data/137.nwb',
     'samuel_184': f'{_PAPER}/samuel_data/thresholded_segmentation/184-004.nwb',
-    'leifer_stardist_strict': f'{_F}/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/'
-                              'Leifer_NeRVE_Worm1_reexport_A2_stardist_strictgt',
+    'samuel_185': f'{_PAPER}/samuel_data/185-005.nwb',
+    'leifer_stardist_strict': f'{_LEIFER_SD}_strictgt',
+    'leifer_stardist_paper': f'{_LEIFER_SD}_papergt',
 }
-# visnet_z_scale of each recording's trial-59 network (round_shared_v1 train_config)
+# visnet_z_scale of the trained shared recipe on each recording.
 Z_SCALE = {'zimmer_1123': 4.615, 'zimmer_1128': 4.615, 'zimmer_1210': 4.615, 'leifer_stardist_strict': 4.65,
+           'leifer_stardist_paper': 4.65, 'samuel_185': 3.889,
            'samuel': 3.889, 'samuel_137': 3.889, 'samuel_184': 3.889, 'flavell': 1.0, 'flavell_2022031603': 1.0,
            'flavell_2022032402': 1.0, 'flavell_2022033001': 1.0, 'flavell_2022033002': 1.0}
-# Volumes per second (paper Table 1; Samuel from Susoy et al. 2021, the same rate assumed for 153 / 137 / 184)
+# Volumes per second from paper Table 1.
 VPS = {'zimmer_1123': 3.5, 'zimmer_1128': 3.5, 'zimmer_1210': 3.5, 'leifer_stardist_strict': 6.0,
-       'leifer_stardist_paper': 6.0,
+       'leifer_stardist_paper': 6.0, 'samuel_185': 10.0,
        'samuel': 10.0, 'samuel_137': 10.0, 'samuel_184': 10.0, 'flavell': 1.7, 'flavell_2022031603': 1.7,
        'flavell_2022032402': 1.7, 'flavell_2022033001': 1.7, 'flavell_2022033002': 1.7}
 TUNING = ['zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_2022033002', 'samuel_137', 'samuel_184']
@@ -49,10 +52,11 @@ TUNING = ['zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_202203300
 
 # Segmentation that holds every detection of the recording (the objects the tracker sees). Default: the GT source
 # itself (Zimmer projects; Flavell NWBs, evaluated with nwb_objects all; Samuel NWBs, whose segmentation holds only GT
-# neurons, so their detection NN equals the GT NN). Leifer's GT project is the strict-GT copy; detections are in the
-# StarDist project it was made from.
-DET_PATHS = dict(GT_PATHS, leifer_stardist_strict=f'{_F}/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/'
-                                                  'Leifer_NeRVE_Worm1_reexport_A2_stardist/project_config.yaml')
+# neurons). Both Leifer GT variants use the original StarDist detections. For Samuel 185, the project converted
+# from its NWB already has the mask centroids in metadata, so detection_nn can use them without reading volumes.
+DET_PATHS = dict(GT_PATHS, leifer_stardist_strict=f'{_LEIFER_SD}/project_config.yaml',
+                 leifer_stardist_paper=f'{_LEIFER_SD}/project_config.yaml',
+                 samuel_185=f'{_TRACKER}/samuel_185/185-005/project_config.yaml')
 
 
 def detection_nn(lab, cache_dir, every=10):
@@ -66,18 +70,28 @@ def detection_nn(lab, cache_dir, every=10):
     if os.path.exists(fn):
         return json.load(open(fn))
     from scipy.spatial import cKDTree
-    from wbfm.utils.projects.finished_project_data import ProjectData
-    from barlow_track.utils.volume_data import get_centroids_for_volume
-    p = ProjectData.load_final_project_data(DET_PATHS[lab], allow_hybrid_loading=True, verbose=0)
-    if p.segmentation_metadata is not None:
-        centroids = lambda t: get_centroids_for_volume(p, t)[0]  # noqa: E731
+    if lab == 'samuel_185':
+        # The converted NWB project stores one zxy centroid per mask in each frame's table.
+        # Reading the tables directly avoids opening either the images or the segmentation.
+        project = os.path.dirname(DET_PATHS[lab])
+        frames = pd.read_pickle(os.path.join(project, '1-segmentation/metadata.pickle'))
+        n_frames = max(frames) + 1
+
+        def centroids(t):
+            points = np.asarray(frames[t]['centroids'].tolist(), dtype=float)
+            return points.mean(-1) if points.ndim == 3 else points  # multi-channel centroids as in wbfm
     else:
-        # NWB source: regionprops centroids of the raw segmentation, (z, x, y) like the GT positions, as
-        # eval_accuracy._nwb_all_objects reads every detection
-        from skimage.measure import regionprops
-        centroids = lambda t: [r.centroid for r in regionprops(np.asarray(p.raw_segmentation[t]))]  # noqa: E731
+        from wbfm.utils.projects.finished_project_data import ProjectData
+        from barlow_track.utils.volume_data import get_centroids_for_volume
+        p = ProjectData.load_final_project_data(DET_PATHS[lab], allow_hybrid_loading=True, verbose=0)
+        n_frames = p.num_frames
+        if p.segmentation_metadata is not None:
+            centroids = lambda t: get_centroids_for_volume(p, t)[0]  # noqa: E731
+        else:
+            from skimage.measure import regionprops
+            centroids = lambda t: [r.centroid for r in regionprops(np.asarray(p.raw_segmentation[t]))]  # noqa: E731
     d, counts = [], []
-    for t in range(0, p.num_frames, every):
+    for t in range(0, n_frames, every):
         zxy = np.asarray(centroids(t), dtype=float).reshape(-1, 3)
         zxy = zxy[np.isfinite(zxy).all(1)]
         counts.append(len(zxy))
@@ -98,12 +112,25 @@ def load_positions(lab, cache_dir):
     if os.path.exists(fn):
         d = np.load(fn, allow_pickle=False)
         return d['pos'], list(d['names']), d['index']
-    from barlow_track.scripts.eval_accuracy import _load_project_gt
-    df = _load_project_gt(GT_PATHS[lab])
-    names = [str(n) for n in df.columns.get_level_values(0).unique()]
-    pos = np.stack([df.loc[:, [(n, c) for n in names]].to_numpy(dtype=float) for c in ('z', 'x', 'y')], -1)
+    if lab == 'samuel_185':
+        # Same named xyz SpatialSeries that wbfm's load_per_neuron_position reads.
+        # Opening only this NWB group avoids materializing the segmentation.
+        import h5py
+        with h5py.File(GT_PATHS[lab], 'r') as f:
+            series = f['processing/CalciumActivity/NeuronCentroids']
+            names = sorted(series)
+            index = series[names[0]]['timestamps'][:].astype(int)
+            pos = np.stack([series[n]['data'][:] for n in names], axis=1)[..., [2, 0, 1]].astype(float)
+    else:
+        if lab == 'leifer_stardist_paper':
+            df = pd.read_hdf(os.path.join(GT_PATHS[lab], '3-tracking/manual_annotation/gt_sd_paper.h5'))
+        else:
+            from barlow_track.scripts.eval_accuracy import _load_project_gt
+            df = _load_project_gt(GT_PATHS[lab])
+        names = [str(n) for n in df.columns.get_level_values(0).unique()]
+        pos = np.stack([df.loc[:, [(n, c) for n in names]].to_numpy(dtype=float) for c in ('z', 'x', 'y')], -1)
+        index = np.asarray(df.index, dtype=float).astype(int)
     pos[..., 0] *= Z_SCALE[lab]
-    index = np.asarray(df.index, dtype=float).astype(int)
     np.savez(fn, pos=pos, names=np.array(names), index=index)
     return pos, names, index
 

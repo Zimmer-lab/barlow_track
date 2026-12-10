@@ -16,7 +16,8 @@ distances and the GT's share of detections.
 2. Per-frame scores (t1_frames_<lab>.tsv): d_lag1(t) = median residual / NN between t and t+1 (speed);
    d_novel(t) = min over ~50 evenly spaced reference frames (|t - r| >= 5) of the median residual / NN
    (how unlike any reference posture frame t is; label propagation seeds from such frames); rot_lag1(t);
-   acc(t) = per-frame accuracy of the trial-59 tracks (round_shared_v1/tracks_v2), mean over replicates.
+   acc(t) = per-frame accuracy of the trained recipe's v2 tracks, mean over replicates. Paper-label Leifer
+   uses all kept clicks in each frame (full points). Samuel 185 uses trained recipe trials 0-4.
 3. Accuracy by decile of d_novel and d_lag1 (t1_deciles.tsv), the top-decile drop and the Spearman correlation.
 4. The 5 most deformed non-overlapping 20-frame segments per recording (t1_segments.tsv): candidates for the
    multi-frame figure and the supplementary videos.
@@ -30,6 +31,7 @@ import argparse
 import glob
 import os
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -117,16 +119,37 @@ def neuron_deformation(pos, nn, rng, n_pairs, lag=10):
     return np.array([np.median(v) if v else np.nan for v in vals])
 
 
-def trial59_frame_accuracy(lab, index):
-    """Per-frame accuracy of every trial-59 replicate's v2 tracks on this recording, mean over replicates."""
-    files = sorted(glob.glob(f'{ROUNDS}/round_shared_v1/tracks_v2/round_shared_v1_trial59*_{lab}.h5'))
-    files = [f for f in files if re.search(rf'trial59(r\d+)?_{re.escape(lab)}\.h5$', f)]
-    accs = []
+def trial59_frame_counts(lab, rounds=ROUNDS):
+    """Yield the track path, correct counts and GT counts (indexed by frame) for each T1 network."""
+    if lab == 'samuel_185':
+        rd = 'round_sens_recipe_reps_samuel_185'
+        files = [Path(rounds) / rd / 'tracks_v2' / f'{rd}_trial{i}_{lab}.h5' for i in range(5)]
+    elif lab == 'leifer_stardist_paper':
+        from barlow_track.scripts.paper_scripts.revision import leifer_full_points as lfp
+        score = lfp._scorer()
+        reference = lfp.load_table().set_index('key')
+        files = [Path(rounds) / 'round_shared_v1/tracks_v2' / f'round_shared_v1_trial59{suffix}_{lab}.h5'
+                 for suffix in ('', 'r1', 'r2', 'r3', 'r4')]
+    else:
+        files = sorted(glob.glob(f'{rounds}/round_shared_v1/tracks_v2/round_shared_v1_trial59*_{lab}.h5'))
+        files = [f for f in files if re.search(rf'trial59(r\d+)?_{re.escape(lab)}\.h5$', f)]
     for f in files:
-        correct, valid = track_accuracy(f)
-        a = (correct.sum(1) / valid.sum(1).replace(0, np.nan)).reindex(index)
-        accs.append(a.to_numpy())
-    return np.nanmean(np.stack(accs), 0) if accs else np.full(len(index), np.nan), len(files)
+        if lab == 'leifer_stardist_paper':
+            counts = score(f, per_frame=True)
+            row = reference.loc[f'round_shared_v1/tracks_v2/{Path(f).stem}']
+            if counts.correct.sum() != row.correct or counts.kept.sum() != row.kept:
+                raise ValueError(f'{f}: per-frame totals disagree with the paper full-points table')
+            yield Path(f), counts.correct, counts.kept
+        else:
+            correct, valid = track_accuracy(f)
+            yield Path(f), correct.sum(1), valid.sum(1)
+
+
+def trial59_frame_accuracy(lab, index):
+    """Mean of the per-frame scores of the shared recipe's trained networks."""
+    accs = [(correct / total.replace(0, np.nan)).reindex(index)
+            for _, correct, total in trial59_frame_counts(lab)]
+    return pd.concat(accs, axis=1).mean(axis=1).to_numpy() if accs else np.full(len(index), np.nan), len(accs)
 
 
 def decile_table(lab, score_name, score, acc):
@@ -163,7 +186,7 @@ def top_segments(lab, d_novel, acc, index, k=5, width=20):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--labs', nargs='+', default=list(GT_PATHS))
+    ap.add_argument('--labs', nargs='+', default=[lab for lab in GT_PATHS if lab != 'leifer_stardist_strict'])
     ap.add_argument('--pairs', type=int, default=300)
     ap.add_argument('--seed', type=int, default=0)
     args = ap.parse_args()

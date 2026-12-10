@@ -13,9 +13,9 @@ Solid blue lines follow the reference identity and dashed orange lines follow th
 \textbf{(d)} Flavell 2022-03-31-01, a GFP control with identities from the laboratory's published tracker.
 For each track, fluorescence is the raw ratio of summed green to summed red intensity in the selected mask. Both tracks use the same images and segmentation. Gaps indicate missing or undefined measurements.
 Gray shading marks backward crawling in \textbf{(a,b)}. Green shading marks ventral contact in \textbf{(c)}.
-Each row shows the first 120~s for one neuron. The purple box marks the 8~s enlarged at right, chosen around the largest difference between distinct mask assignments in the displayed 10th-percentile example.
-For each recording, two neurons were selected nearest the median and 10th percentile of full-recording Pearson $r$. Additional calcium examples were selected by reference-trace signal-to-noise ratio.
-Labels give full-recording $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, a neuron's mask accuracy counts only volumes in which its click lies alone in a StarDist mask; Table~\ref{tab:dataset_accuracies} also counts clicks outside every mask or sharing a mask as errors, so its Leifer accuracy is lower.}
+Each row shows the first 120~s for one neuron. The purple box marks the 8~s enlarged at right. We centered this window, to the nearest second, on the largest raw-ratio difference among frames in the 10th-percentile example where the two tracks selected different masks during the first 120~s. The windows are 3--11, 76--84, 9--17 and 19--27~s in \textbf{(a--d)}, respectively.
+For each recording, two neurons were selected nearest the median and 10th percentile of full-recording Pearson $r$. In Leifer the two examples are neurons 040 ($r=0.988$) and 079 ($r=0.929$), respectively. Additional calcium examples were selected by reference-trace signal-to-noise ratio.
+Labels give full-recording $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, mask accuracy uses only retained clicks with their own StarDist mask. The first BarlowTrack replicate assigned the correct mask to 100,562 of 104,235 such clicks (96.5\%). Table~\ref{tab:dataset_accuracies} matches identities before the position screen and scores all 108,392 retained clicks, including clicks outside every mask or sharing a mask.}
 \label{fig:barlowtrack_overlays}
 ```
 
@@ -25,11 +25,11 @@ Labels give full-recording $r$, mask accuracy and coverage. Of all observed refe
 \caption{\textbf{\normalsize Agreement between BarlowTrack and reference fluorescence traces across neurons and training replicates.}
 \textbf{(a--d)} Each point represents one neuron in the first trial~59 replicate, ranked by full-recording Pearson $r$ between predicted and reference traces.
 The recordings are Zimmer 1128 (manually curated tracks), Leifer NeRVE worm~1 (retained manual clicks uniquely assigned to StarDist masks under the rules in Methods, \emph{Leifer segmentation and tracking reference}), Samuel 153 (manual centroid tracks) and Flavell 2022-03-31-01 (published tracker identities, GFP control), respectively.
-Both traces use the raw ratio of integrated green to red fluorescence in the assigned mask. Correlations include all shared, observed frames with finite ratios, including frames with different mask assignments. Each trace must vary over at least ten paired observations.
+Both traces use the raw ratio of integrated green to red fluorescence in the assigned mask. Correlations include all shared, observed frames with finite ratios, including frames with different mask assignments. Each pair must have at least ten such observations and variation in both traces.
 Circles and triangles mark the median and 10th-percentile examples in Fig.~\ref{fig:barlowtrack_overlays}. The dashed line marks $r=0.9$.
 \textbf{(e)} Median $r$ across neurons for each of five training replicates on the same recording. Replicates run from top to bottom within each row, with the first replicate filled.
 \textbf{(f)} First-replicate median $r$, first and third quartiles, number with $r<0.9$ out of all evaluable neurons, median coverage, and numbers excluded for constant traces or insufficient overlap.
-Coverage is the percentage of a neuron's observed reference frames with any predicted mask. It is undefined when the reference has no observations.}
+For Leifer, the first replicate has median $r=0.988$ (quartiles 0.959--0.996), with 4 of 79 neurons below 0.9 and median coverage of 99.9\%. Coverage is the percentage of a neuron's observed reference frames with any predicted mask. It is undefined when the reference has no observations.}
 \label{fig:barlowtrack_agreement}
 ```
 
@@ -44,8 +44,8 @@ Solid blue lines follow the reference identity and dashed orange lines follow th
 \textbf{(d)} Flavell 2022-03-31-01, a GFP control with identities from the laboratory's published tracker.
 Both traces show the raw ratio of integrated green to red fluorescence in the selected mask. Gaps indicate missing or undefined measurements.
 Each row shows the first 120~s for one neuron. The purple box marks the same 8~s enlarged in Fig.~\ref{fig:barlowtrack_overlays}. Gray shading marks backward crawling in \textbf{(a,b)} and green shading marks ventral contact in \textbf{(c)}.
-The median and 10th-percentile examples were selected from each recording's fDNC correlation distribution. The seven additional calcium examples are the same reference neurons shown for BarlowTrack.
-Labels give full-recording Pearson $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, a neuron's mask accuracy counts only volumes in which its click lies alone in a StarDist mask; Table~\ref{tab:dataset_accuracies} also counts clicks outside every mask or sharing a mask as errors, so its Leifer accuracy is lower.}
+The median and 10th-percentile examples were selected from each recording's fDNC correlation distribution. In Leifer these are neurons 033 ($r=0.914$) and 032 ($r=0.695$), respectively. The seven additional calcium examples are the same reference neurons shown for BarlowTrack.
+Labels give full-recording Pearson $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, mask accuracy uses only retained clicks with their own StarDist mask. fDNC assigned the correct mask to 87,641 of 104,235 such clicks (84.1\%). Table~\ref{tab:dataset_accuracies} matches the same vote before the position screen and scores all 108,392 retained clicks, including clicks outside every mask or sharing a mask (87,479 correct, 80.7\%).}
 \label{fig:fdnc_overlays}
 ```
 
@@ -59,13 +59,13 @@ Ratios were extracted from the same images and segmentation. Each correlation us
 Circles and triangles mark the median and 10th-percentile examples in Fig.~\ref{fig:fdnc_overlays}. The dashed line marks $r=0.9$.
 \textbf{(e)} Percentage of observed reference frames assigned the correct mask, pooled across neurons within each recording, for the deterministic fDNC five-template vote (filled) and the first BarlowTrack replicate (open). A missing prediction counts as an incorrect assignment.
 \textbf{(f)} Median $r$, first and third quartiles, number with $r<0.9$ out of all evaluable neurons, median coverage, and numbers excluded for constant traces or insufficient overlap. Coverage is the percentage of a neuron's observed reference frames with any predicted mask.
-The accompanying tables also report agreement after background subtraction, bleach correction and normalization to each track's median ratio.}
+For Leifer, median $r=0.914$ (quartiles 0.809--0.964), with 35 of 79 neurons below 0.9 and median coverage of 98.3\%. The accompanying tables also report agreement after background subtraction, bleach correction and normalization to each track's median ratio.}
 \label{fig:fdnc_agreement}
 ```
 
 ## Proposed Methods correction for approval
 
-In the manuscript’s *Calculation of time series* subsection (`sn-article.tex`, line 711), replace the sentence “The Leifer lab datasets … did not include segmentation, and traces were not recalculated for them” with the following text.
+In the manuscript’s *Calculation of time series* subsection (`sn-article.tex`, line 825), replace the sentence “The Leifer lab datasets … did not include segmentation, and traces were not recalculated for them” with the following text.
 
 > For Leifer NeRVE worm 1, we recalculated fluorescence traces from the green and red image volumes using the same 3D StarDist masks for the manual reference, BarlowTrack and fDNC. We applied the exclusions in Methods, *Leifer segmentation and tracking reference*. A reference observation required exactly one retained manual click in the mask. We matched each tracker’s identities over the whole recording by maximizing agreement on those observations. For each selected mask we divided its integrated green fluorescence by its integrated red fluorescence. We also evaluated the background-subtracted, per-channel bleach-corrected ratio normalized to each track’s median. For both signals we calculated Pearson correlations on shared observed frames, including frames with different mask assignments.
 
@@ -81,18 +81,28 @@ BARLOW_DISPATCHER=barlow_track/scripts/paper_scripts/revision/trace_fidelity.py 
   --extract-only --cache "$cache" --workers 8
 ```
 
-After the extraction job finishes, regenerate the tables and figures using the same cache.
+The completed cache from job 8463766 contains 282,846 Zimmer, 196,626 Leifer, 120,923 Samuel and 286,727 Flavell frame-local masks. From the repository root, check the references, render the whole figures and overlay panels from this cache, then render the agreement panels from the new CSVs and assemble all three pages.
 
 ```bash
-/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.trace_fidelity \
-  --cache "$cache" --out docs/paper/trace_fidelity
+py=/home/charles/anaconda3/envs/wbfm/bin/python
+rev=barlow_track.scripts.paper_scripts.revision
+panels=docs/paper/panels
+scratch=${TRACE_SCRATCH:-/tmp/trace_fidelity}
+export TMPDIR="$scratch/tmp" MPLCONFIGDIR="$scratch/mpl" NUMBA_CACHE_DIR="$scratch/numba"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+mkdir -p "$TMPDIR" "$MPLCONFIGDIR" "$NUMBA_CACHE_DIR"
+cache=/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/trace_fidelity/cache
+"$py" -m "$rev.trace_fidelity" --check-gt
+"$py" -m "$rev.trace_fidelity" --cache "$cache" --workers 2 --out docs/paper/trace_fidelity --overlay-panels-root "$panels"
+"$py" -m "$rev.trace_fidelity" --panels_dir "$panels/supp_trace_fidelity"
+"$py" -m "$rev.assemble_figures" supp_trace_fidelity supp_trace_overlays_barlowtrack supp_trace_overlays_fdnc
 ```
 
-The analysis used the wbfm checkout at commit `543fb5e7`. To verify both trackers before the cache is ready, run the same module with `--check-gt`. The BarlowTrack inputs are `gt` and `pred_matched` in `round_shared_v1/tracks_v2/round_shared_v1_trial59{,r1,r2,r3,r4}_<recording>.h5`. The script checks the reference across all five replicates and reproduces each benchmark record’s total observations, misses, wrong masks and accuracy.
+The cache rerun used the wbfm checkout at `95a50337` (original export at `543fb5e7`). The BarlowTrack inputs are `gt` and `pred_matched` in `round_shared_v1/tracks_v2/round_shared_v1_trial59{,r1,r2,r3,r4}_<recording>.h5`. The script checks the reference across all five replicates and reproduces each benchmark record’s total observations, misses, wrong masks and accuracy.
 
 The fDNC input directory defaults to `~/.cache/barlow_scratch/fdnc/r1m2_trial59` (override with `--fdnc-dir`). Its `paired_table_details.json` identifies the published pretrained model’s five-template vote. The benchmark chose the axis convention by highest mean match probability across four conventions. These runs used template volume 10 plus four volumes spread across the recording and rescaled positions to the fDNC reference worms. The script reads the selected vote’s saved tracks from that directory or the recorded `reused_from` location. For Zimmer and Leifer it converts detection indices to mask labels using trial 59’s embedding index. Zimmer, Samuel and Flavell use the paired benchmark’s whole-recording `nandist` identity match and reproduce its assigned-mask scores. Samuel has five additional trailing fDNC frames with no reference observations. Both figures use the 1,326-volume common recording.
 
-For Leifer the vote is stored under `leifer_stardist_strict`. Both trace analyses use `leifer_stardist_paper` and match identities with `gt_valid` on the 104,235 retained clicks uniquely assigned to StarDist masks. The script checks every reference mask against the paper’s click-fate table. As a separate check it reproduces the fDNC entry in Table 2 and the Leifer supplement by matching the same vote with `gt_valid` on the full strict reference before scoring all 108,392 clicks retained by the paper rules. Kept off-mask and shared-mask clicks count as errors in that score.
+For Leifer the vote is stored under `leifer_stardist_strict`. Both trace analyses use `leifer_stardist_paper` and match identities with `gt_valid` on the 104,235 retained clicks uniquely assigned to StarDist masks. The script checks every reference mask against the paper’s click-fate table. As a separate check it reproduces the fDNC entry in Table 2 and the Leifer supplement by matching the same vote with `gt_valid` on the full strict reference before scoring all 108,392 clicks retained by the paper rules. Kept off-mask and shared-mask clicks count as errors in that score. Matching after the screen gives BarlowTrack a mean assigned-mask accuracy of 96.23% across five replicates (first replicate 96.48%). The corresponding first-replicate raw and processed median correlations are 0.987816 and 0.983086 for BarlowTrack, and 0.914062 and 0.873371 for fDNC.
 
 For the secondary processed signal, we subtracted a constant background per voxel, independently fitted an exponential bleach curve to each track and channel, and computed the corrected green/red ratio R. We normalized each track to its own median ratio R₅₀ as (R − R₅₀)/R₅₀, removed values more than five standard deviations from the mean and applied a centered three-volume mean. Before scoring, we explicitly restored gaps at missing and rejected observations. The primary raw ratio uses the integrated channel intensities directly, with no additional background subtraction, bleach fit, normalization, smoothing or outlier removal. The offsets used for the secondary signal were 75 (Zimmer, Leifer and Flavell) and 0 (Samuel, where the median intensity outside masks was zero in both channels in four checked volumes). The nominal volume rates were 3.5, 6, 1.7 and 10 Hz for Zimmer, Leifer, Flavell and Samuel, respectively. The Samuel comparison uses the 1,326 volumes in the saved trial 59 tracks. Leifer coverage and mask accuracy use only retained clicks with a unique reference mask. Retained clicks outside all masks or sharing a mask with another retained click supply no reference fluorescence.
 

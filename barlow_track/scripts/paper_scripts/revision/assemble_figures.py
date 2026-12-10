@@ -161,12 +161,23 @@ def _supp_trace_fidelity():
     # Equal-sized rank axes; panel a has 8 mm more width for its y-axis labels.
     bottom = 46 + GAP
     p = [Panel('a_rank_zimmer_1128.svg', 0, 0, 'a'),
-         Panel('b_rank_leifer_stardist_strict.svg', 50, 0, 'b'),
+         Panel('b_rank_leifer_stardist_paper.svg', 50, 0, 'b'),
          Panel('c_rank_samuel.svg', 92, 0, 'c'),
          Panel('d_rank_flavell.svg', 134, 0, 'd'),
          Panel('e_replicate_medians.svg', 0, bottom, 'e'),
          Panel('f_first_replicate.svg', 64 + GAP, bottom, 'f')]
     return Figure('supp_trace_fidelity', 174, bottom + 54, p)
+
+
+def _supp_trace_overlays(method):
+    # Each recording has 15 mm for headings/ticks plus 11 mm per example (5, 4, 4, 2 rows).
+    y = 0
+    panels = []
+    for letter, name, height in [('a', 'zimmer_1128', 70), ('b', 'leifer_stardist_paper', 59),
+                                 ('c', 'samuel', 59), ('d', 'flavell', 37)]:
+        panels.append(Panel(f'{letter}_overlays_{name}.svg', 0, y, letter))
+        y += height + GAP
+    return Figure(f'supp_trace_overlays_{method}', 174, y - GAP, panels)
 
 
 def _supp_motion():
@@ -178,7 +189,8 @@ def _supp_motion():
 
 
 FIGURES = {f.folder: f for f in [_fig3(), _fig4(), _supp_s2(), _supp_sensitivity(), _supp_tracker(), _supp_leifer_gt(),
-                                 _supp_trace_fidelity(), _supp_motion()]}
+                                 _supp_trace_fidelity(), _supp_trace_overlays('barlowtrack'),
+                                 _supp_trace_overlays('fdnc'), _supp_motion()]}
 
 
 # ---------------------------------------------------------------------------------------------------------------

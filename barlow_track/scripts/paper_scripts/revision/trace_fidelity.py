@@ -2,7 +2,8 @@
 
 Run as a module from the repository root. The default analysis writes tables and four whole figures.
 Use --panels_dir docs/paper/panels/supp_trace_fidelity to render the six panels of the BarlowTrack
-agreement figure directly from the completed CSVs in --out.
+agreement figure directly from the completed CSVs in --out. Add --overlay-panels-root docs/paper/panels
+to a full analysis to also render both sets of overlay panels from the selected traces.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -518,20 +519,91 @@ def draw_agreement_table(table, first_summary, ink, fontsize, note_size):
     table.text(0, -.11, 'Coverage = median across neurons.  Excl. = constant / overlap < 10.', fontsize=note_size)
 
 
+REFERENCE_COLOR, PREDICTION_COLOR = '#285a78', '#b74b22'
+BACKWARD_COLOR, CONTACT_COLOR, ZOOM_COLOR = '#dedede', '#cce6db', '#7853a2'
+
+
+def overlay_styles(reference_width=1.35, prediction_width=.85):
+    return [dict(color=REFERENCE_COLOR, lw=reference_width),
+            dict(color=PREDICTION_COLOR, lw=prediction_width, ls=(0, (3.0, 2.1)))]
+
+
+def overlay_legend(method, styles):
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    handles = [Line2D([], [], **style) for style in styles]
+    handles += [Patch(fc=c, ec='none') for c in (BACKWARD_COLOR, CONTACT_COLOR)]
+    return handles, ['Reference', method, 'Backward crawling (Zimmer, Leifer)', 'Ventral contact (Samuel)']
+
+
+def draw_overlay_rows(fig, grid, recording, rows, behavior, window, styles):
+    """Draw the same samples, gaps, behavior spans and detail bounds in either layout."""
+    from matplotlib.ticker import FixedLocator, MaxNLocator
+    rate = VPS[recording]
+    t = np.arange(len(rows['10th percentile'][1])) / rate
+    if t[-1] < OVERVIEW_SECONDS:
+        raise ValueError(f'{recording} ends before the common display interval')
+    order = [key for key in rows if key.startswith('High SNR')] + ['Median', '10th percentile']
+    for k, key in enumerate(order):
+        row, ref, pred, _ = rows[key]
+        axes = []
+        last = k == len(rows) - 1
+        for j, (xmin, xmax) in enumerate([(0, OVERVIEW_SECONDS), window]):
+            # One adjacent sample at each boundary preserves segments crossing the edge.
+            view = slice(max(0, np.searchsorted(t, xmin) - 1), np.searchsorted(t, xmax, side='right') + 1)
+            ax = fig.add_subplot(grid[k, j])
+            axes.append(ax)
+            xv = t[view]
+            for start, end in behavior:
+                left, right = (start - .5) / rate, (end - .5) / rate
+                if right >= xv[0] and left <= xv[-1]:
+                    ax.axvspan(left, right, color=CONTACT_COLOR if recording == 'samuel' else BACKWARD_COLOR,
+                               lw=0, zorder=-2)
+            for y, style in zip([ref, pred], styles):
+                v = y[view]
+                ax.plot(xv, v, **style)
+                finite = np.isfinite(v)
+                isolated = finite & ~np.r_[False, finite[:-1]] & ~np.r_[finite[1:], False]
+                ax.plot(xv[isolated], v[isolated], '.', ms=2, color=style['color'])
+            ax.set_xlim(xmin, xmax)
+            ax.margins(y=.12)
+            if j == 0:
+                ax.axvspan(*window, facecolor=ZOOM_COLOR, alpha=.14, lw=0, zorder=-1)
+                for bound in window:
+                    ax.axvline(bound, color=ZOOM_COLOR, lw=.95)
+                if k == 0 or last:
+                    edge = 1 if k == 0 else 0
+                    ax.plot(window, [edge, edge], transform=ax.get_xaxis_transform(),
+                            color=ZOOM_COLOR, lw=1.4, clip_on=False)
+            lo, hi = ax.get_ylim()
+            ticks = MaxNLocator(nbins=3, steps=[1, 2, 5, 10]).tick_values(lo, hi)
+            inside = ticks[(ticks > lo + .04 * (hi - lo)) & (ticks < hi - .04 * (hi - lo))]
+            if len(inside) >= 2:
+                inside = inside[[0, -1]]
+            ax.yaxis.set_major_locator(FixedLocator(inside))
+            ax.tick_params(axis='y', pad=2, length=2)
+            ax.tick_params(axis='x', bottom=last, labelbottom=last, pad=2)
+            ax.spines['bottom'].set_visible(last)
+            ax.set_xticks([0, 30, 60, 90, 120] if j == 0 else [xmin, (xmin + xmax) // 2, xmax])
+
+        identity = f'{row.anatomical_id}  ·  {row.neuron}' if pd.notna(row.anatomical_id) else str(row.neuron)
+        selection = {'Median': 'median', '10th percentile': '10th pct.'}.get(key)
+        if selection:
+            identity += f'  ({selection})'
+        values = (f'{row.raw_r:.3f}', f'{100*row.mask_accuracy:.1f}%', f'{100*row.coverage:.1f}%')
+        yield identity, values, axes[0], axes[1]
+
+
 def plot_figures(method, df, summary, examples, behavior, out, windows, rank_floor, bt_first):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
-    from matplotlib.ticker import MaxNLocator
 
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'svg.fonttype': 'none',
                          'svg.hashsalt': 'barlowtrack-trace-fidelity', 'axes.spines.top': False,
                          'axes.spines.right': False, 'axes.linewidth': .65, 'xtick.major.size': 2.5,
                          'ytick.major.size': 2.5, 'xtick.labelsize': 7.5, 'ytick.labelsize': 7.5,
                          'axes.edgecolor': '#555e64', 'text.color': '#17252c', 'axes.labelcolor': '#17252c'})
-    ref_color, bt_color = '#285a78', '#b74b22'
-    styles = [dict(color=ref_color, lw=1.35), dict(color=bt_color, lw=.85, ls=(0, (3.0, 2.1)))]
     ink = '#244451'
     names = list(RECORDINGS)
     short = [RECORDINGS[n].split(' ·')[0] for n in names]
@@ -547,87 +619,32 @@ def plot_figures(method, df, summary, examples, behavior, out, windows, rank_flo
 
     is_barlow = method == 'BarlowTrack'
     basename = 'figure_' + method.lower()
-    from matplotlib.patches import Patch
-    from matplotlib.ticker import FixedLocator
     fig = plt.figure(figsize=(9.6, 10.6))
     fig.text(.025, .973, f'{method} fluorescence traces against reference tracks', fontsize=13, weight='bold', va='top')
-    shade = '#dedede'
-    contact = '#cce6db'
-    handles = [Line2D([], [], **style) for style in styles] + [Patch(fc=c, ec='none') for c in (shade,contact)]
-    fig.legend(handles, ['Reference', method, 'Backward crawling (Zimmer, Leifer)', 'Ventral contact (Samuel)'],
+    styles = overlay_styles()
+    fig.legend(*overlay_legend(method, styles),
                loc='upper left', bbox_to_anchor=(.018,.954), ncol=4, frameon=False,
                handlelength=2.6, columnspacing=2)
     blocks = fig.add_gridspec(len(names), 1, left=.248, right=.982, top=.888, bottom=.051,
                                hspace=.46, height_ratios=[len(examples[name]) for name in names])
     for i, name in enumerate(names):
-        rate = VPS[name]
         rows = examples[name]
-        _, ref10, _, _ = rows['10th percentile']
-        t = np.arange(len(ref10)) / rate
-        if t[-1] < OVERVIEW_SECONDS:
-            raise ValueError(f'{name} ends before the common display interval')
-        window = windows[name]
-        zoom_color = '#7853a2'
-        grid = blocks[i].subgridspec(len(rows), 2, width_ratios=[3.6,1], hspace=.05, wspace=.16)
-        # Put the biological examples together above the two distribution landmarks.
-        order = [key for key in rows if key.startswith('High SNR')] + ['Median', '10th percentile']
-        for k, key in enumerate(order):
-            row, ref, pred, _ = rows[key]
-            for j, (xmin, xmax) in enumerate([(0, OVERVIEW_SECONDS), window]):
-                # One adjacent sample at each boundary preserves segments crossing the edge.
-                view = slice(max(0, np.searchsorted(t, xmin)-1), np.searchsorted(t, xmax, side='right')+1)
-                ax = fig.add_subplot(grid[k,j])
-                xv = t[view]
-                for start, end in behavior[name]:
-                    left, right = (start-.5)/rate, (end-.5)/rate
-                    if right >= xv[0] and left <= xv[-1]:
-                        ax.axvspan(left, right, color=contact if name == 'samuel' else shade, lw=0, zorder=-2)
-                for y, style in zip([ref, pred], styles):
-                    v = y[view]
-                    ax.plot(xv, v, **style)
-                    finite = np.isfinite(v)
-                    isolated = finite & ~np.r_[False, finite[:-1]] & ~np.r_[finite[1:], False]
-                    ax.plot(xv[isolated], v[isolated], '.', ms=2, color=style['color'])
-                ax.set_xlim(xmin, xmax)
-                ax.margins(y=.12)
-                if j == 0:
-                    ax.axvspan(*window, facecolor=zoom_color, alpha=.14, lw=0, zorder=-1)
-                    for bound in window:
-                        ax.axvline(bound, color=zoom_color, lw=.95)
-                    if k in (0, len(rows)-1):
-                        edge = 1 if k == 0 else 0
-                        ax.plot(window, [edge,edge], transform=ax.get_xaxis_transform(),
-                                color=zoom_color, lw=1.4, clip_on=False)
-                lo, hi = ax.get_ylim()
-                ticks = MaxNLocator(nbins=3, steps=[1,2,5,10]).tick_values(lo,hi)
-                inside = ticks[(ticks > lo+.04*(hi-lo)) & (ticks < hi-.04*(hi-lo))]
-                if len(inside) >= 2:
-                    inside = inside[[0,-1]]
-                ax.yaxis.set_major_locator(FixedLocator(inside))
-                ax.tick_params(axis='y', labelsize=6.5, pad=2, length=2)
-                last = k == len(rows)-1
-                ax.tick_params(axis='x', bottom=last, labelbottom=last, pad=2)
-                ax.spines['bottom'].set_visible(last)
+        grid = blocks[i].subgridspec(len(rows), 2, width_ratios=[3.6, 1], hspace=.05, wspace=.16)
+        traces = draw_overlay_rows(fig, grid, name, rows, behavior[name], windows[name], styles)
+        for k, (identity, values, overview, detail) in enumerate(traces):
+            for ax in (overview, detail):
+                ax.tick_params(axis='y', labelsize=6.5)
                 ax.spines['left'].set_color('#bac2c6')
-                ax.set_xticks([0, 30, 60, 90, 120] if j == 0 else [xmin, (xmin+xmax)//2, xmax])
-                box = ax.get_position()
-                if k == 0:
-                    if j == 0:
-                        panel_heading(fig, 'abcd'[i], RECORDINGS[name], .025, box.y1+.009)
-                    else:
-                        fig.text(box.x0, box.y1+.009, f'Detail   {xmin}–{xmax} s', fontsize=8.5,
-                                 color=zoom_color, weight='bold')
-                if j == 0:
-                    yc = (box.y1 + box.y0)/2
-                    identity = (f'{row.anatomical_id}  ·  {row.neuron}' if pd.notna(row.anatomical_id)
-                                else str(row.neuron))
-                    selection = {'Median': 'median', '10th percentile': '10th pct.'}.get(key)
-                    if selection:
-                        identity += f'  ({selection})'
-                    fig.text(.025, yc+.009, identity, fontsize=8.2, weight='bold', va='center')
-                    values = (f'{row.raw_r:.3f}', f'{100*row.mask_accuracy:.1f}%', f'{100*row.coverage:.1f}%')
-                    for x, value in zip((.025, .099, .169), values):
-                        fig.text(x, yc-.007, value, fontsize=7.6, va='center')
+            box = overview.get_position()
+            if k == 0:
+                panel_heading(fig, 'abcd'[i], RECORDINGS[name], .025, box.y1+.009)
+                xmin, xmax = windows[name]
+                fig.text(detail.get_position().x0, box.y1+.009, f'Detail   {xmin}–{xmax} s',
+                         fontsize=8.5, color=ZOOM_COLOR, weight='bold')
+            yc = (box.y1 + box.y0)/2
+            fig.text(.025, yc+.009, identity, fontsize=8.2, weight='bold', va='center')
+            for x, value in zip((.025, .099, .169), values):
+                fig.text(x, yc-.007, value, fontsize=7.6, va='center')
     fig.text(.612,.012,'Elapsed time (s)', ha='center', fontsize=9)
     for x, label in zip((.025, .099, .169), ('Pearson r', 'Accuracy', 'Coverage')):
         fig.text(x, .916, label, weight='bold', fontsize=8, color=ink)
@@ -657,7 +674,7 @@ def plot_figures(method, df, summary, examples, behavior, out, windows, rank_flo
         else:
             values = [100*group.mask_accuracy.item(), 100*bt_first.loc[name, 'mask_accuracy']]
             ax.plot(values,[i,i], color='#aab6bc', lw=1)
-            ax.plot(values[0], i, 'o', color=bt_color, ms=4, label='fDNC' if i==0 else None)
+            ax.plot(values[0], i, 'o', color=PREDICTION_COLOR, ms=4, label='fDNC' if i==0 else None)
             ax.plot(values[1], i, 'o', color=ink, mfc='white', ms=4, label='BarlowTrack' if i==0 else None)
     if not is_barlow:
         fig.legend(*ax.get_legend_handles_labels(), loc='lower left', bbox_to_anchor=(.108, .004),
@@ -669,6 +686,45 @@ def plot_figures(method, df, summary, examples, behavior, out, windows, rank_flo
     panel_heading(fig, 'f', 'First replicate' if is_barlow else 'Five-template vote', .437, .391)
     draw_agreement_table(table, first_summary, ink, fontsize=8, note_size=7.4)
     save(fig, basename + '_agreement')
+
+
+def overlay_panels(method, examples, behavior, windows, panels_root):
+    """Write one final-size panel per recording, using the full analysis's selected rows and windows."""
+    from matplotlib import rc_context
+    from barlow_track.scripts.paper_scripts.revision import panel_style as ps
+    directory = panels_root / f'supp_trace_overlays_{method.lower()}'
+    width = ps.WIDTH_MM['full']
+    columns = (1, 15, 29)
+    styles = overlay_styles(1.0, .7)
+    # Keep panel_style local so the following method's whole figures retain their original style.
+    with rc_context():
+        for letter, (name, title) in zip('abcd', RECORDINGS.items()):
+            rows = examples[name]
+            height = 15 + 11 * len(rows)
+            fig = ps.panel_figure(width, height)
+            fig.text(4.5 / width, 1 - 2.7 / height, title, weight='bold')
+            if letter == 'a':
+                fig.legend(*overlay_legend(method, styles), loc='upper right', bbox_to_anchor=(.995, 1 - .9 / height),
+                           borderaxespad=0, borderpad=0, ncol=4, frameon=False, handlelength=2,
+                           handletextpad=.45, columnspacing=1.1, fontsize=ps.FONT)
+            for x, label in zip(columns, ('Pearson r', 'Accuracy', 'Coverage')):
+                fig.text(x / width, 1 - 8 / height, label, weight='bold')
+            # GridSpec expresses the 10 mm gutter as a fraction of the mean axis width (56.5 mm).
+            grid = fig.add_gridspec(len(rows), 2, left=48 / width, right=171 / width, top=1 - 10 / height,
+                                    bottom=5 / height, width_ratios=[83, 30], wspace=10 / 56.5, hspace=.15)
+            traces = draw_overlay_rows(fig, grid, name, rows, behavior[name], windows[name], styles)
+            for k, (identity, values, overview, detail) in enumerate(traces):
+                box = overview.get_position()
+                if k == 0:
+                    fig.text(box.x0, 1 - 8 / height, 'Raw green/red ratio  ·  elapsed time 0–120 s', weight='bold')
+                    start, end = windows[name]
+                    fig.text(detail.get_position().x0, 1 - 8 / height, f'Detail  {start}–{end} s',
+                             weight='bold', color=ZOOM_COLOR)
+                center = (box.y0 + box.y1) / 2
+                fig.text(columns[0] / width, center + 1.7 / height, identity, weight='bold', va='center')
+                for x, value in zip(columns, values):
+                    fig.text(x / width, center - 1.7 / height, value, va='center')
+            ps.save_panel(fig, directory, f'{letter}_overlays_{name}', tight=False)
 
 
 def agreement_panels(tables_dir, panels_dir):
@@ -722,7 +778,7 @@ def arguments():
     parser.add_argument('--round-dir', type=Path, default=DEFAULT_ROUND)
     parser.add_argument('--fdnc-dir', type=Path, default=Path.home() / '.cache/barlow_scratch/fdnc/r1m2_trial59')
     parser.add_argument('--out', type=Path, default=Path('docs/paper/trace_fidelity'),
-                        help='Analysis output directory. In panel mode, read the completed CSVs from here.')
+                        help='Analysis output directory. With --panels_dir, read the completed CSVs from here.')
     parser.add_argument('--cache', type=Path, help='Optional reusable directory for per-mask intensities')
     parser.add_argument('--workers', type=int, default=6)
     mode = parser.add_mutually_exclusive_group()
@@ -731,6 +787,8 @@ def arguments():
                       help='Verify both trackers on all four references without opening images or fluorescence caches.')
     mode.add_argument('--panels_dir', type=Path, metavar='DIR',
                       help='Only render BarlowTrack agreement panels from the saved tables into DIR.')
+    mode.add_argument('--overlay-panels-root', type=Path, metavar='DIR',
+                      help='During the full analysis, also write both overlay panel sets under DIR.')
     return parser.parse_args()
 
 
@@ -807,6 +865,8 @@ def main():
         summaries[method].to_csv(args.out / (prefix + 'per_replicate.csv'), index=False)
         plot_figures(method, data[method], summaries[method], all_examples[method],
                      behavior, args.out, windows, rank_floor, bt_first)
+        if args.overlay_panels_root is not None:
+            overlay_panels(method, all_examples[method], behavior, windows, args.overlay_panels_root)
 
 
 if __name__ == '__main__':

@@ -23,7 +23,9 @@ No original or training project is ever written to. Per record label of run_tria
      finishes); re-running a step re-runs every later one. A complete run from before the markers (Samuel 153:
      all outputs plus 3b's global2tracklets_consolidated.pickle) counts as done. Before 3b,
      use_previous_matches is set false (a fresh project has no previous matches, so this is the default run; a
-     re-run of 3b then never starts from an aborted run's matches). CUDA is used only if visible (2b and 3a);
+     re-run of 3b then never starts from an aborted run's matches). Before 3a, a configured template volume with
+     too few detections for wbfm's own template filter is moved to the first later one that passes
+     (valid_template_time; only Samuel 185). CUDA is used only if visible (2b and 3a);
   3. scoring on the revised benchmark: against the GT matrix BarlowTrack was scored on, the 'gt' table of a
      BarlowTrack track file (reference_tracks: round_shared_v1 trial 59 rep 0, tracks_v2; Samuel 185:
      round_sens_recipe_reps_samuel_185 trial 0, tracks_v2), so reference identities, frames and denominators
@@ -417,6 +419,37 @@ def no_previous_matches(project_cfg):
     _yaml_rw(_tracking_yaml(project_cfg), update)
 
 
+# wbfm track_using_using_config's min_neurons_for_template: its random 3a templates need more detections than this
+MIN_TEMPLATE_NEURONS = 50
+
+
+def valid_template_time(project_cfg):
+    """Before 3a: final_3d_tracks.template_time_point names a volume with more than MIN_TEMPLATE_NEURONS detections.
+
+    3a matches every volume against the configured template (default volume 10) before its random templates, which
+    it filters by MIN_TEMPLATE_NEURONS; the configured one is not checked, and an empty one crashes SuperGlue (Samuel
+    185: volumes 0-17 hold at most 1 detection). An invalid configured volume is replaced by the first later volume
+    that passes wbfm's own threshold (no GT used); a valid one is kept, so every other recording runs unchanged.
+    3b reads the same key. Returns (configured, used)."""
+    from wbfm.utils.projects.project_config_classes import ModularProjectConfig
+    seg = ModularProjectConfig(project_cfg).get_segmentation_config()
+    metadata = _load_metadata(seg.resolve_relative_path_from_config('output_metadata'))
+    counts = [len(metadata[t]) for t in sorted(metadata)]
+    out = {}
+
+    def update(c):
+        t0 = int(c['final_3d_tracks']['template_time_point'])
+        t = next((t for t in range(t0, len(counts)) if counts[t] > MIN_TEMPLATE_NEURONS), None)
+        if t is None:
+            raise RuntimeError(f"{project_cfg}: no volume from {t0} on has more than {MIN_TEMPLATE_NEURONS} detections")
+        c['final_3d_tracks']['template_time_point'] = t
+        out.update(configured=t0, used=t)
+    _yaml_rw(_tracking_yaml(project_cfg), update)
+    print(f"template_time_point: configured {out['configured']} "
+          f"({counts[out['configured']]} detections), used {out['used']} ({counts[out['used']]})", flush=True)
+    return out['configured'], out['used']
+
+
 def tracks_path(label, out_root):
     return os.path.join(out_root, 'tracks', f'wbfm_tracker_{label}.h5')
 
@@ -549,6 +582,8 @@ def run_label(label, out_root, create_only=False, score_only=False):
             for later, _ in STEPS[k:]:
                 if os.path.exists(_state(project_dir, later + '.done')):
                     os.remove(_state(project_dir, later + '.done'))
+            if name.startswith('3a-'):
+                rec['template_time_point'] = valid_template_time(project_cfg)
             if name.startswith('3b-'):
                 no_previous_matches(project_cfg)
             t1 = time.time()

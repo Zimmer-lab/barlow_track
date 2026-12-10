@@ -37,7 +37,7 @@ The Leifer image is the same for both GT labels. The frame is in the lab colour.
 - **Plot:** top, the % of all predicted tracks per 1% coverage bin. Bottom, the accuracy of each identity vs its
   coverage, for identities with coverage ≥ 90%, with a least-squares line. The y limits (60–101%) are shared.
 - **n identities shown / observed:** Zimmer 118/131, Leifer 74/79, Flavell 133/163, Samuel 80/97.
-- **Whole-recording accuracy of these files:** Zimmer 1128 98.60, Leifer (paper) 96.48, Flavell 97.61, Samuel 153
+- **Whole-recording accuracy of these files:** Zimmer 1128 98.60, Leifer (paper GT, full points) 92.40, Flavell 97.61, Samuel 153
   99.30.
 - **Change from the preview:** the twin-axis overlay is now a histogram stacked above a scatter that shares its x
   axis, so there is no dual y axis. To restore the published overlay, ask for it.
@@ -58,18 +58,19 @@ The Leifer image is the same for both GT labels. The frame is in the lab colour.
   - 132/132 directed pairs.
   - Each cell is the mean ± sample SD over recording pairs. Same-recording pairs are excluded.
   - The Leifer→Leifer cell is empty.
-- **Leifer:** the column (test on Leifer) is on the paper GT: 11 rescored cells
-  `transfer_t59_<src>_on_leifer_stardist_paper`, same networks and embeddings as the strict cells, ~2.4 pt higher.
+- **Leifer:** the column (test on Leifer) is on the paper GT in full points (all 108,392 kept clicks;
+  `leifer_full_points.py`): 11 re-tracked cells `transfer_t59_<src>_on_leifer_stardist_paper`, same networks and
+  embeddings as the strict cells.
   The row (Leifer network tested elsewhere) is scored on the other labs' GT; that network is recorded under the strict
   name (`transfer_t59_leifer_stardist_strict_on_<tgt>`) because its training never reads GT.
 - **Cell values (mean ± SD, n):**
 
   | Training ↓ / Test → | Zimmer | Leifer | Flavell | Samuel |
   |---|---|---|---|---|
-  | Zimmer | 97.0 ± 1.9 (6) | 96.0 ± 0.2 (3) | 96.5 ± 1.2 (15) | 93.1 ± 3.9 (9) |
+  | Zimmer | 97.0 ± 1.9 (6) | 91.9 ± 0.2 (3) | 96.5 ± 1.2 (15) | 93.1 ± 3.9 (9) |
   | Leifer | 97.0 ± 2.4 (3) | – | 97.3 ± 0.9 (5) | 95.5 ± 3.0 (3) |
-  | Flavell | 96.3 ± 1.9 (15) | 96.0 ± 0.1 (5) | 97.5 ± 0.9 (20) | 92.5 ± 4.1 (15) |
-  | Samuel | 96.9 ± 2.1 (9) | 96.0 ± 0.2 (3) | 97.4 ± 0.8 (15) | 96.4 ± 2.4 (6) |
+  | Flavell | 96.3 ± 1.9 (15) | 91.9 ± 0.1 (5) | 97.5 ± 0.9 (20) | 92.5 ± 4.1 (15) |
+  | Samuel | 96.9 ± 2.1 (9) | 92.0 ± 0.2 (3) | 97.4 ± 0.8 (15) | 96.4 ± 2.4 (6) |
 
 ## k `fig3_k_training_volumes.svg`, 58 × 50 mm
 **Decided (2026-12-09): Leifer goes inside this panel, as a fourth lab.**
@@ -92,17 +93,17 @@ The Leifer image is the same for both GT labels. The frame is in the lab colour.
 | Lab | 16 | 64 | 128 | 256 | 371 | 1000 |
 |---|---|---|---|---|---|---|
 | Zimmer | 96.05 (6) | 96.26 (6) | 96.26 (2) | 96.80 (2) | 96.62 (6) | 96.90 (2) |
-| Leifer | 95.85 (3) | 96.33 (3) | 96.33 (3) | 96.32 (3) | 96.58 (3) | 96.62 (3) |
+| Leifer | 91.79 (3) | 92.26 (3) | 92.25 (3) | 92.23 (3) | 92.50 (3) | 92.54 (3) |
 | Flavell | 95.15 (6) | 96.29 (6) | 96.96 (2) | 97.37 (2) | 97.59 (6) | 97.53 (2) |
 | Samuel | 87.73 (6) | 93.22 (6) | 94.55 (2) | 95.10 (2) | 95.00 (6) | 96.75 (2) |
 
-Leifer range: 16 volumes 95.83–95.87, 1000 volumes 96.43–96.82.
+Leifer (full points) range: 16 volumes 91.78–91.81, 1000 volumes 92.35–92.72.
 
 **Caveats.**
 - Leifer is the only line from a not-selected recording, and the only one with 3 seeds at every volume. Say this in
   the caption.
-- The Leifer cell at 371 volumes / seed 769243397 has the trial 59 configuration. It scores 96.73 vs 96.48 for
-  trial 59 itself. This is a retrain, so it shows GPU nondeterminism and is not a contradiction.
+- The Leifer cell at 371 volumes / seed 769243397 has the trial 59 configuration. In full points it scores 91.79 vs
+  92.40 for trial 59 r0 (5-replicate mean 92.16). This is a retrain, so it shows GPU nondeterminism and is not a contradiction.
 
 ## l `fig3_l_pooled_training.svg`, 174 × 50 mm (main)
 **Data.**
@@ -137,7 +138,7 @@ It shows the intended message:
 
 | Set | Pooled 371 | Pooled 16 | Own | Transfer from tuning recordings |
 |---|---|---|---|---|
-| 6 not-selected (Leifer paper) | **97.81** | **97.10** | **97.99** | mean **97.44** (worst 96.74, best 98.01); cross-lab only 97.20 |
+| 6 not-selected (Leifer paper, full points) | **97.13** | **96.42** | **97.31** | mean **96.76** (worst 96.06, best 97.33); cross-lab only 96.52 |
 | 6 tuning (pooled saw the target) | **96.25** | **94.66** | **96.60** | **94.80** (other 5 tuning sources) |
 
 Per recording, pooled 371 vs the worst / mean / best transfer source:
@@ -149,12 +150,12 @@ Per recording, pooled 371 vs the worst / mean / best transfer source:
 | Flavell 03-16-03 | 98.54 | 97.93 | 98.36 | 98.90 |
 | Flavell 03-30-01 | 98.14 | 97.21 | 97.81 | 98.30 |
 | Samuel 153 | 98.64 | 96.66 | 97.78 | 98.80 |
-| Leifer worm 1 | 96.09 | 95.85 | 96.06 | 96.22 |
+| Leifer worm 1 (full points) | 92.02 | 91.80 | 91.98 | 92.15 |
 
 - The worst source is Zimmer 1210 for 4 of the 6 targets; Flavell 03-30-02 for Zimmer 1128, Samuel 184 for Leifer.
 - On the tuning recordings, pooled beats the mean transfer by +1.45 pt. Most of this comes from Samuel 137 (94.10
   vs 89.80) and Samuel 184 (97.46 vs 93.96).
-- Per-volume pooled means over the 6 not-selected: 97.10 / 97.61 / 97.65 / 97.81 at 16 / 64 / 128 / 371.
+- Per-volume pooled means over the 6 not-selected: 96.42 / 96.93 / 96.97 / 97.13 at 16 / 64 / 128 / 371.
 - Per-volume pooled means over the 6 tuning: 94.66 / 95.61 / 95.78 / 96.25.
 
 **Decided (2026-12-09): absolute accuracy.** Not used: `fig3_l_pooled_training_delta_alt.svg` (174 × 50 mm). This is the same panel with each value

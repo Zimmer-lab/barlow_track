@@ -1,24 +1,57 @@
-"""Competitor baseline: the original wbfm tracker on a GT recording, from a NEW project.
+"""Competitor baseline: the original wbfm tracker (tracklets + SuperGlue) on the benchmark recordings.
 
-The existing barlow_track_paper projects are left alone. For a record label of
-run_trials_on_all_ground_truth.DATASETS (NWB sources only):
-  1. builds a new wbfm project from the label's NWB with
-     wbfm/scripts/0-create_new_project_from_nwb.py (copy_nwb_file=True: False DELETES
-     the source NWB), which unpacks videos and masks to zarr and recalculates the
-     segmentation metadata from the masks;
-  2. runs the wbfm tracker's steps with default configs, as the snakemake rules up to
-     combine_tracking_and_tracklets do (2a build_frame_objects, 2b match_adjacent_volumes
-     (SuperGlue), 2c postprocess_matches_to_tracklets, 3a track_time_independent
-     (SuperGlue against a template), 3b match_tracklets_and_tracks_using_neuron_initialization),
-     skipping a step whose output exists; CUDA is used only if visible (zero-brightness
-     objects first get their bbox centre as centroid, see fix_nonfinite_centroids);
-  3. scores 3-tracking/postprocessing/combined_3d_tracks.h5 against the NWB GT with the
-     scoring block of eval_accuracy.run_eval, matching on raw_segmentation_id (the mask
-     labels, which the new project keeps from the NWB).
+No original or training project is ever written to. Per record label of run_trials_on_all_ground_truth.DATASETS:
+  1. the project the tracker runs in:
+     - NWB recordings with a tracker project of their own (flavell*, samuel 153): <out_root>/<label>/<project>/,
+       built from the label's NWB with wbfm/scripts/0-create_new_project_from_nwb.py if missing
+       (copy_nwb_file=True: False DELETES the source NWB); zero-brightness objects get their bbox centre as
+       centroid (fix_nonfinite_centroids);
+     - LINKED labels, whose wbfm project is a GT original or a training project (Zimmer GT projects, the Leifer
+       StarDist project, the samuel_137/184/185 training projects): a new project
+       <out_root>/tracker_copies/<label>/<project>/ made with wbfm make_project_like with only the segmentation
+       linked to the source (read only: steps 2a-3b write nothing there). Everything wbfm writes to is the copy's
+       own: the training_data and tracking folders and configs (reset to wbfm's defaults so no manual-annotation
+       or previous-match setting of the original leaks in) and the preprocessing YAML (copied, data paths made
+       absolute: 2a writes alpha_red / alpha_green into it). A non-finite centroid in a linked source is an error;
+     a project is used only once set up completely ('<project>/.wbfm_tracker/created'); a copy staged before the
+     markers is finished on first use, an incomplete project with tracker outputs is an error (remove it by hand);
+  2. the wbfm tracker's steps with default configs, as the snakemake rules up to combine_tracking_and_tracklets
+     do (2a build_frame_objects, 2b match_adjacent_volumes (SuperGlue), 2c postprocess_matches_to_tracklets,
+     3a track_time_independent (SuperGlue against a template), 3b
+     match_tracklets_and_tracks_using_neuron_initialization). A step is done once it returned
+     ('.wbfm_tracker/<step>.done'; an output file alone is not: 3b writes combined_3d_tracks.h5 before it
+     finishes); re-running a step re-runs every later one. A complete run from before the markers (Samuel 153:
+     all outputs plus 3b's df_tracklets_consolidated.pickle) counts as done. CUDA is used only if visible
+     (2b and 3a);
+  3. scoring on the revised benchmark: against the GT matrix BarlowTrack was scored on, the 'gt' table of a
+     BarlowTrack track file (reference_tracks: round_shared_v1 trial 59 rep 0, tracks_v2; Samuel 185:
+     round_sens_recipe_reps_samuel_185 trial 0, tracks_v2), so reference identities, frames and denominators
+     are the benchmark's (as fdnc_paired_table.py verifies for fDNC). Predictions are read in mask-label space
+     (raw_segmentation_id of 3-tracking/postprocessing/combined_3d_tracks.h5), which is the benchmark's id
+     space on every recording (project masks for Zimmer / Leifer; NWB mask labels, kept by the tracker
+     projects, for Flavell / Samuel), matched with the label's gt_matching (DATASETS: nandist, Leifer gt_valid)
+     and scored with calculate_accuracy. Leifer is also scored in full points (the paper's Leifer number,
+     leifer_full_points' scorer on the saved pred_all).
 
-Results are appended to <out_root>/wbfm_tracker_results.jsonl.
+Tracks: <out_root>/tracks/wbfm_tracker_<label>.h5 (gt, pred_matched, pred_all; eval_accuracy --save_tracks
+layout). Records: one line per label in <out_root>/wbfm_tracker_results_v2.jsonl, tag wbfm_tracker_<label> (latest
+wins); a recorded label is skipped unless --rerun. wbfm_tracker_results.jsonl keeps the first Samuel 153 score (GT
+taken from the NWB, matched on raw_segmentation_id; the same tracks score the same on the reference GT) and is no
+longer written.
 
-  python run_wbfm_tracker.py --dataset samuel
+Slurm, through the sweeps' machinery: --slurm makes this script a dispatcher (run it with sbatch_dispatcher.sbatch
+and BARLOW_DISPATCHER) that submits one GPU job per label with submitit and optimize_hyperparameters'
+train_job_params, and waits; labels whose five steps are done are only scored, in the dispatcher itself. A
+submitted job's id is kept in <out_root>/slurm/locks/<label>.job until the dispatcher sees it finish; a label
+whose job is still in squeue is skipped (a restarted dispatcher never races its earlier jobs). A label whose
+reference GT file is missing is skipped (BLOCKED). The tracks file is written under a temporary name and renamed,
+so an interrupted rescore leaves the recorded one intact.
+
+    python run_wbfm_tracker.py --dataset all --list                 # status of every label; submits nothing
+    python run_wbfm_tracker.py --dataset zimmer_1128 --create_only  # make the project (linked copy) only
+    python run_wbfm_tracker.py --dataset samuel --score_only        # score existing tracks, in this process
+    BARLOW_DISPATCHER=barlow_track/scripts/scratch/wbfm_tracker_baseline/run_wbfm_tracker.py sbatch \\
+        --output=<log> barlow_track/scripts/sbatch_dispatcher.sbatch --dataset all --slurm
 """
 import argparse
 import glob
@@ -28,16 +61,23 @@ import os
 import sys
 import time
 
+import numpy as np
 import pandas as pd
-# Before project creation runs: something it imports loads pip's vendored typing_extensions,
-# after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
-import pytorch_lightning  # noqa: F401
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
 sys.path.insert(0, REPO)
-sys.path.insert(0, os.path.join(REPO, 'barlow_track', 'scripts', 'multiproject_scripts'))
 
 OUT_ROOT = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline'
+ROUNDS = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files'
+RESULTS = 'wbfm_tracker_results_v2.jsonl'
+
+# The 13 benchmark recordings (Leifer on the paper GT label)
+ALL = ['zimmer_1123', 'zimmer_1128', 'zimmer_1210', 'leifer_stardist_paper',
+       'flavell', 'flavell_2022031603', 'flavell_2022032402', 'flavell_2022033001', 'flavell_2022033002',
+       'samuel', 'samuel_137', 'samuel_184', 'samuel_185']
+# Run in a linked copy: the source is a GT original or a training project (make_per_recording_rounds.TRAIN_PROJECTS)
+LINKED = ['zimmer_1123', 'zimmer_1128', 'zimmer_1210', 'leifer_stardist_paper', 'samuel_137', 'samuel_184',
+          'samuel_185']
 
 STEPS = [
     ('2a-build_frame_objects', '2-training_data/raw/frame_dat.pickle'),
@@ -47,6 +87,46 @@ STEPS = [
     ('3b-match_tracklets_and_tracks_using_neuron_initialization',
      '3-tracking/postprocessing/combined_3d_tracks.h5'),
 ]
+# 3b's last output (tracklet consolidation, after combined_3d_tracks.h5): only used to recognise runs made before
+# the step markers existed (Samuel 153)
+CONSOLIDATED = '3-tracking/postprocessing/df_tracklets_consolidated.pickle'
+# Per-project state, written by this script only: 'created' once the project is set up, '<step>.done' once a step
+# returned. A step's output file existing is NOT completion (3b writes combined_3d_tracks.h5 before it finishes)
+STATE = '.wbfm_tracker'
+
+
+def _state(project_dir, name):
+    return os.path.join(project_dir, STATE, name)
+
+
+def _mark(project_dir, name):
+    os.makedirs(os.path.join(project_dir, STATE), exist_ok=True)
+    with open(_state(project_dir, name), 'w') as f:
+        f.write(time.strftime('%Y-%m-%d %H:%M:%S') + '\n')
+
+
+def _legacy_complete(project_dir):
+    """A run from before the markers: no state folder, every step output and 3b's consolidation present."""
+    return (not os.path.isdir(os.path.join(project_dir, STATE))
+            and all(os.path.exists(os.path.join(project_dir, o)) for _, o in STEPS)
+            and os.path.exists(os.path.join(project_dir, CONSOLIDATED)))
+
+
+def _any_step_output(project_dir):
+    return any(os.path.exists(os.path.join(project_dir, o)) for _, o in STEPS)
+
+
+def reference_tracks(label):
+    """The BarlowTrack track file whose 'gt' table is the benchmark's reference for this label."""
+    if label == 'samuel_185':
+        r = 'round_sens_recipe_reps_samuel_185'
+        return os.path.join(ROUNDS, r, 'tracks_v2', f'{r}_trial0_{label}.h5')
+    return os.path.join(ROUNDS, 'round_shared_v1', 'tracks_v2', f'round_shared_v1_trial59_{label}.h5')
+
+
+def source_project(label):
+    from barlow_track.scripts.scratch.make_per_recording_rounds import TRAIN_PROJECTS
+    return TRAIN_PROJECTS[label]
 
 
 def run_wbfm_script(name, config_updates):
@@ -58,7 +138,17 @@ def find_project(parent):
     found = sorted(glob.glob(os.path.join(parent, '*', 'project_config.yaml')))
     if len(found) > 1:
         raise RuntimeError(f"several projects under {parent}: {found}")
-    return found[0] if found else None
+    if not found:
+        return None
+    # never a symlink (or symlinked folder) leading out of this script's own output folder, e.g. to an original
+    real_parent = os.path.realpath(parent)
+    if os.path.commonpath([os.path.realpath(found[0]), real_parent]) != real_parent:
+        raise RuntimeError(f"{found[0]} resolves outside {real_parent}; refusing to run the tracker there")
+    return found[0]
+
+
+def project_parent(label, out_root):
+    return os.path.join(out_root, 'tracker_copies', label) if label in LINKED else os.path.join(out_root, label)
 
 
 def create_project(nwb, parent):
@@ -72,15 +162,163 @@ def create_project(nwb, parent):
     return cfg
 
 
+def _yaml_rw(path, update):
+    """Round-trip a YAML file through update(dict) (ruamel, comments kept), written via a temporary file."""
+    from ruamel.yaml import YAML
+    yaml = YAML()
+    with open(path) as f:
+        c = yaml.load(f) or {}
+    update(c)
+    with open(path + '.tmp', 'w') as f:
+        yaml.dump(c, f)
+    os.replace(path + '.tmp', path)
+
+
+def _own_preprocessing(new_dir, src_dir):
+    """Give the copy its own preprocessing YAML. make_project_like links the source's by absolute path, and wbfm
+    writes into it during the tracker steps (2a: alpha_red / alpha_green when unset, background file names), which
+    would rewrite the source. A *_fname path of the source that names an existing file becomes absolute (source data,
+    read only); others stay relative, so whatever wbfm computes for them lands in the copy."""
+    rel = 'dat/preprocessing_config.yaml'
+    proj = os.path.join(new_dir, 'project_config.yaml')
+    from ruamel.yaml import YAML
+    with open(proj) as f:
+        linked = str((YAML().load(f)['subfolder_configs'] or {}).get('preprocessing') or '').strip()
+    if not os.path.isabs(linked):
+        return  # already the copy's own
+    with open(linked) as f:
+        c = YAML().load(f) or {}
+    for key in list(c.keys()):
+        v = c[key]
+        if str(key).endswith('_fname') and v and not os.path.isabs(str(v)) \
+                and os.path.exists(os.path.join(src_dir, str(v))):
+            c[key] = os.path.join(src_dir, str(v))
+    os.makedirs(os.path.join(new_dir, 'dat'), exist_ok=True)
+    with open(os.path.join(new_dir, rel) + '.tmp', 'w') as f:
+        YAML().dump(c, f)
+    os.replace(os.path.join(new_dir, rel) + '.tmp', os.path.join(new_dir, rel))
+    def own(pc):
+        pc['subfolder_configs']['preprocessing'] = rel
+    _yaml_rw(proj, own)
+
+
+def _check_linked_copy(new_dir, src_cfg):
+    """Raise unless only the segmentation is linked to the source, by absolute path."""
+    from ruamel.yaml import YAML
+    with open(os.path.join(new_dir, 'project_config.yaml')) as f:
+        sub = YAML().load(f)['subfolder_configs']
+    src_dir = os.path.dirname(src_cfg)
+    for step, rel in sub.items():
+        rel = str(rel).strip()
+        if step == 'segmentation':
+            if not os.path.isabs(rel) or \
+                    os.path.realpath(os.path.dirname(os.path.dirname(rel))) != os.path.realpath(src_dir):
+                raise RuntimeError(f"{new_dir}: segmentation config {rel} is not the linked source's")
+        elif os.path.isabs(rel):
+            raise RuntimeError(f"{new_dir}: {step} config {rel} is linked by absolute path; wbfm could write to it")
+
+
+def setup_linked_copy(new_dir, src_cfg):
+    """After make_project_like (idempotent; only before any tracker step ran): wbfm's default training_data /
+    tracking configs, the copy's own preprocessing YAML, the NWB path, then the 'created' marker."""
+    import shutil
+    from wbfm.utils.general.utils_filenames import get_location_of_new_project_defaults
+    if _any_step_output(new_dir):
+        raise RuntimeError(f"{new_dir} has tracker outputs but no '{STATE}/created' marker: an interrupted or foreign "
+                           f"run. Remove that project folder by hand and run again")
+    src_dir = os.path.dirname(src_cfg)
+    defaults = get_location_of_new_project_defaults()
+    for rel in ('2-training_data/training_data_config.yaml', '3-tracking/tracking_config.yaml'):
+        os.makedirs(os.path.dirname(os.path.join(new_dir, rel)), exist_ok=True)
+        shutil.copyfile(os.path.join(defaults, rel), os.path.join(new_dir, rel))
+    _own_preprocessing(new_dir, src_dir)
+    # A relative NWB path would name a file the copy does not have; point it at the source's
+    nwb_cfg = os.path.join(new_dir, 'nwb', 'nwb_config.yaml')
+    if os.path.exists(nwb_cfg):
+        def fix(c):
+            fn = c.get('nwb_filename')
+            if fn and not os.path.isabs(str(fn)) and os.path.exists(os.path.join(src_dir, str(fn))):
+                c['nwb_filename'] = os.path.join(src_dir, str(fn))
+        _yaml_rw(nwb_cfg, fix)
+    _check_linked_copy(new_dir, src_cfg)
+    _mark(new_dir, 'created')
+
+
+def make_linked_copy(src_cfg, parent):
+    """A new project under parent with the source's segmentation linked (wbfm make_project_like, as
+    project_reanalysis/leifer_gt/tracks_to_project.py); the rest is the copy's own (setup_linked_copy)."""
+    from wbfm.utils.projects.project_config_classes import make_project_like
+    os.makedirs(parent, exist_ok=True)
+    new_dir = str(make_project_like(src_cfg, target_directory=parent, steps_to_keep=['preprocessing', 'segmentation']))
+    setup_linked_copy(new_dir, src_cfg)
+    cfg = find_project(parent)
+    if cfg is None:
+        raise RuntimeError(f"make_project_like left no project_config.yaml under {parent}")
+    return cfg
+
+
+def tracker_project(label, out_root):
+    """project_config.yaml of the label's tracker project, None if not made yet (read only)."""
+    return find_project(project_parent(label, out_root))
+
+
+def is_set_up(project_cfg):
+    """The project was completely created: 'created' marker, or a complete tracker run from before the markers."""
+    d = os.path.dirname(project_cfg)
+    return os.path.exists(_state(d, 'created')) or _legacy_complete(d)
+
+
+def prepare_project(label, out_root):
+    """Create the label's tracker project, or finish / adopt an existing one; returns its project_config.yaml."""
+    parent = project_parent(label, out_root)
+    cfg = find_project(parent)
+    if cfg is not None and is_set_up(cfg):
+        return cfg
+    if label in LINKED:
+        if cfg is None:
+            return make_linked_copy(source_project(label), parent)
+        # made by make_project_like but not finished (interrupted, or staged before the markers): finish it
+        setup_linked_copy(os.path.dirname(cfg), source_project(label))
+        return cfg
+    if cfg is None:
+        from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+        entry = DATASETS[label]
+        if entry.get('source') != 'nwb' or not entry.get('nwb'):
+            raise ValueError(f"{label} has no NWB source and is not a linked label")
+        cfg = create_project(entry['nwb'], parent)
+    elif _any_step_output(os.path.dirname(cfg)) or \
+            not os.path.exists(os.path.join(os.path.dirname(cfg), '1-segmentation', 'metadata.pickle')):
+        raise RuntimeError(f"{cfg}: no '{STATE}/created' marker and either partial tracker outputs or no segmentation "
+                           f"metadata (interrupted creation?). Remove that project folder by hand and run again")
+    _mark(os.path.dirname(cfg), 'created')
+    return cfg
+
+
+def _load_metadata(fname):
+    """The segmentation metadata as wbfm reads it (a truncated metadata.pickle falls back to backup_metadata.pickle,
+    utils_metadata.DetectedNeurons)."""
+    try:  # pd.read_pickle: some are pickled by an older pandas
+        return pd.read_pickle(fname)
+    except EOFError:
+        return pd.read_pickle(os.path.join(os.path.dirname(fname), 'backup_metadata.pickle'))
+
+
+def count_nonfinite_centroids(metadata):
+    n = 0
+    for df in metadata.values():
+        for c in df['centroids']:
+            n += int(not np.all(np.isfinite(np.asarray(c, dtype=float))))
+    return n
+
+
 def fix_nonfinite_centroids(project_cfg):
-    """Give zero-brightness objects their bbox centre as centroid.
+    """Give zero-brightness objects their bbox centre as centroid (own tracker projects only).
 
     The recalculated metadata has brightness-weighted centroids, so an object whose voxels
     are all 0 in the red channel gets (nan, nan, nan) and 2a crashes on int(z) (Samuel 153:
     96 one-voxel objects of 120923). The original is kept as metadata_before_centroid_fix.pickle.
     """
     import pickle
-    import numpy as np
     fname = os.path.join(os.path.dirname(project_cfg), '1-segmentation', 'metadata.pickle')
     backup = fname.replace('metadata.pickle', 'metadata_before_centroid_fix.pickle')
     with open(fname, 'rb') as f:
@@ -94,101 +332,304 @@ def fix_nonfinite_centroids(project_cfg):
             df.at[i, 'centroids'] = tuple((bbox[k] + bbox[k + 3] - 1) / 2 for k in range(3))
             n_fixed += 1
     if n_fixed:
+        with open(fname + '.tmp', 'wb') as f:
+            pickle.dump(metadata, f)
         if not os.path.exists(backup):
             os.rename(fname, backup)
-        with open(fname, 'wb') as f:
-            pickle.dump(metadata, f)
+        os.replace(fname + '.tmp', fname)
     print(f"centroid fix: {n_fixed} objects", flush=True)
     return n_fixed
 
 
-def score(project_cfg, nwb):
-    from wbfm.utils.projects.finished_project_data import ProjectData
-    from wbfm.utils.projects.utils_redo_steps import add_metadata_to_df_raw_ind
-    from barlow_track.scripts.eval_accuracy import _load_nwb_arrays, _ensure_ind_level
-    from barlow_track.utils.utils_ground_truth import (pad_with_nan_rows, align_gt_pred_time_index,
-                                                       match_columns_to_gt, calculate_accuracy)
-    project_dir = os.path.dirname(project_cfg)
-    df_pred = pd.read_hdf(os.path.join(project_dir, STEPS[-1][1]))
-    match_col = 'raw_segmentation_id'
-    if match_col not in df_pred.columns.get_level_values(1):
+def check_linked_centroids(label):
+    """A linked source must have finite centroids: its metadata is never rewritten here."""
+    src_dir = os.path.dirname(source_project(label))
+    n = count_nonfinite_centroids(_load_metadata(os.path.join(src_dir, '1-segmentation', 'metadata.pickle')))
+    if n:
+        raise ValueError(f"{label}: {n} non-finite centroids in the linked source {src_dir}; step 2a would crash "
+                         f"and a linked segmentation is never modified")
+    return 0
+
+
+def tracks_path(label, out_root):
+    return os.path.join(out_root, 'tracks', f'wbfm_tracker_{label}.h5')
+
+
+def score(project_cfg, label, out_root):
+    """Accuracy of the tracker's tracks against the benchmark's reference GT matrix (module docstring)."""
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+    from barlow_track.utils.utils_ground_truth import calculate_accuracy, match_columns_to_gt
+    ref = reference_tracks(label)
+    if not os.path.exists(ref):
+        raise FileNotFoundError(f"{label}: reference GT {ref} does not exist yet (rescore that round with "
+                                f"rescore_round.py --labelprop v2 first)")
+    gt = pd.read_hdf(ref, 'gt')
+    gt.columns = gt.columns.map(str)
+    df_pred = pd.read_hdf(os.path.join(os.path.dirname(project_cfg), STEPS[-1][1]))
+    field = 'raw_segmentation_id'
+    if field not in df_pred.columns.get_level_values(1):
+        from wbfm.utils.projects.finished_project_data import ProjectData
+        from wbfm.utils.projects.utils_redo_steps import add_metadata_to_df_raw_ind
         project = ProjectData.load_final_project_data(project_cfg, verbose=0)
         df_pred = add_metadata_to_df_raw_ind(df_pred, project.segmentation_metadata)
-
-    src = ProjectData.load_final_project_data(nwb, allow_hybrid_loading=True, verbose=0)
-    df_gt = _load_nwb_arrays(src)['df_gt']
-    gt_filter = 'full final_tracks'
-    try:
-        df_fin, _ = src.get_final_tracks_only_finished_neurons()
-    except Exception:
-        df_fin = None
-    if df_fin is not None and not df_fin.empty:
-        df_gt, gt_filter = _ensure_ind_level(df_fin), 'finished neurons'
-
-    out = dict(gt_filter=gt_filter, n_pred_columns=int(df_pred.columns.get_level_values(0).nunique()))
-    df_gt, df_pred = align_gt_pred_time_index(df_gt, df_pred)
-    max_len = max(len(df_gt), len(df_pred))
-    df_pred, df_gt = pad_with_nan_rows(df_pred, max_len), pad_with_nan_rows(df_gt, max_len)
-    for gt_matching in ('nandist', 'gt_valid'):
-        df_pred_r = match_columns_to_gt(df_gt, df_pred, match_col, gt_matching=gt_matching)
-        if 'unmatched_neuron' in df_pred_r.columns.get_level_values(0):
-            df_pred_r = df_pred_r.drop(columns='unmatched_neuron')
-        col_gt = df_gt.loc[:, (slice(None), match_col)].droplevel(1, axis=1)
-        col_pr = df_pred_r.loc[:, (slice(None), match_col)].droplevel(1, axis=1)
-        stats = calculate_accuracy(col_gt, col_pr)
-        key = 'accuracy' if gt_matching == 'nandist' else 'accuracy_gt_valid_matching'
-        out[key] = float(stats['accuracy'])
-        if gt_matching == 'nandist':
-            out.update(n_gt=int(col_gt.shape[1]), n_gt_assigned=int(len(set(col_pr.columns) & set(col_gt.columns))),
-                       **{k: float(stats[k]) for k in ('misses', 'mismatches') if k in stats})
+    pred_all = df_pred.loc[:, (slice(None), field)].droplevel(1, axis=1).astype(float)
+    pred_all.columns = [f'pred_{c}' for c in pred_all.columns]  # never the name of a GT neuron
+    pred_all.index = pred_all.index.astype(int)
+    frames = np.asarray(gt.index, dtype=float)
+    if not np.array_equal(frames, np.round(frames)):
+        raise ValueError(f"{ref}: non-integer frame index")
+    pred = pred_all.reindex(frames.astype(int))
+    pred.index = gt.index
+    gt_matching = DATASETS[label].get('gt_matching', 'nandist')
+    df_gt, df_pr = gt.copy(), pred.copy()
+    df_gt.columns = pd.MultiIndex.from_product([gt.columns, [field]])
+    df_pr.columns = pd.MultiIndex.from_product([pred.columns, [field]])
+    matched = match_columns_to_gt(df_gt, df_pr, field, gt_matching=gt_matching)
+    if 'unmatched_neuron' in matched.columns.get_level_values(0):
+        matched = matched.drop(columns='unmatched_neuron')
+    col_pr = matched.xs(field, level=1, axis=1).reindex(columns=gt.columns)
+    stats = calculate_accuracy(gt, col_pr)
+    out_h5 = tracks_path(label, out_root)
+    os.makedirs(os.path.dirname(out_h5), exist_ok=True)
+    # written complete under another name, then renamed: an interrupted rescore never truncates a recorded file
+    tmp_h5 = out_h5 + '.partial'
+    for key, df in (('gt', gt), ('pred_matched', col_pr), ('pred_all', pred_all)):
+        df.astype(float).to_hdf(tmp_h5, key=key, mode='w' if key == 'gt' else 'a')
+    os.replace(tmp_h5, out_h5)
+    out = dict(reference_gt=ref, gt_matching=gt_matching, tracks=out_h5, n_frames=int(len(gt)),
+               n_gt=int(gt.shape[1]), n_pred_columns=int(pred_all.shape[1]),
+               n_pred_frames=int(len(pred_all)), accuracy=float(stats['accuracy']),
+               total=int(stats['total_ground_truth']), misses=int(stats['total_misses']),
+               mismatches=int(stats['total_mismatches']))
+    if label == 'leifer_stardist_paper':  # the paper's Leifer number: all kept clicks
+        from barlow_track.scripts.paper_scripts.revision.leifer_full_points import _scorer
+        correct, kept = _scorer()(out_h5)
+        out.update(full_points=100 * correct / kept, full_points_correct=int(correct), full_points_kept=int(kept))
     return out
 
 
-def main():
-    from run_trials_on_all_ground_truth import DATASETS
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--dataset', required=True, help='record label with an NWB source, e.g. samuel')
-    ap.add_argument('--out_root', default=OUT_ROOT)
-    ap.add_argument('--create_only', action='store_true', help='build the project, run no tracker step')
-    ap.add_argument('--score_only', action='store_true')
-    args = ap.parse_args()
-
-    entry = DATASETS[args.dataset]
-    nwb = entry.get('nwb')
-    if entry.get('source') != 'nwb' or not nwb:
-        raise ValueError(f"{args.dataset} has no NWB source; the Zimmer projects already ran the wbfm tracker")
-    parent = os.path.join(args.out_root, args.dataset)
-    rec = dict(tag=f"wbfm_tracker_{args.dataset}", dataset=args.dataset, nwb=nwb,
-               cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'), step_seconds={})
-
-    t0 = time.time()
-    project_cfg = find_project(parent)
+def missing_steps(project_cfg):
+    """Steps without a '<step>.done' marker (none for a complete run from before the markers)."""
     if project_cfg is None:
-        project_cfg = create_project(nwb, parent)
-        rec['step_seconds']['create'] = round(time.time() - t0)
-    rec['project'] = project_cfg
-    print(f"project: {project_cfg}", flush=True)
-    rec['n_centroids_fixed'] = fix_nonfinite_centroids(project_cfg)
-    if args.create_only:
-        return
+        return [name for name, _ in STEPS]
+    d = os.path.dirname(project_cfg)
+    if _legacy_complete(d):
+        return []
+    return [name for name, _ in STEPS if not os.path.exists(_state(d, name + '.done'))]
 
+
+def append_record(results_jsonl, rec):
+    """One JSON line; a previous append cut off mid-line is terminated first, so it cannot swallow this one."""
+    line = json.dumps(rec) + '\n'
+    if os.path.exists(results_jsonl) and os.path.getsize(results_jsonl):
+        with open(results_jsonl, 'rb') as f:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b'\n':
+                line = '\n' + line
+    with open(results_jsonl, 'a') as f:
+        f.write(line)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def recorded(results_jsonl):
+    out = {}
+    if os.path.exists(results_jsonl):
+        with open(results_jsonl) as f:
+            for line in f:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if rec.get('tag') and rec.get('accuracy') is not None:
+                    out[rec['tag']] = rec
+    return out
+
+
+def run_label(label, out_root, create_only=False, score_only=False):
+    """Make the project, run the missing steps, score, append the record; returns the record."""
+    rec = dict(tag=f"wbfm_tracker_{label}", dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
+               step_seconds={})
+    t0 = time.time()
+    if not create_only and not os.path.exists(reference_tracks(label)):  # before hours of tracker steps
+        raise FileNotFoundError(f"{label}: reference GT {reference_tracks(label)} does not exist yet (rescore that "
+                                f"round with rescore_round.py --labelprop v2 first)")
+    if score_only:
+        project_cfg = tracker_project(label, out_root)
+        if project_cfg is None or missing_steps(project_cfg):
+            raise FileNotFoundError(f"{label}: no finished tracker run under {project_parent(label, out_root)}")
+    else:
+        # Before project creation runs: something it imports loads pip's vendored typing_extensions,
+        # after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
+        import pytorch_lightning  # noqa: F401
+        project_cfg = prepare_project(label, out_root)
+    rec['project'] = project_cfg
+    rec['linked_source'] = source_project(label) if label in LINKED else None
+    print(f"{label}: project {project_cfg}", flush=True)
     project_dir = os.path.dirname(project_cfg)
-    if not args.score_only:
-        for name, output in STEPS:
-            if os.path.exists(os.path.join(project_dir, output)):
-                print(f"{name}: output exists, skipping", flush=True)
+    if not score_only:
+        rec['n_centroids_fixed'] = check_linked_centroids(label) if label in LINKED else \
+            fix_nonfinite_centroids(project_cfg)
+        if create_only:
+            return rec
+        todo = set(missing_steps(project_cfg))
+        rerun = False
+        for k, (name, _) in enumerate(STEPS):
+            if not rerun and name not in todo:
+                print(f"{name}: done, skipping", flush=True)
                 continue
+            rerun = True  # every later step reads this one's output: run them all again
+            for later, _ in STEPS[k:]:
+                if os.path.exists(_state(project_dir, later + '.done')):
+                    os.remove(_state(project_dir, later + '.done'))
             t1 = time.time()
             print(f"== {name}", flush=True)
             run_wbfm_script(name, dict(project_path=project_cfg))
+            _mark(project_dir, name + '.done')
             rec['step_seconds'][name] = round(time.time() - t1)
             print(f"{name}: {rec['step_seconds'][name]} s", flush=True)
-
-    rec.update(score(project_cfg, nwb))
+    rec.update(score(project_cfg, label, out_root))
     rec['total_seconds'] = round(time.time() - t0)
-    with open(os.path.join(args.out_root, 'wbfm_tracker_results.jsonl'), 'a') as f:
-        f.write(json.dumps(rec) + '\n')
+    append_record(os.path.join(out_root, RESULTS), rec)
     print(json.dumps(rec, indent=1), flush=True)
+    return rec
+
+
+def _lock(label, out_root):
+    return os.path.join(out_root, 'slurm', 'locks', f'{label}.job')
+
+
+def live_job(label, out_root):
+    """Slurm job id of a tracker job submitted for this label that is still queued or running, else None."""
+    import subprocess
+    lock = _lock(label, out_root)
+    if not os.path.exists(lock):
+        return None
+    with open(lock) as f:
+        job_id = f.read().strip()
+    try:
+        out = subprocess.run(['squeue', '-h', '-j', job_id, '-o', '%T'], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return f"{job_id} (squeue unavailable: assumed running)"
+    return job_id if out.stdout.strip() else None
+
+
+def status(label, out_root, done):
+    """(what would happen, run as a job?) for --list and the dispatcher."""
+    tag = f"wbfm_tracker_{label}"
+    if tag in done:
+        r = done[tag]
+        fp = f", full points {r['full_points']:.2f}" if r.get('full_points') is not None else ''
+        return f"recorded {r['accuracy']:.4f}{fp} (skipped)", None
+    job = live_job(label, out_root)
+    if job:
+        return f"job {job} still queued or running (skipped)", None
+    if not os.path.exists(reference_tracks(label)):
+        return f"BLOCKED: reference GT missing: {reference_tracks(label)} (skipped)", None
+    cfg = tracker_project(label, out_root)
+    steps = missing_steps(cfg)
+    if cfg is None:
+        how = 'linked copy of ' + source_project(label) if label in LINKED else 'project from the NWB'
+        return f"todo: {how}, then steps 2a-3b and score (GPU job)", True
+    setup = '' if is_set_up(cfg) else 'finish project setup, '
+    if steps or setup:
+        return f"todo: {setup}steps {', '.join(s.split('-')[0] for s in steps)} in {os.path.dirname(cfg)}, " \
+               f"score (GPU job)", True
+    return f"todo: score only, in the dispatcher ({os.path.dirname(cfg)})", False
+
+
+def dispatch(labels, a):
+    from submitit import AutoExecutor
+    from barlow_track.scripts import optimize_hyperparameters as oh
+    results = os.path.join(a.out_root, RESULTS)
+    done = {} if a.rerun else recorded(results)
+    executor = AutoExecutor(folder=os.path.join(a.out_root, 'slurm'), cluster='slurm')
+    executor.update_parameters(timeout_min=a.minutes,
+                               **oh.train_job_params({'train_gpu_job_cpus': a.cpus}, 'wbfm_tracker'))
+    jobs, n_fail = {}, 0
+    for label in labels:
+        what, as_job = status(label, a.out_root, done)
+        print(f"{label}: {what}", flush=True)
+        if as_job is None:
+            continue
+        if not as_job:
+            try:
+                run_label(label, a.out_root, score_only=True)
+            except Exception as e:
+                n_fail += 1
+                print(f"{label}: scoring FAILED: {e!r}", flush=True)
+            continue
+        for v in oh._DISPATCH_THREAD_VARS:
+            os.environ.pop(v, None)
+        try:
+            job = executor.submit(run_label, label, a.out_root)
+        except Exception as e:  # stop submitting, but still wait for (and count) the jobs already running
+            n_fail += 1
+            print(f"{label}: SUBMISSION FAILED, submitting nothing more: {e!r}", flush=True)
+            break
+        finally:
+            for v in oh._DISPATCH_THREAD_VARS:
+                os.environ[v] = '1'
+        jobs[label] = job
+        os.makedirs(os.path.dirname(_lock(label, a.out_root)), exist_ok=True)
+        with open(_lock(label, a.out_root), 'w') as f:
+            f.write(str(job.job_id))
+        print(f"{label}: submitted job {job.job_id} ({oh.slurm_duration(a.minutes)})", flush=True)
+    t0 = time.time()
+    while jobs:
+        for label, job in list(jobs.items()):
+            if not job.done():
+                continue
+            try:
+                r = job.result()
+                print(f"{label}: accuracy {r['accuracy']:.4f}", flush=True)
+            except Exception as e:
+                n_fail += 1
+                print(f"{label} (job {job.job_id}): FAILED {e}", flush=True)
+            if os.path.exists(_lock(label, a.out_root)):
+                os.remove(_lock(label, a.out_root))
+            del jobs[label]
+        if jobs:
+            print(f"t={time.time() - t0:.0f}s: {len(jobs)} tracker jobs running", flush=True)
+            time.sleep(600)
+    print(f"all done; {n_fail} failed; {len(recorded(results))} labels recorded in {results}", flush=True)
+    return n_fail
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--dataset', nargs='+', required=True, help=f"record labels, or 'all' ({' '.join(ALL)})")
+    ap.add_argument('--out_root', default=OUT_ROOT)
+    ap.add_argument('--create_only', action='store_true', help='make the project, run no tracker step')
+    ap.add_argument('--score_only', action='store_true')
+    ap.add_argument('--list', action='store_true', help='print what each label would do and exit')
+    ap.add_argument('--rerun', action='store_true', help='also labels already recorded (scored again)')
+    ap.add_argument('--slurm', action='store_true', help='dispatcher mode: one GPU job per label, then wait')
+    ap.add_argument('--minutes', type=int, default=1440, help='--slurm: walltime of a tracker job')
+    ap.add_argument('--cpus', type=int, default=16, help='--slurm: CPUs of a tracker job')
+    a = ap.parse_args()
+    labels = ALL if a.dataset == ['all'] else list(dict.fromkeys(a.dataset))  # a label twice would race itself
+    unknown = [l for l in labels if l not in ALL]
+    if unknown:
+        ap.error(f"unknown labels {unknown}; known: {ALL}")
+    if a.slurm and (a.create_only or a.score_only):
+        ap.error("--slurm runs the full pipeline per label; use --create_only / --score_only without --slurm")
+    if a.list:
+        done = {} if a.rerun else recorded(os.path.join(a.out_root, RESULTS))
+        for label in labels:
+            print(f"wbfm_tracker_{label}: {status(label, a.out_root, done)[0]}", flush=True)
+        return
+    if a.slurm:
+        sys.exit(1 if dispatch(labels, a) else 0)
+    done = {} if a.rerun or a.create_only else recorded(os.path.join(a.out_root, RESULTS))
+    for label in labels:
+        if f"wbfm_tracker_{label}" in done:
+            print(f"{label}: recorded, skipping (--rerun to score again)", flush=True)
+            continue
+        if live_job(label, a.out_root):
+            print(f"{label}: tracker job {live_job(label, a.out_root)} still queued or running, skipping", flush=True)
+            continue
+        run_label(label, a.out_root, create_only=a.create_only, score_only=a.score_only)
 
 
 if __name__ == '__main__':

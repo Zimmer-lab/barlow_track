@@ -53,7 +53,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..',
 if REPO not in sys.path:
     sys.path.insert(0, REPO)
 
-FDNC_ROOT = '/home/charles/Current_work/repos/fDNC_Neuron_ID'
+# FDNC_ROOT (env) for another checkout, e.g. on the cluster; it must hold Data/test_neuropal_all_features (--rescale ref)
+FDNC_ROOT = os.environ.get('FDNC_ROOT', '/home/charles/Current_work/repos/fDNC_Neuron_ID')
 DEFAULT_MODEL = os.path.join(FDNC_ROOT, 'fDNC', 'model', 'model.bin')
 OUT_DIR = '/home/charles/.cache/barlow_scratch/fdnc'
 

@@ -271,9 +271,14 @@ def main():
         if len(a.relabel) != 2:
             ap.error('--relabel takes OLD=NEW')
     if a.list:
-        for c in source_cells(a, paths(a)[0]):
+        # 'done' exactly as run_shard skips a cell: a recorded accuracy in the output jsonl and its tracks file
+        rd, _, out_jsonl, tracks_dir, _ = paths(a)
+        done = latest_records(out_jsonl)
+        for c in source_cells(a, rd):
             tag = relabel_cell(c, *a.relabel)[0] if a.relabel else c['tag']
-            print(tag, c['lab'], f"{c['accuracy']:.4f}")
+            d = done.get(tag)
+            skip = d is not None and d.get('accuracy') is not None and os.path.exists(os.path.join(tracks_dir, f'{tag}.h5'))
+            print(tag, c['lab'], f"{c['accuracy']:.4f}", 'done (skipped)' if skip else f'todo -> {out_jsonl}')
         return
     sys.exit(1 if (dispatch(a) if a.slurm else run_shard(a, a.shard)) else 0)
 

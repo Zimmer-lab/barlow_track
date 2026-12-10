@@ -327,8 +327,8 @@ def accuracies(scores,counts,pairwise):
     for x,value in zip(cols[3:],ceilings):
         cell(ax, x, 36, f'{value:.1f}', ha='center', color=TEAL)
 
-    # Table 2 and the Results quote the median over the five replicates (92.3); this table prints means.
-    cell(ax, cols[0], 42, '* Setting used in the main paper. BarlowTrack: shared recipe (trial 59), '
+    # The paper reports means over the five replicates everywhere (Table 2, Results, Table S1: 92.2).
+    cell(ax, cols[0], 42, '* Result reported in the main paper. BarlowTrack: shared recipe (trial 59), '
          'mean of five training replicates.')
     for (mask,cohort),(lo,hi),col in zip(score_columns,ranges,data):
         print(f'BarlowTrack trial 59 {mask} {cohort}: mean {col[2]:.2f}, replicates {lo:.2f}-{hi:.2f}')

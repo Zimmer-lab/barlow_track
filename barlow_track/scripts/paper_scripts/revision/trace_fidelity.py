@@ -18,6 +18,7 @@ import pandas as pd
 import yaml
 import zarr
 
+from barlow_track.scripts.paper_scripts.revision import leifer_full_points as leifer
 from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS
 
 RECORDINGS = {
@@ -243,25 +244,77 @@ def behavior_intervals(recording, config, nframes):
     return list(zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)))
 
 
+def checked_accuracy(gt, matched, rec):
+    """Reproduce eval_accuracy's integer counts and its exact floating-point formula."""
+    from barlow_track.utils.utils_ground_truth import calculate_accuracy
+    stats = calculate_accuracy(gt, matched)
+    actual = (stats['total_ground_truth'], stats['total_misses'], stats['total_mismatches'], stats['accuracy'])
+    expected = (rec['total'], rec['misses'], rec['mismatches'], rec['accuracy'])
+    if actual != expected:
+        raise ValueError(f"{rec['tag']}: (total, misses, mismatches, accuracy) {actual} != {expected}")
+    return stats['accuracy']
+
+
 def barlow_tracks(files, records, gt, source):
     for rep, path in files.items():
         rec = records[path.stem]
         if rec['labelprop'] != 'v2' or rec['cluster'] != 'labelprop' or sources(rec) != source:
             raise ValueError(f'Inconsistent evaluation inputs for {path}')
-        pd.testing.assert_frame_equal(pd.read_hdf(path, 'gt'), gt)
-        yield rep+1, path.stem, rec['train_config']['seed'], rec['accuracy'], pd.read_hdf(path, 'pred_matched')
+        if rec['lab'] == leifer.LABEL and rec['gt_matching'] != 'gt_valid':
+            raise ValueError(f'Expected gt_valid matching for {path}')
+        pd.testing.assert_frame_equal(pd.read_hdf(path, 'gt'), gt, check_exact=True)
+        matched = pd.read_hdf(path, 'pred_matched')
+        if not matched.index.equals(gt.index) or not matched.columns.is_unique:
+            raise ValueError(f'Invalid matched identity table in {path}')
+        matched = matched.reindex(columns=gt.columns)
+        accuracy = checked_accuracy(gt, matched, rec)
+        yield rep+1, path.stem, rec['train_config']['seed'], accuracy, matched
+
+
+def match_fdnc(ref, pred, col, rule):
+    from barlow_track.utils.utils_ground_truth import match_columns_to_gt
+    ref = ref.copy()
+    ref.columns = pd.MultiIndex.from_product([ref.columns, [col]])
+    matched = match_columns_to_gt(ref, pred, col, gt_matching=rule).xs(col, axis=1, level=1)
+    return matched.drop(columns='unmatched_neuron', errors='ignore')
+
+
+def paper_fdnc_track(gt, strict, pred, col):
+    """Match the vote on the trace GT and independently reproduce the supplement's full-points score."""
+    pd.testing.assert_index_equal(strict.index, gt.index)
+    pd.testing.assert_index_equal(strict.columns, gt.columns)
+    fates = pd.read_csv(leifer.FATES, usecols=['t', 'neuron', 'sd_label', 'fate'])
+    kept = fates[fates.fate != 'Excluded']
+    unique = kept[kept.fate == 'Unique mask'].set_index(['t', 'neuron'], verify_integrity=True)
+    pd.testing.assert_series_equal(gt.stack().sort_index(), unique.sd_label.astype(float).sort_index(),
+                                   check_names=False, check_exact=True)
+
+    # Table 2 fixes identities on the full strict reference before applying the paper exclusions.
+    # Count exact mask hits on the verified unique clicks. Off-mask and shared clicks stay in 'kept'.
+    published_match = match_fdnc(strict, pred, col, 'gt_valid').reindex_like(gt)
+    published_correct = int(gt.eq(published_match).sum().sum())
+    scores = pd.read_csv(leifer.REPO / 'docs/paper/leifer_click_cohort_scores.csv')
+    row = scores.set_index(['method', 'segmentation', 'cohort'], verify_integrity=True).loc[
+        ('fDNC', 'StarDist', 'After 30% screen')]
+    np.testing.assert_array_equal([published_correct, len(kept), len(unique)],
+                                  [row.correct, row.kept, row.assignable], err_msg='fDNC published Leifer score')
+
+    matched = match_fdnc(gt, pred, col, 'gt_valid').reindex_like(gt)
+    correct = int(gt.eq(matched).sum().sum())
+    # Independent reference: gt_valid on the original fDNC StarDist vote's mask-ID HDF5 (pred_all)
+    # against the paper GT. The paired pickle above encodes the same vote in detection indices.
+    np.testing.assert_equal(correct, 87641, err_msg='fDNC matched on the Leifer paper GT')
+    return correct / len(unique), matched
 
 
 def fdnc_track(directory, recording, baseline, gt, embedding):
     """Recover the benchmark's whole-recording identity assignment in frame-local mask IDs."""
-    from barlow_track.utils.utils_ground_truth import match_columns_to_gt
+    dataset = leifer.STRICT if recording == leifer.LABEL else recording
     rec = baseline['fdnc_record']
-    if not baseline['checks']['all_identical'] or rec['variant'] != 'multi' or rec['gt_matching'] != 'nandist':
+    if (not baseline['checks']['all_identical'] or rec['dataset'] != dataset
+            or rec['variant'] != 'multi' or rec['gt_matching'] != 'nandist'):
         raise ValueError(f'Unexpected fDNC benchmark record for {recording}')
-    scored = pd.read_hdf(directory / (recording + '_scored_gt.h5'), 'gt')
-    pd.testing.assert_frame_equal(scored.loc[gt.index], gt, check_index_type=False)
-    if scored.loc[scored.index.difference(gt.index)].notna().any().any():
-        raise ValueError('Extra fDNC reference observations outside the compared recording')
+    scored = pd.read_hdf(directory / (dataset + '_scored_gt.h5'), 'gt')
     path = rec['reused_from'] or directory / (rec['tag'] + '_df.pickle')
     pred = pd.read_pickle(path).xs('raw_neuron_ind_in_list', axis=1, level=1)
     if not pred.index.equals(scored.index):
@@ -276,15 +329,16 @@ def fdnc_track(directory, recording, baseline, gt, embedding):
         np.testing.assert_array_equal(np.isfinite(labels), pred.notna().to_numpy())
         pred = pd.DataFrame(labels, index=pred.index, columns=pred.columns)
     # Flavell and Samuel benchmark predictions already carry the NWB mask labels.
-    ref = scored.copy()
-    for frame in (ref, pred):
-        frame.columns = pd.MultiIndex.from_product([frame.columns, [col]])
-    matched = match_columns_to_gt(ref, pred, col, gt_matching=rec['gt_matching']).xs(col, axis=1, level=1)
-    matched = matched.drop(columns='unmatched_neuron', errors='ignore').reindex(index=gt.index, columns=gt.columns)
-    missing = (gt.notna() & matched.isna()).sum().sum()
-    wrong = (gt.notna() & matched.notna() & gt.ne(matched)).sum().sum()
-    np.testing.assert_array_equal([missing, wrong, gt.count().sum()], [rec['misses'], rec['mismatches'], rec['total']])
-    return 1, rec['tag'], None, rec['accuracy'], matched
+    pred.columns = pd.MultiIndex.from_product([pred.columns, [col]])
+    if recording == leifer.LABEL:
+        accuracy, matched = paper_fdnc_track(gt, scored, pred, col)
+    else:
+        pd.testing.assert_frame_equal(scored.loc[gt.index], gt, check_index_type=False, check_exact=True)
+        if scored.loc[scored.index.difference(gt.index)].notna().any().any():
+            raise ValueError('Extra fDNC reference observations outside the compared recording')
+        matched = match_fdnc(scored, pred, col, rec['gt_matching']).reindex_like(gt)
+        accuracy = checked_accuracy(gt, matched, rec)
+    return 1, rec['tag'], None, accuracy, matched
 
 
 def analyze(recording, runs, gt, objects, source):
@@ -297,12 +351,7 @@ def analyze(recording, runs, gt, objects, source):
         identities = samuel_identities(source['nwb'], gt.columns)
     snr = {name: reference_snr(trace['raw']) for name, trace in reference.items()}
     rows, examples = [], {}
-    for rep, tag, seed, expected_accuracy, matched in runs:
-        if not matched.index.equals(gt.index) or not matched.columns.is_unique:
-            raise ValueError(f'Invalid matched identity table in {tag}')
-        matched = matched.reindex(columns=gt.columns)
-        accuracy = (gt == matched).sum().sum() / gt.count().sum()
-        np.testing.assert_allclose(accuracy, expected_accuracy, atol=1e-8)
+    for rep, tag, seed, _, matched in runs:
         prediction = traces_for_track(lookup, matched, source['background'])
         for name, ref in reference.items():
             pred = prediction[name]
@@ -678,6 +727,8 @@ def arguments():
     parser.add_argument('--workers', type=int, default=6)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--extract-only', action='store_true')
+    mode.add_argument('--check-gt', action='store_true',
+                      help='Verify both trackers on all four references without opening images or fluorescence caches.')
     mode.add_argument('--panels_dir', type=Path, metavar='DIR',
                       help='Only render BarlowTrack agreement panels from the saved tables into DIR.')
     return parser.parse_args()
@@ -692,7 +743,7 @@ def main():
         records = {rec['tag']: rec for rec in map(json.loads, fh)}
     if args.extract_only and not args.cache:
         raise ValueError('--extract-only requires --cache')
-    if args.cache:
+    if args.cache and not args.check_gt:
         args.cache.mkdir(parents=True, exist_ok=True)
     methods = ('BarlowTrack', 'fDNC')
     results = {m: [] for m in methods}
@@ -700,13 +751,25 @@ def main():
     behavior, windows = {}, {}
     if not args.extract_only:
         paired = json.loads((args.fdnc_dir / 'paired_table_details.json').read_text())['recordings']
+        paired[leifer.LABEL] = paired[leifer.STRICT]  # Same detections and vote, different scoring reference.
+    if args.check_gt:
+        print('recording\tassigned\tBT1\tBT2\tBT3\tBT4\tBT5\tfDNC', flush=True)
     for recording in RECORDINGS:
         files = track_files(args.round_dir, recording)
+        if args.check_gt and set(files) != set(range(5)):
+            raise ValueError(f'{recording}: expected five trial 59 replicates, got {sorted(files)}')
         rec = records[files[0].stem]
         source = sources(rec)
         gt = pd.read_hdf(files[0], 'gt')
         frames = gt.index.to_numpy(dtype='int64')
         np.testing.assert_array_equal(gt.index, np.arange(len(gt)))
+        if not args.extract_only:
+            runs = {'BarlowTrack': list(barlow_tracks(files, records, gt, source)),
+                    'fDNC': [fdnc_track(args.fdnc_dir, recording, paired[recording], gt, rec['emb_path'])]}
+            if args.check_gt:
+                accuracies = [f'{run[3]:.9f}' for method in methods for run in runs[method]]
+                print(recording, gt.count().sum(), *accuracies, sep='\t', flush=True)
+                continue
         cache = args.cache / (recording + '.h5') if args.cache else None
         if cache and cache.exists():
             with pd.HDFStore(cache, 'r') as store:
@@ -724,8 +787,6 @@ def main():
                 tmp.replace(cache)
         print(recording, len(objects), 'frame-local masks', flush=True)
         if not args.extract_only:
-            runs = {'BarlowTrack': barlow_tracks(files, records, gt, source),
-                    'fDNC': [fdnc_track(args.fdnc_dir, recording, paired[recording], gt, rec['emb_path'])]}
             behavior[recording] = behavior_intervals(recording, source['configuration'], len(gt))
             for method in methods:
                 result, examples = analyze(recording, runs[method], gt, objects, source)
@@ -733,7 +794,7 @@ def main():
                 all_examples[method][recording] = examples
             _, ref, pred, different = all_examples['BarlowTrack'][recording]['10th percentile']
             windows[recording] = disagreement_window(ref, pred, different, frames / VPS[recording])
-    if args.extract_only:
+    if args.extract_only or args.check_gt:
         return
     args.out.mkdir(parents=True, exist_ok=True)
     data = {m: pd.concat(results[m], ignore_index=True) for m in methods}

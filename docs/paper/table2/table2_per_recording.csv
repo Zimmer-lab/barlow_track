@@ -1,0 +1,14 @@
+recording,name,lab,labelprop,hdbscan,fdnc,nerve,n_seeds
+zimmer_1128,Zimmer 1128,Zimmer,98.678,96.980,62.665,,5
+leifer_stardist_paper,Leifer worm 1,Leifer,92.161,91.400,80.706,81.573,5
+flavell,Flavell 03-31-01,Flavell,97.196,92.934,79.311,,5
+flavell_2022031603,Flavell 03-16-03,Flavell,98.679,96.559,88.127,,5
+flavell_2022033001,Flavell 03-30-01,Flavell,97.990,95.697,73.232,,5
+samuel,Samuel 153,Samuel,99.148,92.809,83.194,,5
+zimmer_1123,Zimmer 1123,Zimmer,98.017,97.030,64.566,,1
+zimmer_1210,Zimmer 1210,Zimmer,95.071,92.665,72.702,,1
+flavell_2022032402,Flavell 03-24-02,Flavell,97.671,95.320,77.327,,1
+flavell_2022033002,Flavell 03-30-02,Flavell,97.332,94.622,81.252,,1
+samuel_137,Samuel 137,Samuel,93.776,74.948,53.966,,1
+samuel_184,Samuel 184,Samuel,97.718,89.476,63.636,,1
+samuel_185,Samuel 185,Samuel,96.566,89.135,74.039,,5

@@ -15,7 +15,7 @@ For each track, fluorescence is the raw ratio of summed green to summed red inte
 Gray shading marks backward crawling in \textbf{(a,b)}. Green shading marks ventral contact in \textbf{(c)}.
 Each row shows the first 120~s for one neuron. The purple box marks the 8~s enlarged at right, chosen around the largest difference between distinct mask assignments in the displayed 10th-percentile example.
 For each recording, two neurons were selected nearest the median and 10th percentile of full-recording Pearson $r$. Additional calcium examples were selected by reference-trace signal-to-noise ratio.
-Labels give full-recording $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask.} For Leifer, a neuron's mask accuracy counts only volumes in which its click lies alone in a StarDist mask; Table~\ref{tab:dataset_accuracies} also counts clicks outside every mask or sharing a mask as errors, so its Leifer accuracy is lower.
+Labels give full-recording $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, a neuron's mask accuracy counts only volumes in which its click lies alone in a StarDist mask; Table~\ref{tab:dataset_accuracies} also counts clicks outside every mask or sharing a mask as errors, so its Leifer accuracy is lower.}
 \label{fig:barlowtrack_overlays}
 ```
 
@@ -45,7 +45,7 @@ Solid blue lines follow the reference identity and dashed orange lines follow th
 Both traces show the raw ratio of integrated green to red fluorescence in the selected mask. Gaps indicate missing or undefined measurements.
 Each row shows the first 120~s for one neuron. The purple box marks the same 8~s enlarged in Fig.~\ref{fig:barlowtrack_overlays}. Gray shading marks backward crawling in \textbf{(a,b)} and green shading marks ventral contact in \textbf{(c)}.
 The median and 10th-percentile examples were selected from each recording's fDNC correlation distribution. The seven additional calcium examples are the same reference neurons shown for BarlowTrack.
-Labels give full-recording Pearson $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask.}
+Labels give full-recording Pearson $r$, mask accuracy and coverage. Of all observed reference frames for that neuron, accuracy is the percentage assigned the reference mask and coverage is the percentage assigned any mask. For Leifer, a neuron's mask accuracy counts only volumes in which its click lies alone in a StarDist mask; Table~\ref{tab:dataset_accuracies} also counts clicks outside every mask or sharing a mask as errors, so its Leifer accuracy is lower.}
 \label{fig:fdnc_overlays}
 ```
 

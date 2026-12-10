@@ -22,7 +22,8 @@ from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS
 
 RECORDINGS = {
     'zimmer_1128': 'Zimmer · 1128, worm 1',
-    'leifer_stardist_strict': 'Leifer · NeRVE worm 1',
+    # Paper Leifer GT (leifer_click_rules.py); same StarDist project and masks as leifer_stardist_strict.
+    'leifer_stardist_paper': 'Leifer · NeRVE worm 1',
     'samuel': 'Samuel · 153',
     'flavell': 'Flavell · 2022-03-31-01 (GFP)',
 }
@@ -213,7 +214,7 @@ def behavior_intervals(recording, config, nframes):
         indices = (start + np.arange(nframes)) * stride + stride // 2
         states = labels.loc[indices, 'Description']
         backward = states.eq('Rev').to_numpy()
-    elif recording == 'leifer_stardist_strict':
+    elif recording in ('leifer_stardist_paper', 'leifer_stardist_strict'):
         from scipy.io import loadmat
         root = Path(config).parents[4] / 'barlow_track_paper/leifer_data/Nguyen2017NeuronTracking/worm1'
         data = loadmat(root / 'hiResData.mat', squeeze_me=True, struct_as_record=False)['dataAll']

@@ -41,6 +41,7 @@ Z_SCALE = {'zimmer_1123': 4.615, 'zimmer_1128': 4.615, 'zimmer_1210': 4.615, 'le
            'flavell_2022032402': 1.0, 'flavell_2022033001': 1.0, 'flavell_2022033002': 1.0}
 # Volumes per second (paper Table 1; Samuel from Susoy et al. 2021, the same rate assumed for 153 / 137 / 184)
 VPS = {'zimmer_1123': 3.5, 'zimmer_1128': 3.5, 'zimmer_1210': 3.5, 'leifer_stardist_strict': 6.0,
+       'leifer_stardist_paper': 6.0,
        'samuel': 10.0, 'samuel_137': 10.0, 'samuel_184': 10.0, 'flavell': 1.7, 'flavell_2022031603': 1.7,
        'flavell_2022032402': 1.7, 'flavell_2022033001': 1.7, 'flavell_2022033002': 1.7}
 TUNING = ['zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_2022033002', 'samuel_137', 'samuel_184']

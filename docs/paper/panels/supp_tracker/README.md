@@ -112,3 +112,18 @@ Caveats for the user to weigh (not paper text):
 5. Panel heights differ (a 53, b 44, c 54, d 51 mm) because of tight bounding boxes. Align them in Inkscape.
 6. `docs/paper/untrained_tracker/caption.md` still lists only its own files. The per-panel outputs are documented
    here.
+
+## Assembled draft (`assemble_figures.py`)
+
+`assembled.svg` places the panel SVGs above on a 174 x 110 mm page, one Inkscape layer per panel (labelled
+"<letter> <file>", holding the panel and its letter: Arial bold 8 pt, real text). Panels are not rescaled, so text
+stays 7 pt. `assembled_outlined.svg` has the text converted to paths; `assembled.pdf` and `assembled.png` (300 dpi)
+are previews. None of these files are committed. The layout lives in the per-figure spec in
+`barlow_track/scripts/paper_scripts/revision/assemble_figures.py` (`_supp_tracker()`): edit x / y there and rerun.
+The run also reports overlapping panels, content clipped by the page, and panel content under a letter.
+
+```bash
+/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.assemble_figures supp_tracker
+```
+
+b is right-aligned; d is bottom-aligned with c (axes line up), its letter on the row top. Row 2 leaves ~54 mm free on the right.

@@ -105,3 +105,18 @@ repeat is the row "Control, same seed rerun".
   reaches ~1.9.
 - The untrained network (`oat` epochs 0) and the training-volume curve (`oat` num_frames) are left out of the panels
   (other agents' figures) but are in the table.
+
+## Assembled draft (`assemble_figures.py`)
+
+`assembled.svg` places the panel SVGs above on a 174 x 164 mm page, one Inkscape layer per panel (labelled
+"<letter> <file>", holding the panel and its letter: Arial bold 8 pt, real text). Panels are not rescaled, so text
+stays 7 pt. `assembled_outlined.svg` has the text converted to paths; `assembled.pdf` and `assembled.png` (300 dpi)
+are previews. None of these files are committed. The layout lives in the per-figure spec in
+`barlow_track/scripts/paper_scripts/revision/assemble_figures.py` (`_supp_sensitivity()`): edit x / y there and rerun.
+The run also reports overlapping panels, content clipped by the page, and panel content under a letter.
+
+```bash
+/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.assemble_figures supp_sensitivity
+```
+
+e is bottom-aligned with d so the x axes line up; its letter stays on the row top.

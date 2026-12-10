@@ -185,3 +185,18 @@ minus the own-recording accuracy, so own = 0.
 - Zimmer #4c79a7 is below the chroma floor.
 
 The panels add marker shape as secondary encoding: Zimmer ○, Leifer ◇, Flavell □, Samuel △.
+
+## Assembled draft (`assemble_figures.py`)
+
+`assembled.svg` places the panel SVGs above on a 174 x 184 mm page, one Inkscape layer per panel (labelled
+"<letter> <file>", holding the panel and its letter: Arial bold 8 pt, real text). Panels are not rescaled, so text
+stays 7 pt. `assembled_outlined.svg` has the text converted to paths; `assembled.pdf` and `assembled.png` (300 dpi)
+are previews. None of these files are committed. The layout lives in the per-figure spec in
+`barlow_track/scripts/paper_scripts/revision/assemble_figures.py` (`_fig3()`): edit x / y there and rerun.
+The run also reports overlapping panels, content clipped by the page, and panel content under a letter.
+
+```bash
+/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.assemble_figures fig3
+```
+
+Panel l is the absolute-accuracy version (`fig3_l_pooled_training.svg`), as decided; the `_delta_alt` is not placed.

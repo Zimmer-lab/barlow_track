@@ -98,3 +98,19 @@ Placed as **S2 j**, single column under the S2 columns (`make_figures.py` adds i
 - The current caption (sn-article.tex) does not say that these conditions were re-tracked with the revision recipe,
   nor that the histograms show only tracks with at least 90 % coverage (TODO §6).
 - Style and text outlining: see `../fig4/README.md`.
+
+## Assembled draft (`assemble_figures.py`)
+
+`assembled.svg` places the panel SVGs above on a 174 x 208 mm page, one Inkscape layer per panel (labelled
+"<letter> <file>", holding the panel and its letter: Arial bold 8 pt, real text). Panels are not rescaled, so text
+stays 7 pt. `assembled_outlined.svg` has the text converted to paths; `assembled.pdf` and `assembled.png` (300 dpi)
+are previews. None of these files are committed. The layout lives in the per-figure spec in
+`barlow_track/scripts/paper_scripts/revision/assemble_figures.py` (`_supp_s2()`): edit x / y there and rerun.
+The run also reports overlapping panels, content clipped by the page, and panel content under a letter.
+
+```bash
+/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.assemble_figures supp_s2
+```
+
+j (`j_cross_network_proxy.svg`) sits directly under the a-f columns (left-aligned, y = 158 mm), which leaves the area right of it empty;
+the colorbar has no letter.

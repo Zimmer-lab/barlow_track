@@ -65,3 +65,18 @@ Tracks with at least 95 % coverage: 109 (fast), 27 (63x) and 92 (L3).
 - The heatmap x ticks stop at 480 s, while the recordings run 480-495 s, as in the combined figure.
 - No ground truth: coverage, heatmaps and traces remain the only evidence in the figure. For a GT-free accuracy
   estimate, see the optional `../supp_s2/extra_cross_network_proxy.svg`.
+
+## Assembled draft (`assemble_figures.py`)
+
+`assembled.svg` places the panel SVGs above on a 174 x 156 mm page, one Inkscape layer per panel (labelled
+"<letter> <file>", holding the panel and its letter: Arial bold 8 pt, real text). Panels are not rescaled, so text
+stays 7 pt. `assembled_outlined.svg` has the text converted to paths; `assembled.pdf` and `assembled.png` (300 dpi)
+are previews. None of these files are committed. The layout lives in the per-figure spec in
+`barlow_track/scripts/paper_scripts/revision/assemble_figures.py` (`_fig4()`): edit x / y there and rerun.
+The run also reports overlapping panels, content clipped by the page, and panel content under a letter.
+
+```bash
+/home/charles/anaconda3/envs/wbfm/bin/python -m barlow_track.scripts.paper_scripts.revision.assemble_figures fig4
+```
+
+The colorbar has no letter.

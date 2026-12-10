@@ -21,7 +21,7 @@ inkscape layout.svg --export-type=png --export-filename=layout.png --export-dpi=
 |---|---|---|---|---|
 | a | `supp_untrained_boxes.svg` | 125 × 53 | untrained: `round_sens_untrained_<label>/exp_results.jsonl` (label prop. v2) and `exp_results_global_mcs0.5_ms0.02.jsonl`; trained: `round_shared_v1/exp_results_v2.jsonl`, `exp_results_global_mcs0.5_ms0.02.jsonl` (trial 59) | 12 recordings; 5 untrained initialisations each; trained 5 networks on the 6 recordings not used to select the recipe, 1 on the 6 used |
 | b | `supp_untrained_means.svg` | 39 × 44 | as a, recording means | 12 recordings |
-| c | `supp_t3_labelprop.svg` | 46 × 54 | `round_shared_v1/exp_results_{v2,v2_noE2,v2_noE3,v2_noexcl}.jsonl` | 12 recordings, 41 paired networks (5 + 1 per recording as above) |
+| c | `supp_t3_labelprop.svg` | 46 × 54 | `round_shared_v1/exp_results_{v2,v2_noE2,v2_noE3,v2_noexcl}.jsonl` | 12 recordings, 36 paired networks (5 seeds on six recordings, 1 on the other six; corrected 2026-12-10, was 41) |
 | d | `supp_t3_hdbscan.svg` | 70 × 51 | `round_shared_v1/exp_results_{global,global_soft,global_excl_hard,global_excl}_mcs<a>_ms<b>.jsonl` vs `exp_results_v2.jsonl` | default: 12 recordings, 41 paired networks (the GT-free tuned setting is no longer drawn; its numbers stay in `numbers.csv`) |
 
 Leifer is always the paper GT label (`leifer_stardist_paper`, "Leifer worm 1"). The strict-label cells are not used.
@@ -67,7 +67,9 @@ Panel d (Δ vs full label propagation, mean):
 
 - Label propagation with both steps off: −1.7.
 - Label propagation beats every HDBSCAN cell on all 12 recordings (min +0.56 pt, Zimmer 1123 vs soft + one-to-one).
-- Adding one-to-one to HDBSCAN, default (hard → hard + one-to-one): −0.49 pt, or +0.12 pt without Zimmer 1210.
+- Adding one-to-one to HDBSCAN, default (hard → hard + one-to-one): −0.49 pt, or +0.12 pt without Zimmer 1210. Not the one-to-one effect: this step also switches from HDBSCAN labels to soft memberships (2% floor).
+- The one-to-one effect alone (soft → soft + one-to-one): +0.33 pt over 12 recordings, +0.36 without Zimmer 1210 (1210 itself +0.01). Quote this one.
+- Zimmer 1210 is not an artefact (checked 2026-12-10: one record per variant, same embeddings, reproduced from the saved tracks). Every soft-membership variant leaves ~20k objects unlabelled, 86% of them in volumes 189–442, where memberships fall below the 2% floor (~34% there vs 74% hard HDBSCAN, 87% label propagation); outside that block 95.0–95.2 vs 96.1.
 - Soft + one-to-one vs hard: +0.59 pt, or +1.28 without Zimmer 1210.
 
 ## R2.3 check (TODO §6): both numbers hold

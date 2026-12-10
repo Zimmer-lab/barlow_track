@@ -21,13 +21,15 @@ No original or training project is ever written to. Per record label of run_tria
      match_tracklets_and_tracks_using_neuron_initialization). A step is done once it returned
      ('.wbfm_tracker/<step>.done'; an output file alone is not: 3b writes combined_3d_tracks.h5 before it
      finishes); re-running a step re-runs every later one. A complete run from before the markers (Samuel 153:
-     all outputs plus 3b's df_tracklets_consolidated.pickle) counts as done. CUDA is used only if visible
-     (2b and 3a);
+     all outputs plus 3b's global2tracklets_consolidated.pickle) counts as done. Before 3b,
+     use_previous_matches is set false (a fresh project has no previous matches, so this is the default run; a
+     re-run of 3b then never starts from an aborted run's matches). CUDA is used only if visible (2b and 3a);
   3. scoring on the revised benchmark: against the GT matrix BarlowTrack was scored on, the 'gt' table of a
      BarlowTrack track file (reference_tracks: round_shared_v1 trial 59 rep 0, tracks_v2; Samuel 185:
      round_sens_recipe_reps_samuel_185 trial 0, tracks_v2), so reference identities, frames and denominators
      are the benchmark's (as fdnc_paired_table.py verifies for fDNC). Predictions are read in mask-label space
-     (raw_segmentation_id of 3-tracking/postprocessing/combined_3d_tracks.h5), which is the benchmark's id
+     (raw_segmentation_id of the tracks file 3b recorded as final_3d_tracks_df: combined_3d_tracks.h5, or
+     combined_3d_tracks-<n>.h5 after a re-run), which is the benchmark's id
      space on every recording (project masks for Zimmer / Leifer; NWB mask labels, kept by the tracker
      projects, for Flavell / Samuel), matched with the label's gt_matching (DATASETS: nandist, Leifer gt_valid)
      and scored with calculate_accuracy. Leifer is also scored in full points (the paper's Leifer number,
@@ -89,7 +91,7 @@ STEPS = [
 ]
 # 3b's last output (tracklet consolidation, after combined_3d_tracks.h5): only used to recognise runs made before
 # the step markers existed (Samuel 153)
-CONSOLIDATED = '3-tracking/postprocessing/df_tracklets_consolidated.pickle'
+CONSOLIDATED = '3-tracking/postprocessing/global2tracklets_consolidated.pickle'
 # Per-project state, written by this script only: 'created' once the project is set up, '<step>.done' once a step
 # returned. A step's output file existing is NOT completion (3b writes combined_3d_tracks.h5 before it finishes)
 STATE = '.wbfm_tracker'
@@ -321,8 +323,7 @@ def fix_nonfinite_centroids(project_cfg):
     import pickle
     fname = os.path.join(os.path.dirname(project_cfg), '1-segmentation', 'metadata.pickle')
     backup = fname.replace('metadata.pickle', 'metadata_before_centroid_fix.pickle')
-    with open(fname, 'rb') as f:
-        metadata = pickle.load(f)
+    metadata = _load_metadata(fname)
     n_fixed = 0
     for df in metadata.values():
         for i in df.index:
@@ -351,6 +352,36 @@ def check_linked_centroids(label):
     return 0
 
 
+def _tracking_yaml(project_cfg):
+    from ruamel.yaml import YAML
+    with open(project_cfg) as f:
+        rel = str(YAML().load(f)['subfolder_configs']['tracking']).strip()
+    return rel if os.path.isabs(rel) else os.path.join(os.path.dirname(project_cfg), rel)
+
+
+def final_tracks_file(project_cfg):
+    """The tracks file 3b recorded as final in the tracking config (final_3d_tracks_df). Not a fixed name: wbfm
+    names a re-run's output combined_3d_tracks-1.h5 etc. when the first one exists."""
+    from ruamel.yaml import YAML
+    with open(_tracking_yaml(project_cfg)) as f:
+        fn = YAML().load(f).get('final_3d_tracks_df')
+    if not fn:
+        raise FileNotFoundError(f"{project_cfg}: the tracking config names no final_3d_tracks_df (3b not finished)")
+    return str(fn) if os.path.isabs(str(fn)) else os.path.join(os.path.dirname(project_cfg), str(fn))
+
+
+def no_previous_matches(project_cfg):
+    """Before 3b: final_3d_postprocessing.use_previous_matches false (only_use_previous_matches must be false).
+    On a fresh project this is what the default (true) does anyway, since there are no previous matches; on a
+    re-run of 3b it stops the new run from starting from an aborted run's global2tracklet.pickle."""
+    def update(c):
+        fp = c['final_3d_postprocessing']
+        if fp.get('only_use_previous_matches'):
+            raise RuntimeError(f"{project_cfg}: only_use_previous_matches is set; not a from-scratch tracker run")
+        fp['use_previous_matches'] = False
+    _yaml_rw(_tracking_yaml(project_cfg), update)
+
+
 def tracks_path(label, out_root):
     return os.path.join(out_root, 'tracks', f'wbfm_tracker_{label}.h5')
 
@@ -365,7 +396,7 @@ def score(project_cfg, label, out_root):
                                 f"rescore_round.py --labelprop v2 first)")
     gt = pd.read_hdf(ref, 'gt')
     gt.columns = gt.columns.map(str)
-    df_pred = pd.read_hdf(os.path.join(os.path.dirname(project_cfg), STEPS[-1][1]))
+    df_pred = pd.read_hdf(final_tracks_file(project_cfg))
     field = 'raw_segmentation_id'
     if field not in df_pred.columns.get_level_values(1):
         from wbfm.utils.projects.finished_project_data import ProjectData
@@ -482,6 +513,8 @@ def run_label(label, out_root, create_only=False, score_only=False):
             for later, _ in STEPS[k:]:
                 if os.path.exists(_state(project_dir, later + '.done')):
                     os.remove(_state(project_dir, later + '.done'))
+            if name.startswith('3b-'):
+                no_previous_matches(project_cfg)
             t1 = time.time()
             print(f"== {name}", flush=True)
             run_wbfm_script(name, dict(project_path=project_cfg))
@@ -507,11 +540,32 @@ def live_job(label, out_root):
         return None
     with open(lock) as f:
         job_id = f.read().strip()
+    if not job_id:  # another dispatcher holds the lock between creating it and submitting (or died there)
+        return 'being submitted' if time.time() - os.path.getmtime(lock) < 600 else None
     try:
         out = subprocess.run(['squeue', '-h', '-j', job_id, '-o', '%T'], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return f"{job_id} (squeue unavailable: assumed running)"
+    if out.returncode != 0:
+        # an id slurm no longer knows is an error too, so only trust a failure that names it
+        if 'invalid job id' in (out.stderr or '').lower():
+            return None
+        return f"{job_id} (squeue failed: assumed running)"
     return job_id if out.stdout.strip() else None
+
+
+def take_lock(label, out_root):
+    """Create the label's lock exclusively (False if another dispatcher just did); a stale lock (job gone) is
+    replaced."""
+    lock = _lock(label, out_root)
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    if os.path.exists(lock) and live_job(label, out_root) is None:
+        os.remove(lock)
+    try:
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+    except FileExistsError:
+        return False
+    return True
 
 
 def status(label, out_root, done):
@@ -546,11 +600,14 @@ def dispatch(labels, a):
     executor = AutoExecutor(folder=os.path.join(a.out_root, 'slurm'), cluster='slurm')
     executor.update_parameters(timeout_min=a.minutes,
                                **oh.train_job_params({'train_gpu_job_cpus': a.cpus}, 'wbfm_tracker'))
-    jobs, n_fail = {}, 0
+    jobs, n_fail, earlier = {}, 0, {}
     for label in labels:
         what, as_job = status(label, a.out_root, done)
         print(f"{label}: {what}", flush=True)
         if as_job is None:
+            job = live_job(label, a.out_root)
+            if job:  # submitted by an earlier dispatcher: waited for below, its record decides success
+                earlier[label] = job
             continue
         if not as_job:
             try:
@@ -559,24 +616,27 @@ def dispatch(labels, a):
                 n_fail += 1
                 print(f"{label}: scoring FAILED: {e!r}", flush=True)
             continue
+        if not take_lock(label, a.out_root):
+            print(f"{label}: another dispatcher is submitting it, skipped", flush=True)
+            continue
         for v in oh._DISPATCH_THREAD_VARS:
             os.environ.pop(v, None)
         try:
             job = executor.submit(run_label, label, a.out_root)
         except Exception as e:  # stop submitting, but still wait for (and count) the jobs already running
             n_fail += 1
+            os.remove(_lock(label, a.out_root))
             print(f"{label}: SUBMISSION FAILED, submitting nothing more: {e!r}", flush=True)
             break
         finally:
             for v in oh._DISPATCH_THREAD_VARS:
                 os.environ[v] = '1'
         jobs[label] = job
-        os.makedirs(os.path.dirname(_lock(label, a.out_root)), exist_ok=True)
         with open(_lock(label, a.out_root), 'w') as f:
             f.write(str(job.job_id))
         print(f"{label}: submitted job {job.job_id} ({oh.slurm_duration(a.minutes)})", flush=True)
     t0 = time.time()
-    while jobs:
+    while jobs or earlier:
         for label, job in list(jobs.items()):
             if not job.done():
                 continue
@@ -589,8 +649,18 @@ def dispatch(labels, a):
             if os.path.exists(_lock(label, a.out_root)):
                 os.remove(_lock(label, a.out_root))
             del jobs[label]
-        if jobs:
-            print(f"t={time.time() - t0:.0f}s: {len(jobs)} tracker jobs running", flush=True)
+        for label in list(earlier):
+            if live_job(label, a.out_root):
+                continue
+            if f"wbfm_tracker_{label}" in recorded(results):
+                print(f"{label}: earlier job {earlier[label]} recorded its result", flush=True)
+            else:
+                n_fail += 1
+                print(f"{label}: earlier job {earlier[label]} ended without a record: FAILED", flush=True)
+            del earlier[label]
+        if jobs or earlier:
+            print(f"t={time.time() - t0:.0f}s: {len(jobs)} tracker jobs running, {len(earlier)} from an earlier "
+                  f"dispatcher", flush=True)
             time.sleep(600)
     print(f"all done; {n_fail} failed; {len(recorded(results))} labels recorded in {results}", flush=True)
     return n_fail
@@ -622,6 +692,7 @@ def main():
     if a.slurm:
         sys.exit(1 if dispatch(labels, a) else 0)
     done = {} if a.rerun or a.create_only else recorded(os.path.join(a.out_root, RESULTS))
+    failed = []
     for label in labels:
         if f"wbfm_tracker_{label}" in done:
             print(f"{label}: recorded, skipping (--rerun to score again)", flush=True)
@@ -629,7 +700,14 @@ def main():
         if live_job(label, a.out_root):
             print(f"{label}: tracker job {live_job(label, a.out_root)} still queued or running, skipping", flush=True)
             continue
-        run_label(label, a.out_root, create_only=a.create_only, score_only=a.score_only)
+        try:
+            run_label(label, a.out_root, create_only=a.create_only, score_only=a.score_only)
+        except Exception as e:  # the other labels still run; nonzero exit at the end
+            failed.append(label)
+            print(f"{label}: FAILED: {e!r}", flush=True)
+    if failed:
+        print(f"failed labels: {failed}", flush=True)
+        sys.exit(1)
 
 
 if __name__ == '__main__':

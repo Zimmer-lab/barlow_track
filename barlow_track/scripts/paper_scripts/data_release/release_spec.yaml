@@ -466,19 +466,15 @@ files:
     release_name: leifer_NeRVE_Worm1.nwb
     lab: leifer
     notes: >-
-      The 2025 export (identifier NeRVE_Worm1, kept). Its experimenter, lab, institution and related publications
-      named who made an earlier export, not who recorded the data; they now name the recording's origin (Leifer
-      lab, Princeton University, Nguyen et al. 2016, 2017), and the session description says that the Zimmer lab
-      exported the NWB. session_start_time held the 2025 conversion time and becomes the experiment time of the
+      The 2025 export by Haejun Han (Lu lab, Georgia Tech) from the IEEE DataPort release (identifier NeRVE_Worm1,
+      kept). Its experimenter, lab, institution and related publications credit that export and are kept; the
+      session description adds the recording's origin (Leifer lab, Nguyen et al. 2016, 2017) and that the paper's
+      Leifer results use the re-export A2 with the filtered ground truth. session_start_time held the 2025 conversion time and becomes the experiment time of the
       recording's log. The centroids are one tall series (118811 rows, track ID in 'control') whose timestamps
       repeat per volume, so they stay explicit volume-index timestamps; its description says so.
     structure: []
     set:
       /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
-      /general/experimenter: {value: [unknown], source: *leifer_experimenter}
-      /general/lab: {value: Leifer lab, source: *zimmer_export}
-      /general/institution: {value: Princeton University, source: *zimmer_export}
-      /general/related_publications: {value: *leifer_publications, source: *nguyen_publications}
       /session_start_time:
         value: '2015-06-16T10:02:15-04:00'
         source: &leifer_experiment_time >-
@@ -491,7 +487,11 @@ files:
         source: 'Same as session_start_time'
       /session_description:
         append: >-
-          . Exported to NWB by the Zimmer lab, University of Vienna, for the BarlowTrack paper. session_start_time
+          . Recorded by the Leifer lab, Princeton University (Nguyen et al. 2016, PNAS, doi:10.1073/pnas.1507110112;
+          Nguyen et al. 2017, PLoS Comput Biol, doi:10.1371/journal.pcbi.1005517); exported to NWB by Haejun Han
+          (Lu lab, Georgia Tech) in 2025 from the IEEE DataPort release. The BarlowTrack paper's reported Leifer
+          results do not use this file: they use leifer_NeRVE_Worm1_reexport_A2.nwb, scored against the paper's
+          filtered ground truth (Methods). session_start_time
           is the ExperimentTime of the recording's experiment log 20150616_1002_NLS_GC6_fluor_worm1.yaml (Princeton
           local time); the date of the 2025 conversion was stored here before
         source: *leifer_experiment_time
@@ -529,8 +529,8 @@ files:
     release_name: leifer_NeRVE_Worm1_reexport_A2.nwb
     lab: leifer
     notes: >-
-      Identifier NeRVE_Worm1_reexport_A2 and start 2015-06-16T10:02:00-04:00 (from the recording name) kept as
-      exported. The experimenter (named from the publications' authors, not from the recording's files) becomes
+      The file the paper's Leifer results use (with the filtered ground truth). Identifier NeRVE_Worm1_reexport_A2
+      kept; start time 10:02:00 (from the recording name) refined to the experiment log's 10:02:15. The experimenter (named from the publications' authors, not from the recording's files) becomes
       unknown; lab and publications are written as for the 2025 export. The GT matching cut-off (2.6 um) and pseudo-mask
       radius (2.0 um) were converted to voxels with the old 0.3226 um xy size; their descriptions now give both the
       voxel and the true micrometre values.
@@ -545,9 +545,20 @@ files:
       /general/related_publications: {value: *leifer_publications, source: *nguyen_publications}
       /session_description:
         replace:
-          old: re-exported from the raw .dat
-          new: re-exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper, from the raw .dat
-        source: *zimmer_export
+          old: re-exported from the raw .dat with NeRVE segmentation.
+          new: >-
+            re-exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper, from the raw .dat with
+            NeRVE segmentation. The paper's Leifer results use this file, scored against the paper's filtered ground
+            truth (manual clicks kept by the paper's rules; see Methods); the NeuronCentroids here are all manual
+            clicks, before filtering.
+        source: 'User decision 2026-12-11: release both Leifer files and state that the filtered version was used; Zimmer-lab re-export'
+      /session_start_time:
+        value: '2015-06-16T10:02:15-04:00'
+        expect_old: '2015-06-16T10:02:00-04:00'
+        source: *leifer_experiment_time
+      /timestamps_reference_time:
+        value: '2015-06-16T10:02:15-04:00'
+        source: 'Same as session_start_time'
       /acquisition/CalciumImageSeries@description:
         replace:
           old: >-

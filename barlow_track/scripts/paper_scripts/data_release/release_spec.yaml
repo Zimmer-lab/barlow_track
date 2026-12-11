@@ -55,9 +55,9 @@ citations:
     The NWB was exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper; the recording is from
     the Leifer lab, Princeton University (Nguyen et al. 2016, 2017)
   leifer_experimenter: &leifer_experimenter >-
-    No file of the recording (leifer_data/Nguyen2017NeuronTracking/worm1: the experiment logs *.yaml, the text logs,
-    the .mat files) names the experimenter; the logs' header '# leifer@princeton.edu' is the contact of the
-    OpticalMindControl software that wrote them
+    Nguyen et al. 2017 (PLoS Comput Biol, doi:10.1371/journal.pcbi.1005517), author contributions: "Investigation:
+    JPN ANL" (Jeffrey P. Nguyen, Ashley N. Linder). The recording is worm1 of that paper's dataset
+    (leifer_data/Nguyen2017NeuronTracking/worm1); its own files name no experimenter
   nguyen_publications: &nguyen_publications >-
     The recording's publications (Nguyen et al. 2016, PNAS; Nguyen et al. 2017, PLoS Comput Biol)
   volume_index_timestamps: &volume_index_timestamps >-
@@ -539,7 +539,7 @@ files:
          source: *volume_index_timestamps}
     set:
       /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
-      /general/experimenter: {value: [unknown], source: *leifer_experimenter}
+      /general/experimenter: {value: ['Nguyen, Jeffrey P.', 'Linder, Ashley N.'], source: *leifer_experimenter}
       /general/lab: {value: Leifer lab, source: *zimmer_export}
       /general/institution: {value: Princeton University, source: *zimmer_export}
       /general/related_publications: {value: *leifer_publications, source: *nguyen_publications}

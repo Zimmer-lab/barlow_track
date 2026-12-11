@@ -228,7 +228,7 @@ def record_tag(trial_parent_dir, trial_num, dataset_label):
 # decide "already done" or "latest wins" compare these as well as the tag.
 RECORD_SETTINGS = ('source', 'gt', 'descriptor_stage', 'cluster', 'num_seeds', 'seed',
                    'center_per_volume', 'l2_per_volume', 'nwb_objects', 'max_frames',
-                   'svd', 'gt_matching', 'nwb_gt_mapping', 'labelprop')
+                   'svd', 'gt_matching', 'nwb_gt_mapping', 'labelprop', 'gt_sha')
 # What records written before a setting existed were measured with
 _LEGACY_SETTINGS = dict(svd='scaled', gt_matching='nandist', labelprop='legacy')
 
@@ -263,10 +263,38 @@ def settings_match(rec, settings):
     """True when rec agrees with every key given in settings (a dict of RECORD_SETTINGS).
 
     Records from before gt was recorded match any gt: their source still separates
-    the in-sweep project-GT cells from the benchmark's NWB cells.
+    the in-sweep project-GT cells from the benchmark's NWB cells. gt_sha constrains only
+    when the request gives one (datasets whose GT is regenerated in place, see
+    gt_fingerprint); then a record without it, or with another, is a different GT.
     """
     return all(_setting_value(rec, k) == _setting_value(settings, k) for k in settings
-               if not (k == 'gt' and rec.get('gt') is None))
+               if not (k == 'gt' and rec.get('gt') is None)
+               and not (k == 'gt_sha' and settings.get('gt_sha') is None))
+
+
+def gt_fingerprint(gt_project):
+    """sha1 of the GT track table a project-source evaluation scores against (its final_3d_tracks_df).
+
+    Content-based (values, index and columns), so rewriting the same table does not change it. Recorded
+    as gt_sha: a GT regenerated under the same path and label (Leifer at 0.25 um, 2026-12-11) then never
+    counts old records as done. None when the project has no such table.
+    """
+    import hashlib
+    import yaml
+    root = os.path.dirname(gt_project) if str(gt_project).endswith('.yaml') else str(gt_project)
+    cfg = os.path.join(root, '3-tracking', 'tracking_config.yaml')
+    if not os.path.isfile(cfg):
+        return None
+    with open(cfg) as f:
+        rel = (yaml.safe_load(f) or {}).get('final_3d_tracks_df')
+    if not rel or not os.path.isfile(os.path.join(root, rel)):
+        return None
+    df = pd.read_hdf(os.path.join(root, rel))
+    h = hashlib.sha1()
+    h.update(np.ascontiguousarray(df.to_numpy(dtype=float)).tobytes())
+    h.update(repr(list(df.index)).encode())
+    h.update(repr(list(df.columns)).encode())
+    return h.hexdigest()
 
 
 def _iter_records(results_jsonl):

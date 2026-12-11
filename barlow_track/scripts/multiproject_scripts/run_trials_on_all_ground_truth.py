@@ -24,6 +24,7 @@ Split across nodes by passing a subset of datasets, e.g. --labs zimmer_1128 zimm
 """
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -97,7 +98,7 @@ DATASETS = {
                                    emb_from="leifer_stardist"),
     # The strict click GT (the headline Leifer GT from 2026-11-05; gt_sd_strict.h5), same embedding
     "leifer_stardist_strict": dict(source="project", project=_LEIFER_SD, gt=_LEIFER_SD + "_strictgt",
-                                   emb_from="leifer_stardist"),
+                                   emb_from="leifer_stardist", fingerprint_gt=True),
     # The paper's Leifer GT (2026-11-30; gt_sd_paper.h5 from project_reanalysis/leifer_click_assignment/
     # leifer_click_rules.py): strict GT minus corrupted volumes 78/405/945/1516 and clicks at or beyond 30%
     # of the way to the nearest StarDist neighbour. Screened clicks are NaN in this GT, so it must be matched
@@ -106,7 +107,9 @@ DATASETS = {
     # strict GT); paper numbers come from score_saved_tracks.py on saved tracks, all-kept = this x
     # all_kept_factor (0.961648, sd_paper_provenance.json). Fine for ranking trials on one denominator.
     "leifer_stardist_paper": dict(source="project", project=_LEIFER_SD, gt=_LEIFER_SD + "_papergt",
-                                  emb_from="leifer_stardist", gt_matching="gt_valid"),
+                                  emb_from="leifer_stardist", gt_matching="gt_valid", fingerprint_gt=True),
+    # fingerprint_gt: both Leifer GTs were regenerated in place at 0.25 um (2026-12-11, same paths and labels).
+    # A cell counts as done only if its record's gt_sha matches the GT on disk, so old-GT records are rerun.
 }
 
 
@@ -237,7 +240,17 @@ def requested_settings(lab, args):
                 labelprop=getattr(args, "labelprop", "legacy"),
                 center_per_volume=bool(args.center_per_volume), l2_per_volume=bool(args.l2_per_volume),
                 nwb_objects="gt" if nwb else None, max_frames=args.max_frames,
-                svd=getattr(args, "svd", "scaled"), gt_matching=dataset_gt_matching(lab, args))
+                svd=getattr(args, "svd", "scaled"), gt_matching=dataset_gt_matching(lab, args),
+                gt_sha=_gt_sha(spec["gt"]) if spec.get("fingerprint_gt") else None)
+
+
+@functools.lru_cache()
+def _gt_sha(gt):
+    from barlow_track.utils.utils_ground_truth import gt_fingerprint
+    sha = gt_fingerprint(gt)
+    if sha is None:
+        raise FileNotFoundError(f"{gt}: no final_3d_tracks_df to fingerprint")
+    return sha
 
 
 def check_device(device_str):

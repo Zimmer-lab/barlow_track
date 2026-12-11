@@ -82,3 +82,31 @@ def test_nwb_gt_mapping_separates_cells_and_defaults_to_centroid_for_all_objects
     assert settings_match(old_all, dict(nwb_objects='all', nwb_gt_mapping='centroid'))
     assert not settings_match(old_all, dict(nwb_gt_mapping='segmentation_id'))
     assert settings_match(_rec(), dict(nwb_objects='gt', nwb_gt_mapping=None))
+
+
+def test_gt_sha_only_constrains_when_requested(tmp_path):
+    """A GT regenerated in place (same path and label) must not count old records as done."""
+    import numpy as np
+    import pandas as pd
+    from barlow_track.utils.utils_ground_truth import gt_fingerprint, settings_match
+    root = tmp_path / 'gt_project'
+    (root / '3-tracking' / 'manual_annotation').mkdir(parents=True)
+    (root / '3-tracking' / 'tracking_config.yaml').write_text(
+        'final_3d_tracks_df: 3-tracking/manual_annotation/gt.h5\n')
+    h5 = root / '3-tracking' / 'manual_annotation' / 'gt.h5'
+    df = pd.DataFrame(np.arange(6.).reshape(3, 2), columns=['a', 'b'])
+    df.to_hdf(h5, key='df_with_missing', mode='w')
+    sha = gt_fingerprint(str(root / 'project_config.yaml'))
+    df.to_hdf(h5, key='df_with_missing', mode='w')
+    assert gt_fingerprint(str(root)) == sha  # content, not file bytes or mtime
+    df.iloc[0, 0] = np.nan
+    df.to_hdf(h5, key='df_with_missing', mode='w')
+    assert gt_fingerprint(str(root)) != sha
+    assert gt_fingerprint(str(tmp_path)) is None
+
+    old = dict(source='project', cluster='labelprop')
+    assert not settings_match(old, dict(old, gt_sha=sha))           # old record, fingerprinted dataset: rerun
+    assert settings_match(dict(old, gt_sha=sha), dict(old, gt_sha=sha))
+    assert not settings_match(dict(old, gt_sha='other'), dict(old, gt_sha=sha))
+    assert settings_match(dict(old, gt_sha=sha), dict(old))          # dataset without a fingerprint: unconstrained
+    assert settings_match(old, dict(old, gt_sha=None))

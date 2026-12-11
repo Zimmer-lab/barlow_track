@@ -673,7 +673,7 @@ def run_eval(args):
     from barlow_track.utils.barlow import load_barlow_model
     from barlow_track.utils.barlow_superglue import BarlowWithPosition
     from barlow_track.utils.utils_tracking import WormClusterTracker
-    from barlow_track.utils.utils_ground_truth import calculate_accuracy
+    from barlow_track.utils.utils_ground_truth import calculate_accuracy, gt_fingerprint
     from wbfm.utils.neuron_matching.utils_candidate_matches import rename_columns_using_matching
     import torchio as tio
 
@@ -988,6 +988,7 @@ def run_eval(args):
                    partial_load=getattr(tmodel, 'partial_load', None) if mode == 'trained' else None,
                    svd=getattr(args, 'svd', 'scaled'),
                    gt_matching=getattr(args, 'gt_matching', 'nandist'),
+                   gt_sha=(gt_fingerprint(gt_path) if args.source == 'project' and gt_path else None),
                    crop_window=(getattr(args, 'crop_window', 'pad') if device.type == 'cuda' else 'cpu'),
                    crop_center='trunc' if args.source != 'nwb' and not _round_centers else 'round',
                    visnet_z_scale=((args.visnet_z_scale if getattr(args, 'visnet_z_scale', None) is not None

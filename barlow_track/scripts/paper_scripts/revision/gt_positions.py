@@ -2,9 +2,14 @@
 
 Shared by t1_deformation_table.py (TEST_PLAN T1) and t2_modality_contribution.py (T2).
 
-Positions are (T, N, 3) in (z, x, y). The trained network's z scale converts axial steps to approximate
+Positions are (T, N, 3) in (z, x, y). Z_SCALE (z / xy voxel size) converts axial steps to approximate
 xy-voxel equivalents. T1 reports displacement in units of the median detection nearest-neighbour distance.
+
+Caches (gt_positions_<lab>.npz, detection_nn_<lab>.json) store the z scale and, for the Leifer GTs, the GT
+files' size and mtime (gt_sd_paper.h5, gt_sd_strict.h5); a cache that does not match is rebuilt, so a regenerated
+GT is picked up.
 """
+import json
 import os
 
 os.environ.setdefault('NUMBA_CACHE_DIR', os.path.expanduser('~/.cache/barlow_scratch/numba_cache'))
@@ -12,6 +17,8 @@ os.environ.setdefault('MPLCONFIGDIR', os.path.expanduser('~/.cache/barlow_scratc
 
 import numpy as np
 import pandas as pd
+
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM, LEIFER_Z_UM
 
 _F = '/lisc/data/scratch/neurobiology/zimmer/fieseler'
 _PAPER = f'{_F}/barlow_track_paper'
@@ -37,9 +44,13 @@ GT_PATHS = {
     'leifer_stardist_strict': f'{_LEIFER_SD}_strictgt',
     'leifer_stardist_paper': f'{_LEIFER_SD}_papergt',
 }
-# visnet_z_scale of the trained shared recipe on each recording.
-Z_SCALE = {'zimmer_1123': 4.615, 'zimmer_1128': 4.615, 'zimmer_1210': 4.615, 'leifer_stardist_strict': 4.65,
-           'leifer_stardist_paper': 4.65, 'samuel_185': 3.889,
+# z / xy voxel size of each recording, for the physical motion and geometry analyses (T1, T2, Supplementary Fig. S1).
+# Equal to the trained recipe's visnet_z_scale except Leifer: the network keeps 4.65 (1.5 / 0.3226, the xy size it
+# was trained with), while the true anisotropy is LEIFER_Z_UM / LEIFER_XY_UM = 6.0 (leifer_units, 2026-12-11). No
+# consumer here reproduces network inputs, so none needs the network's 4.65.
+_LEIFER_Z_SCALE = LEIFER_Z_UM / LEIFER_XY_UM
+Z_SCALE = {'zimmer_1123': 4.615, 'zimmer_1128': 4.615, 'zimmer_1210': 4.615, 'leifer_stardist_strict': _LEIFER_Z_SCALE,
+           'leifer_stardist_paper': _LEIFER_Z_SCALE, 'samuel_185': 3.889,
            'samuel': 3.889, 'samuel_137': 3.889, 'samuel_184': 3.889, 'flavell': 1.0, 'flavell_2022031603': 1.0,
            'flavell_2022032402': 1.0, 'flavell_2022033001': 1.0, 'flavell_2022033002': 1.0}
 # Volumes per second from paper Table 1.
@@ -57,6 +68,32 @@ TUNING = ['zimmer_1123', 'zimmer_1210', 'flavell_2022032402', 'flavell_202203300
 DET_PATHS = dict(GT_PATHS, leifer_stardist_strict=f'{_LEIFER_SD}/project_config.yaml',
                  leifer_stardist_paper=f'{_LEIFER_SD}/project_config.yaml',
                  samuel_185=f'{_TRACKER}/samuel_185/185-005/project_config.yaml')
+# GT files regenerated in place (2026-12-11 Leifer voxel-size fix): their size and mtime are part of the cache key.
+GT_FILES = {'leifer_stardist_paper': f'{_LEIFER_SD}_papergt/3-tracking/manual_annotation/gt_sd_paper.h5',
+            # the final tracks _load_project_gt reads from the _strictgt project
+            'leifer_stardist_strict': f'{_LEIFER_SD}_strictgt/3-tracking/manual_annotation/gt_sd_strict.h5'}
+
+
+def _cache_key(lab):
+    key = dict(z_scale=Z_SCALE[lab])
+    if lab in GT_FILES:
+        st = os.stat(GT_FILES[lab])
+        key.update(gt=GT_FILES[lab], size=st.st_size, mtime_ns=st.st_mtime_ns)
+    return json.dumps(key, sort_keys=True)
+
+
+def _key_ok(lab, stored, key):
+    # Caches written before keys existed are trusted only off Leifer: only Leifer's z scale and GT changed since.
+    return stored == key if stored is not None else not lab.startswith('leifer')
+
+
+def cache_is_current(lab, cache_dir):
+    """True if both T1 caches of lab in cache_dir match the current z scale and GT file."""
+    with open(os.path.join(cache_dir, f'detection_nn_{lab}.json')) as f:
+        z = json.load(f).get('z_scale')
+    with np.load(os.path.join(cache_dir, f'gt_positions_{lab}.npz'), allow_pickle=False) as d:
+        stored = str(d['cache_key']) if 'cache_key' in d.files else None
+    return _key_ok(lab, z, Z_SCALE[lab]) and _key_ok(lab, stored, _cache_key(lab))
 
 
 def detection_nn(lab, cache_dir, every=10):
@@ -65,10 +102,11 @@ def detection_nn(lab, cache_dir, every=10):
     The unit for deformation: the GT annotates a subset of neurons on Zimmer (61-131) and Leifer (79), so the
     GT-only NN distance is inflated there and would understate their deformation. Cached as json.
     """
-    import json
     fn = os.path.join(cache_dir, f'detection_nn_{lab}.json')
     if os.path.exists(fn):
-        return json.load(open(fn))
+        out = json.load(open(fn))
+        if _key_ok(lab, out.get('z_scale'), Z_SCALE[lab]):
+            return out
     from scipy.spatial import cKDTree
     if lab == 'samuel_185':
         # The converted NWB project stores one zxy centroid per mask in each frame's table.
@@ -100,7 +138,7 @@ def detection_nn(lab, cache_dir, every=10):
         zxy[:, 0] *= Z_SCALE[lab]
         d.append(cKDTree(zxy).query(zxy, 2)[0][:, 1])
     out = dict(nn_det=float(np.median(np.concatenate(d))), detections_per_frame=float(np.mean(counts)),
-               source=DET_PATHS[lab], every=every)
+               source=DET_PATHS[lab], every=every, z_scale=Z_SCALE[lab])
     json.dump(out, open(fn, 'w'))
     return out
 
@@ -109,9 +147,11 @@ def load_positions(lab, cache_dir):
     """(pos (T, N, 3) z-scaled zxy, names, frame index (T,) int), cached as npz in cache_dir."""
     os.makedirs(cache_dir, exist_ok=True)
     fn = os.path.join(cache_dir, f'gt_positions_{lab}.npz')
+    key = _cache_key(lab)  # before reading the GT: a file rewritten during the read leaves a stale key, not a bad cache
     if os.path.exists(fn):
         d = np.load(fn, allow_pickle=False)
-        return d['pos'], list(d['names']), d['index']
+        if _key_ok(lab, str(d['cache_key']) if 'cache_key' in d.files else None, key):
+            return d['pos'], list(d['names']), d['index']
     if lab == 'samuel_185':
         # Same named xyz SpatialSeries that wbfm's load_per_neuron_position reads.
         # Opening only this NWB group avoids materializing the segmentation.
@@ -123,7 +163,7 @@ def load_positions(lab, cache_dir):
             pos = np.stack([series[n]['data'][:] for n in names], axis=1)[..., [2, 0, 1]].astype(float)
     else:
         if lab == 'leifer_stardist_paper':
-            df = pd.read_hdf(os.path.join(GT_PATHS[lab], '3-tracking/manual_annotation/gt_sd_paper.h5'))
+            df = pd.read_hdf(GT_FILES[lab])
         else:
             from barlow_track.scripts.eval_accuracy import _load_project_gt
             df = _load_project_gt(GT_PATHS[lab])
@@ -131,7 +171,7 @@ def load_positions(lab, cache_dir):
         pos = np.stack([df.loc[:, [(n, c) for n in names]].to_numpy(dtype=float) for c in ('z', 'x', 'y')], -1)
         index = np.asarray(df.index, dtype=float).astype(int)
     pos[..., 0] *= Z_SCALE[lab]
-    np.savez(fn, pos=pos, names=np.array(names), index=index)
+    np.savez(fn, pos=pos, names=np.array(names), index=index, cache_key=np.array(key))
     return pos, names, index
 
 

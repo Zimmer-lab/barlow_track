@@ -28,6 +28,7 @@ from barlow_track.scripts.paper_scripts.revision.figure3_benchmark import (
     VOLUMES, load_results, own_tag, pool_transfer, projection, scores)
 from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, track_accuracy
 from barlow_track.scripts.paper_scripts.revision import leifer_full_points as lfp
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM
 from barlow_track.scripts.paper_scripts.revision.panel_style import (
     INK, INK2, GRID, LAB_COLORS, MM, NAMES, NOT_SELECTED, TUNING, compose_layout, lab_of, panel_figure, save_panel)
 
@@ -215,7 +216,9 @@ def panel_images(root, out, w=42, h=40):
         ax = axes_mm(fig, .6, .6, aw, ah)
         lo, hi = np.percentile(proj, [1, 99.85])
         ax.imshow(proj, cmap='gray_r', vmin=lo, vmax=hi, interpolation='nearest')
-        display_w = 115 / meta['xy_um']
+        # Leifer: the true 0.25 um xy (leifer_units); a manifest written before 2026-12-11 holds the project's 0.3226
+        xy_um = LEIFER_XY_UM if rec_id in (STRICT, PAPER) else meta['xy_um']
+        display_w = 115 / xy_um
         display_h = display_w * ah / aw
         yy, xx = np.nonzero(proj >= np.percentile(proj, 99))
         cx, cy = np.median(xx), np.median(yy)
@@ -225,9 +228,9 @@ def panel_images(root, out, w=42, h=40):
         bottom = top + display_h
         ax.set(xlim=(left, left + display_w), ylim=(bottom, top), xticks=[], yticks=[])
         x0 = left + .05 * display_w
-        ax.plot([x0, x0 + 20 / meta['xy_um']], [bottom - .07 * display_h] * 2, color=INK, lw=1.2,
+        ax.plot([x0, x0 + 20 / xy_um], [bottom - .07 * display_h] * 2, color=INK, lw=1.2,
                 solid_capstyle='butt')
-        ax.text(x0 + 10 / meta['xy_um'], bottom - .1 * display_h, '20 µm', ha='center', va='bottom', fontsize=6)
+        ax.text(x0 + 10 / xy_um, bottom - .1 * display_h, '20 µm', ha='center', va='bottom', fontsize=6)
         for s in ax.spines.values():
             s.set(visible=True, edgecolor=LAB_COLORS[lab], linewidth=1.2)
         fig.text(.5, 1 - 1 / h, f'{lab}', ha='center', va='top', fontsize=7, weight='bold')

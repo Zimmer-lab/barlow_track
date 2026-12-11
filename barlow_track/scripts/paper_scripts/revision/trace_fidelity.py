@@ -30,6 +30,8 @@ RECORDINGS = {
     'flavell': 'Flavell · 2022-03-31-01 (GFP)',
 }
 SOURCE_TABLES = Path(__file__).with_name('trace_sources')
+# Strict-label Leifer GT as the _strictgt project holds it (regenerated with the strict status npz)
+LEIFER_STRICT_GT = leifer.SD.with_name(leifer.SD.name + '_strictgt') / '3-tracking/manual_annotation/gt_sd_strict.h5'
 DEFAULT_ROUND = Path(ROUNDS) / 'round_shared_v1'
 OVERVIEW_SECONDS = 120
 DETAIL_SECONDS = 8
@@ -256,13 +258,81 @@ def checked_accuracy(gt, matched, rec):
     return stats['accuracy']
 
 
+def leifer_reference():
+    """Leifer paper-label reference (frames x GT neurons, StarDist mask IDs) from the current GT files.
+
+    Not the 'gt' embedded in saved track files: those are not regenerated when the GT is (2026-12-11 voxel-size fix),
+    so they go stale. gt_sd_paper.h5 and the fate table's Unique-mask clicks are both rewritten by the GT pipeline; they
+    must agree cell for cell, so a half-regenerated GT fails here.
+    """
+    gt = pd.read_hdf(leifer.PAPER_GT).xs('raw_segmentation_id', axis=1, level=1).astype(float)
+    gt.columns.name = None
+    unique = leifer.kept_clicks()
+    unique = unique[unique.fate == 'Unique mask'].set_index(['t', 'neuron'], verify_integrity=True)
+    pd.testing.assert_series_equal(gt.stack().sort_index(), unique.sd_label.astype(float).sort_index(),
+                                   check_names=False, check_exact=True)
+    return gt
+
+
+def leifer_strict_reference(gt):
+    """Full strict Leifer GT (identity matching for the published score), from the current strict status npz.
+
+    Replaces fdnc_dir/leifer_stardist_strict_scored_gt.h5: fdnc_track_and_score.py wrote that copy of the strict GT
+    (identical to sd_strict_status.npz 'label' as of 2026-11-24) and it is not rewritten when the GT is regenerated.
+    """
+    strict = leifer_strict_gt()
+    pd.testing.assert_index_equal(strict.columns, gt.columns)
+    return strict
+
+
+def leifer_strict_gt():
+    """Full strict Leifer GT (frames x GT neurons, StarDist mask IDs) from the current strict status npz.
+
+    Cross-checked cell for cell against the _strictgt project's gt_sd_strict.h5, which the GT pipeline rewrites from
+    the same npz, so a half-regenerated strict GT fails here. Never the 'gt' embedded in saved track files.
+    """
+    names, _, label = leifer.score_leifer_methods().load_reference(leifer.SD, 'sd_strict')
+    project = pd.read_hdf(LEIFER_STRICT_GT).xs('raw_segmentation_id', axis=1, level=1).astype(float)
+    project.columns.name = None
+    strict = pd.DataFrame(label.astype(float), index=project.index, columns=names)
+    pd.testing.assert_frame_equal(strict, project, check_exact=True)
+    return strict
+
+
+def leifer_barlow_matched(path, gt, rec):
+    """Re-match a saved Leifer track (pred_all) on the current reference with the record's gt_matching, as
+    eval_accuracy did (gt_valid for the paper label, nandist for the strict label's v2 records).
+
+    The file's own 'gt' and 'pred_matched', and the jsonl record, belong to the GT of the evaluation run and are stale
+    after a GT regeneration. While the embedded GT still equals the current one, they are compared (this proves the
+    re-match reproduces eval_accuracy); otherwise the accuracy is recomputed and cannot be checked against the record.
+    """
+    from barlow_track.utils.utils_ground_truth import calculate_accuracy
+    col = 'raw_segmentation_id'
+    pred = pd.read_hdf(path, 'pred_all')
+    if not pred.index.equals(gt.index) or not pred.columns.is_unique:
+        raise ValueError(f'Invalid track table in {path}')
+    pred.columns = pd.MultiIndex.from_product([pred.columns, [col]])
+    matched = match_fdnc(gt, pred, col, rec['gt_matching']).reindex_like(gt)
+    if pd.read_hdf(path, 'gt').equals(gt):
+        embedded = pd.read_hdf(path, 'pred_matched').reindex(columns=gt.columns)
+        pd.testing.assert_frame_equal(matched, embedded, check_exact=True, check_names=False)
+        return matched, checked_accuracy(gt, matched, rec)
+    print(f'{path.name}: embedded GT is not the current Leifer reference; re-matched, record not checked', flush=True)
+    return matched, calculate_accuracy(gt, matched)['accuracy']
+
+
 def barlow_tracks(files, records, gt, source):
     for rep, path in files.items():
         rec = records[path.stem]
         if rec['labelprop'] != 'v2' or rec['cluster'] != 'labelprop' or sources(rec) != source:
             raise ValueError(f'Inconsistent evaluation inputs for {path}')
-        if rec['lab'] == leifer.LABEL and rec['gt_matching'] != 'gt_valid':
-            raise ValueError(f'Expected gt_valid matching for {path}')
+        if rec['lab'] == leifer.LABEL:
+            if rec['gt_matching'] != 'gt_valid':
+                raise ValueError(f'Expected gt_valid matching for {path}')
+            matched, accuracy = leifer_barlow_matched(path, gt, rec)
+            yield rep+1, path.stem, rec['train_config']['seed'], accuracy, matched
+            continue
         pd.testing.assert_frame_equal(pd.read_hdf(path, 'gt'), gt, check_exact=True)
         matched = pd.read_hdf(path, 'pred_matched')
         if not matched.index.equals(gt.index) or not matched.columns.is_unique:
@@ -280,15 +350,12 @@ def match_fdnc(ref, pred, col, rule):
     return matched.drop(columns='unmatched_neuron', errors='ignore')
 
 
-def paper_fdnc_track(gt, strict, pred, col):
+def paper_fdnc_track(gt, strict, pred, col, vote_h5):
     """Match the vote on the trace GT and independently reproduce the supplement's full-points score."""
     pd.testing.assert_index_equal(strict.index, gt.index)
     pd.testing.assert_index_equal(strict.columns, gt.columns)
-    fates = pd.read_csv(leifer.FATES, usecols=['t', 'neuron', 'sd_label', 'fate'])
-    kept = fates[fates.fate != 'Excluded']
-    unique = kept[kept.fate == 'Unique mask'].set_index(['t', 'neuron'], verify_integrity=True)
-    pd.testing.assert_series_equal(gt.stack().sort_index(), unique.sd_label.astype(float).sort_index(),
-                                   check_names=False, check_exact=True)
+    kept = leifer.kept_clicks()  # gt == its Unique-mask clicks, checked in leifer_reference()
+    unique = kept[kept.fate == 'Unique mask']
 
     # Table 2 fixes identities on the full strict reference before applying the paper exclusions.
     # Count exact mask hits on the verified unique clicks. Off-mask and shared clicks stay in 'kept'.
@@ -304,7 +371,11 @@ def paper_fdnc_track(gt, strict, pred, col):
     correct = int(gt.eq(matched).sum().sum())
     # Independent reference: gt_valid on the original fDNC StarDist vote's mask-ID HDF5 (pred_all)
     # against the paper GT. The paired pickle above encodes the same vote in detection indices.
-    np.testing.assert_equal(correct, 87641, err_msg='fDNC matched on the Leifer paper GT')
+    # Until the 2026-12-11 GT regeneration this was the hardcoded 87,641 (of 104,235 unique-mask clicks; quoted
+    # in docs/paper/trace_fidelity/caption.md); it is now recomputed on the current reference.
+    independent = leifer.score_leifer_methods().match_native_tracks(str(vote_h5), gt.to_numpy(), gt.columns.to_numpy())
+    np.testing.assert_equal(correct, int((independent == gt.to_numpy()).sum()),
+                            err_msg='fDNC matched on the Leifer paper GT')
     return correct / len(unique), matched
 
 
@@ -315,7 +386,9 @@ def fdnc_track(directory, recording, baseline, gt, embedding):
     if (not baseline['checks']['all_identical'] or rec['dataset'] != dataset
             or rec['variant'] != 'multi' or rec['gt_matching'] != 'nandist'):
         raise ValueError(f'Unexpected fDNC benchmark record for {recording}')
-    scored = pd.read_hdf(directory / (dataset + '_scored_gt.h5'), 'gt')
+    # Leifer: the strict GT from the current status npz, not the fDNC run's copy (stale after a GT regeneration)
+    scored = (leifer_strict_reference(gt) if recording == leifer.LABEL
+              else pd.read_hdf(directory / (dataset + '_scored_gt.h5'), 'gt'))
     path = rec['reused_from'] or directory / (rec['tag'] + '_df.pickle')
     pred = pd.read_pickle(path).xs('raw_neuron_ind_in_list', axis=1, level=1)
     if not pred.index.equals(scored.index):
@@ -332,7 +405,10 @@ def fdnc_track(directory, recording, baseline, gt, embedding):
     # Flavell and Samuel benchmark predictions already carry the NWB mask labels.
     pred.columns = pd.MultiIndex.from_product([pred.columns, [col]])
     if recording == leifer.LABEL:
-        accuracy, matched = paper_fdnc_track(gt, scored, pred, col)
+        vote_h5 = Path(str(path).replace('_df.pickle', '_tracks.h5'))  # same vote, mask IDs (pred_all)
+        if not vote_h5.exists():
+            raise FileNotFoundError(vote_h5)
+        accuracy, matched = paper_fdnc_track(gt, scored, pred, col, vote_h5)
     else:
         pd.testing.assert_frame_equal(scored.loc[gt.index], gt, check_index_type=False, check_exact=True)
         if scored.loc[scored.index.difference(gt.index)].notna().any().any():
@@ -818,7 +894,8 @@ def main():
             raise ValueError(f'{recording}: expected five trial 59 replicates, got {sorted(files)}')
         rec = records[files[0].stem]
         source = sources(rec)
-        gt = pd.read_hdf(files[0], 'gt')
+        # Leifer: the current GT files, never the (possibly stale) GT embedded in the track files
+        gt = leifer_reference() if recording == leifer.LABEL else pd.read_hdf(files[0], 'gt')
         frames = gt.index.to_numpy(dtype='int64')
         np.testing.assert_array_equal(gt.index, np.arange(len(gt)))
         if not args.extract_only:

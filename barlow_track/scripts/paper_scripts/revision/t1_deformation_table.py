@@ -1,8 +1,8 @@
 """TEST_PLAN T1: deformation per dataset, and trial-59 accuracy against per-frame deformation (R3.W1 / W3 / Q1).
 
 GT positions only (no images, no GPU). Distances in units of the recording's median within-frame nearest-neighbour
-(NN) distance between ALL segmented detections (gt_positions.detection_nn), after z is scaled by the recording's ViSNet
-z_scale. Not the GT-only NN: Zimmer and Leifer annotate a subset of the neurons, which inflates their GT NN distance
+(NN) distance between ALL segmented detections (gt_positions.detection_nn), after z is scaled by gt_positions.Z_SCALE
+(z / xy voxel size: the ViSNet z_scale, except Leifer's true 6.0 instead of the network's 4.65). Not the GT-only NN: Zimmer and Leifer annotate a subset of the neurons, which inflates their GT NN distance
 (~13-14 vs ~7 voxels) and understated their deformation in the first run (2026-11-24). The table keeps both NN
 distances and the GT's share of detections.
 
@@ -127,6 +127,7 @@ def trial59_frame_counts(lab, rounds=ROUNDS):
     elif lab == 'leifer_stardist_paper':
         from barlow_track.scripts.paper_scripts.revision import leifer_full_points as lfp
         score = lfp._scorer()
+        lfp.lookup('tracks_v2')  # raises if full-points rows were scored with another fate table or strict GT
         reference = lfp.load_table().set_index('key')
         files = [Path(rounds) / 'round_shared_v1/tracks_v2' / f'round_shared_v1_trial59{suffix}_{lab}.h5'
                  for suffix in ('', 'r1', 'r2', 'r3', 'r4')]
@@ -147,6 +148,10 @@ def trial59_frame_counts(lab, rounds=ROUNDS):
 
 def trial59_frame_accuracy(lab, index):
     """Mean of the per-frame scores of the shared recipe's trained networks."""
+    if lab == 'leifer_stardist_strict':
+        # track_accuracy would score against the GT embedded in the track files, stale after the 2026-12-11 GT
+        # rebuild; this label's T1 run only feeds the video window choice (d_lag1, d_novel), so no accuracy is given
+        return np.full(len(index), np.nan), 0
     accs = [(correct / total.replace(0, np.nan)).reindex(index)
             for _, correct, total in trial59_frame_counts(lab)]
     return pd.concat(accs, axis=1).mean(axis=1).to_numpy() if accs else np.full(len(index), np.nan), len(accs)
@@ -208,7 +213,7 @@ def main():
         acc, n_rep = trial59_frame_accuracy(lab, index)
         pd.DataFrame(dict(frame=index, d_lag1=d_lag1, d_novel=d_novel, rot_lag1=rot, acc_t59=acc)).to_csv(
             os.path.join(args.out, f't1_frames_{lab}.tsv'), sep='\t', index=False)
-        for name, sc in (('d_novel', d_novel), ('d_lag1', d_lag1)):
+        for name, sc in (('d_novel', d_novel), ('d_lag1', d_lag1)) if n_rep else ():
             r, s = decile_table(lab, name, sc, acc)
             s['n_replicates'] = n_rep
             dec_rows += r

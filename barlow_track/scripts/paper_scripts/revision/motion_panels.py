@@ -8,7 +8,7 @@ import pandas as pd
 from matplotlib.cbook import boxplot_stats
 from matplotlib.ticker import MaxNLocator
 
-from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS, track_accuracy
+from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS, cache_is_current
 from barlow_track.scripts.paper_scripts.revision.panel_style import (
     GRID, INK2, LAB_COLORS, MM, NAMES, lab_of, panel_figure, save_panel)
 from barlow_track.scripts.paper_scripts.revision.t1_deformation_table import LAGS_S, MIN_POINTS, trial59_frame_counts
@@ -43,16 +43,18 @@ def pooled_accuracy(rec, frames, t1, records, rounds):
     record_scores = []
     for path, correct, total in trial59_frame_counts(rec, rounds):
         record = records[path.stem]
-        # Leifer panel d uses the paper full-points reference, checked per run by
-        # trial59_frame_counts. Independently verify the v2 JSONL on its assigned clicks.
+        # Leifer panel d uses the paper full-points reference, checked per run by trial59_frame_counts against
+        # leifer_full_points.csv (rows keyed on the current fate table and strict GT). No JSONL check for Leifer:
+        # the track file's embedded gt / pred_matched and the record both come from the evaluation run's GT, so
+        # they agree with each other even after the GT is regenerated (2026-12-11) and would pass on stale data.
         if rec == 'leifer_stardist_paper':
-            assigned, valid = track_accuracy(path)
-            n_correct, n_total = assigned.to_numpy().sum(), valid.to_numpy().sum()
+            record_scores.append(np.nan)  # the record's assigned-click accuracy is on the evaluation run's GT
         else:
             n_correct, n_total = correct.sum(), total.sum()
-        if n_total != record['total'] or not np.isclose(n_correct / n_total, record['accuracy'], rtol=0, atol=1e-12):
-            raise ValueError(f'{path}: counts disagree with the v2 record')
-        record_scores.append(record['accuracy'])
+            if n_total != record['total'] or not np.isclose(n_correct / n_total, record['accuracy'], rtol=0,
+                                                            atol=1e-12):
+                raise ValueError(f'{path}: counts disagree with the v2 record')
+            record_scores.append(record['accuracy'])
         if not total.index.is_unique or not total[total > 0].index.isin(frames.index).all():
             raise ValueError(f'{path}: scored frames do not align with T1')
         total = total.reindex(frames.index, fill_value=0)
@@ -106,6 +108,8 @@ def numbers(baseline, new, rounds=ROUNDS):
             for col in ('acc_rest', 'acc_top_decile', 'drop_top_decile_pt'):
                 del row[col]  # The two accuracy definitions have explicit names in numbers.csv.
             cache = folder / 'cache'
+            if not cache_is_current(rec, cache):  # e.g. Leifer caches from before the 2026-12-11 voxel-size fix
+                raise ValueError(f'{rec}: T1 cache in {cache} predates the current z scale or GT; rerun T1')
             with (cache / f'detection_nn_{rec}.json').open() as f:
                 nn = json.load(f)
             with np.load(cache / f'gt_positions_{rec}.npz') as f:

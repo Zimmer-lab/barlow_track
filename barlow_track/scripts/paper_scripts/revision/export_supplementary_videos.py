@@ -28,9 +28,11 @@ import zarr
 from PIL import Image, ImageDraw, ImageFont
 from skimage.measure import regionprops
 
-from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS
+from barlow_track.scripts.paper_scripts.revision.gt_positions import ROUNDS, VPS, cache_is_current
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM, LEIFER_Z_UM
 
 SCRIPT = 'barlow_track/scripts/paper_scripts/revision/export_supplementary_videos.py'
+LEIFER = 'leifer_stardist_strict'
 ROOT = Path(ROUNDS).parent
 # Window start in t1_segments.tsv, recording label and reason following image inspection.
 CLIPS = {
@@ -100,6 +102,12 @@ def project_source(rec, info, stack):
                 id_join='pred_all value = metadata.label (raw_segmentation_id), metadata.centroids in ZXY',
                 xy_um=units['zimmer_fluroscence_um_per_pixel_xy'], z_um=units['zimmer_um_per_pixel_z'],
                 scale_source=str(path) + ' physical_units', image_axes='TZXY')
+    if rec['lab'].startswith('leifer'):
+        # The Leifer project's physical_units hold the Zimmer 0.3226 um copied into its NWB; the true voxel is
+        # 0.25 um xy (leifer_units, 2026-12-11). Only the scale bar / manifest use it; other labs are unchanged.
+        info.update(xy_um=LEIFER_XY_UM, z_um=LEIFER_Z_UM,
+                    scale_source='barlow_track/scripts/project_reanalysis/leifer_units.py (project physical_units '
+                                 f"give {units['zimmer_fluroscence_um_per_pixel_xy']} um xy, copied from Zimmer)")
 
     def read(t, check):
         v = images[t]
@@ -263,8 +271,17 @@ def collect(rec, frames, checks, info):
     pred = pd.read_hdf(info['track_source'], 'pred_all')
     if not pred.columns.is_unique or not pred.index.is_unique:
         raise ValueError('Ambiguous track IDs or frame labels')
-    matched = pd.read_hdf(info['track_source'], 'pred_matched')
-    ground_truth = pd.read_hdf(info['track_source'], 'gt')
+    if rec['lab'] == LEIFER:
+        # The file's embedded gt / pred_matched belong to the GT of the evaluation run and go stale when the strict
+        # GT is regenerated (2026-12-11 voxel-size fix): re-match pred_all on the current strict GT instead.
+        from barlow_track.scripts.paper_scripts.revision.trace_fidelity import leifer_barlow_matched, leifer_strict_gt
+        ground_truth = leifer_strict_gt()
+        matched, _ = leifer_barlow_matched(Path(info['track_source']), ground_truth, rec)
+        info.update(status_keys=['pred_all re-matched with ' + rec['gt_matching'], 'current strict GT'],
+                    ground_truth_source='sd_strict_status.npz label (= _strictgt gt_sd_strict.h5)')
+    else:
+        matched = pd.read_hdf(info['track_source'], 'pred_matched')
+        ground_truth = pd.read_hdf(info['track_source'], 'gt')
     if (not ground_truth.index.equals(pred.index) or not ground_truth.columns.is_unique or
             not matched.columns.isin(ground_truth.columns).all()):
         raise ValueError('The score tables lack a common frame or identity index')
@@ -493,14 +510,14 @@ def encode(path, lab, title, frames, projections, rows, scores, info, debug=Fals
             raise ValueError(f'Encoded frame mismatch for {lab}, frame {t}')
 
 
-def export(lab, rec, cand, anal, output):
+def export(lab, rec, cand, anal, output, t1_dir):
     start, title, reason = CLIPS[lab]
     win = cand[(cand.lab == lab) & (cand.frame_start == start)].iloc[0]
     end = int(win.frame_end)
     count = round(20*VPS[lab])
     first = start - (count-(end-start+1))//2
     frames = range(first, first+count)
-    scores = pd.read_csv(anal/f't1_frames_{lab}.tsv', sep='\t', usecols=['frame', 'd_lag1']).set_index('frame')
+    scores = pd.read_csv(t1_dir/f't1_frames_{lab}.tsv', sep='\t', usecols=['frame', 'd_lag1']).set_index('frame')
     peak = int(scores.loc[start:end].d_lag1.idxmax())
     checks = {t: {} for t in sorted({first, peak, peak+1, frames[-1]})}
     round_dir = anal.parent/'config_files/round_shared_v1'
@@ -555,21 +572,40 @@ def main():
     ap.add_argument('--revision-dir', type=Path, default=ROOT)
     ap.add_argument('--out', type=Path, help='Default: REVISION_DIR/revision_analysis/supplementary_videos')
     ap.add_argument('--jobs', type=int, choices=range(1, 5), default=1, help='Recordings to render concurrently')
+    ap.add_argument('--leifer-t1', type=Path,
+                    help=f'T1 output dir (t1_deformation_table.py --labs {LEIFER}) at the current Leifer z scale; its '
+                         f'segments and frame scores replace the {LEIFER} rows of REVISION_DIR/revision_analysis '
+                         '(computed at z 4.65 before 2026-12-11). Default: revision_analysis itself.')
     args = ap.parse_args()
     analysis = args.revision_dir.resolve()/'revision_analysis'
+    leifer_t1 = (args.leifer_t1 or analysis).resolve()
     out = args.out or analysis/'supplementary_videos'
     out.mkdir(parents=True, exist_ok=True)
-    command = shlex.join([sys.executable, SCRIPT, '--revision-dir', str(analysis.parent)])
+    command = shlex.join([sys.executable, SCRIPT, '--revision-dir', str(analysis.parent)]
+                         + (['--leifer-t1', str(leifer_t1)] if args.leifer_t1 else []))
+    # The Leifer window must come from T1 at the current z scale and GT (gt_positions cache keys)
+    if not cache_is_current(LEIFER, leifer_t1/'cache'):
+        raise ValueError(f'{leifer_t1}: T1 for {LEIFER} predates the current z scale or strict GT; rerun '
+                         f't1_deformation_table.py --labs {LEIFER} and pass its --out as --leifer-t1')
     # Select by deformation and image visibility alone. Never load accuracy columns here.
-    cand = pd.read_csv(analysis/'t1_segments.tsv', sep='\t', usecols=['lab','frame_start','frame_end','d_novel_mean'])
+    cols = ['lab', 'frame_start', 'frame_end', 'd_novel_mean']
+    cand = pd.read_csv(analysis/'t1_segments.tsv', sep='\t', usecols=cols)
+    lcand = pd.read_csv(leifer_t1/'t1_segments.tsv', sep='\t', usecols=cols)
+    cand = pd.concat([cand[cand.lab != LEIFER], lcand[lcand.lab == LEIFER]], ignore_index=True)
     if set(CLIPS) != set(cand.lab):
         raise ValueError('Clip selection must cover every recording in t1_segments.tsv')
+    mine = cand[cand.lab == LEIFER]
+    if CLIPS[LEIFER][0] != mine.frame_start[mine.d_novel_mean.idxmax()]:
+        raise ValueError(f'{LEIFER}: frame {CLIPS[LEIFER][0]} is no longer the highest-novelty T1 window '
+                         f'({mine.frame_start.tolist()}); re-choose the clip by image inspection')
+    t1_dirs = {lab: leifer_t1 if lab == LEIFER else analysis for lab in CLIPS}
     index = analysis.parent/'config_files/round_shared_v1/exp_results_v2.jsonl'
     with index.open() as f:
         records = {r['tag']: r for r in map(json.loads, f)}
     manifest = dict(export_command=command, working_directory='barlow_track repository root',
                     export_script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                    selection_source=str(analysis/'t1_segments.tsv'), score_records=str(index),
+                    selection_source=str(analysis/'t1_segments.tsv'),
+                    leifer_selection_source=str(leifer_t1/'t1_segments.tsv'), score_records=str(index),
                     selection_metric='20-volume mean of d_novel, the smallest median non-rigid residual to a '
                                      'sampled reference posture after a similarity fit, in median detection '
                                      'nearest-neighbour distances. Larger values indicate more novel configurations.',
@@ -597,8 +633,8 @@ def main():
         stage = Path(tmp)
         (stage/'debug').mkdir()
         with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-            jobs = [pool.submit(export, lab, records['round_shared_v1_trial59_'+lab], cand, analysis, stage)
-                    for lab in CLIPS]
+            jobs = [pool.submit(export, lab, records['round_shared_v1_trial59_'+lab], cand, analysis, stage,
+                                t1_dirs[lab]) for lab in CLIPS]
             for job in jobs:
                 info, trace, scores = job.result()
                 manifest['recordings'].append(info)

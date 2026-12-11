@@ -317,6 +317,21 @@ def test_spec_preconditions(source, tmp_path):
         rel.check_out_dir(Path(source).parent, spec)
 
 
+def test_listing_glob_matches_glob(tmp_path):
+    """The cached glob used for the Flavell NRRD checks returns what glob.glob returns."""
+    import glob
+    names = ['2022-03-31-01_t0001_ch1.nrrd', '2022-03-31-01_t0001_ch2.nrrd', '2022-03-31-01_t0003_ch1.nrrd',
+             '.hidden_t0001_ch1.nrrd', '12.nrrd', '7.nrrd', 'notes.txt']
+    for n in names:
+        (tmp_path / n).write_text('')
+    cached = rel._ListingGlob()
+    for pattern in ['*_t0001_ch1.nrrd', '*_t0002_ch1.nrrd', '*_ch2.nrrd', '*.nrrd', '7.nrrd', '8.nrrd',
+                    '*_ch[12].nrrd', '.*']:
+        p = str(tmp_path / pattern)
+        assert sorted(cached.glob(p)) == sorted(glob.glob(p)), pattern
+    assert cached.glob(str(tmp_path / 'missing_dir' / '*.nrrd')) == []
+
+
 @needs_fixed_wbfm
 def test_end_to_end_release_with_manifest(source, tmp_path):
     spec_path = tmp_path / 'spec.yaml'

@@ -263,6 +263,16 @@ def write_field(f, path, attr, value, create=False):
     ds[()] = new
 
 
+def preview_change(old, new, n=110):
+    """old and new previews; for long strings, the text around the first difference."""
+    if isinstance(old, str) and isinstance(new, str) and max(len(old), len(new)) > n:
+        p = next((i for i, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
+        start = max(0, p - 30)
+        cut = (lambda s: ('...' if start else '') + s[start:start + n] + ('...' if len(s) > start + n else ''))
+        return repr(cut(old)), repr(cut(new))
+    return preview(old, n), preview(new, n)
+
+
 def preview(value, n=110):
     if value is MISSING:
         return '<absent>'
@@ -466,20 +476,55 @@ def print_plan(plan, entry, out_path):
         tag = 'set' if changed else 'ok'
         r = changed[0] if changed else rows[0]
         count = f" (x{len(rows)}, {len(changed)} changed)" if len(rows) > 1 else ''
-        print(f"  {tag:<8} {key}{count}\n           {preview(r['old'])}\n        -> {preview(r['new'])}"
-              f"\n           source: {r['source'][:150]}")
+        old, new = preview_change(r['old'], r['new'])
+        print(f"  {tag:<8} {key}{count}\n           {old}\n        -> {new}\n           source: {r['source'][:150]}")
     for name, result in plan.checks.items():
         print(f"  check    {name}: {result}")
 
 
 # ---------------------------------------------------------------------------------------------- lab-specific checks
 
+class _ListingGlob:
+    """glob.glob for patterns with wildcards only in the file name, listing each directory once.
+
+    Same matches as glob.glob (fnmatch on the names, '*' does not match a leading '.'), so the converter's
+    functions give the same answers; the converter lists the 3200-file NRRD folder once per volume and channel,
+    which takes many minutes on a network file system.
+    """
+
+    def __init__(self):
+        self._names = {}
+
+    def glob(self, pattern):
+        import glob as _glob
+        folder, name = os.path.split(pattern)
+        if _glob.has_magic(folder):
+            return _glob.glob(pattern)
+        if folder not in self._names:
+            self._names[folder] = os.listdir(folder) if os.path.isdir(folder) else []
+        names = self._names[folder]
+        if not _glob.has_magic(name):
+            return [pattern] if name in names else []
+        return [os.path.join(folder, n) for n in names
+                if fnmatch.fnmatch(n, name) and (name.startswith('.') or not n.startswith('.'))]
+
+
 def check_flavell_nrrd(f, entry, spec_check):
     """The voxel size, recording name, start time and missing volumes, derived as the fixed converter does."""
+    from wbfm.utils.nwb import convert_flavell_data
+    base = spec_check['nrrd_dir']
+    real_glob = convert_flavell_data.glob
+    convert_flavell_data.glob = _ListingGlob()
+    try:
+        return _check_flavell_nrrd(f, entry, spec_check, base)
+    finally:
+        convert_flavell_data.glob = real_glob
+
+
+def _check_flavell_nrrd(f, entry, spec_check, base):
     from wbfm.utils.nwb.convert_flavell_data import (find_min_max_timepoint, flavell_recording_name,
                                                       flavell_session_start_time, missing_flavell_frames,
                                                       read_flavell_grid_spacing)
-    base = spec_check['nrrd_dir']
     grid = read_flavell_grid_spacing(base)
     want = entry['set']['/general/optophysiology/CalciumImVol/grid_spacing']['value']
     if not np.allclose(grid, want, rtol=0, atol=1e-6):

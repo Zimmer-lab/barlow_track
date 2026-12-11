@@ -61,7 +61,7 @@ python "wbfm/scripts/postprocessing/4+export_as_nwb.py" with project_path=/path/
 |---|---|---|---|
 | Samuel (Susoy et al. 2021) | `samuel_137`, `samuel_153`, `samuel_184-004`, `samuel_185-005` | `barlow_track_paper/samuel_data/*.nwb` (the main exports, not `thresholded_segmentation/`) | patch |
 | Flavell (Atanas et al. 2023) | `flavell_2022-03-31-01` (benchmark `flavell`), `flavell_2022-03-16-03`, `-03-24-02`, `-03-30-01`, `-03-30-02` | `flavell_data/images_for_charlie/` and `forCharlie_2/<rec>/flavell_data.nwb` | patch |
-| Leifer (Nguyen et al. 2016, 2017) | `leifer_NeRVE_Worm1` (benchmark `leifer`, the 2025 export), `leifer_NeRVE_Worm1_reexport_A2` (benchmark `leifer_reexport`) | `leifer_data/Leifer_NeRVE_Worm1.nwb`, `barlow_track_revisions/leifer_reexport/..._A2.nwb` | patch |
+| Leifer (Nguyen et al. 2016, 2017) | `leifer_NeRVE_Worm1_reexport_A2` (benchmark `leifer_reexport`; the source of the paper's Leifer results) | `barlow_track_revisions/leifer_reexport/..._A2.nwb` | patch |
 | Zimmer | the three GT recordings, plus the companion paper's exports | wbfm projects | re-export after PR #1184 |
 
 What the patch changes, per lab (the dry run prints the exact old → new values):
@@ -70,12 +70,14 @@ What the patch changes, per lab (the dry run prints the exact old → new values
 - **Samuel**
   - Identity: `samuel_lab_<name>`, the Samuel lab and Harvard University, and the paper with its DOI.
   - Start time: the 2021-09-16 publication date, stated as such in the session description.
-  - Placeholders become `unknown`.
+  - Experimenters: Vladislav Susoy and Vivek Venkatachalam ("V.S. and V.V. performed the experiments", author contributions of Susoy et al. 2021).
+  - Other placeholders (e.g. the subject description) become `unknown`.
   - Centroid unit: `voxels`, with the conversion to µm described.
   - Segmentation unit: `label ID`.
   - Optics: the Zimmer optics become red/green channels with NaN wavelengths.
   - Centroids are converted to rate form at 10 Hz. The voxel size 0.45 × 0.45 × 1.75 µm is already correct in these files and is checked.
 - **Flavell**
+  - Experimenters: Adam A. Atanas and Jungsoo Kim, the co-first authors of Atanas et al. 2023 (both under Investigation; the paper does not say who recorded which animal).
   - Identity and start time come from the recording name, at 00:00 America/New_York; the time of day is unknown.
   - Voxel size: 0.54 µm isotropic, read from the NRRD headers.
   - Rate: 1.7 Hz.
@@ -84,14 +86,12 @@ What the patch changes, per lab (the dry run prints the exact old → new values
   - Segmentation unit: `label ID`.
   - Centroids: unit `voxels`, reference frame the voxel grid of CalciumImageSeries, and a description of the conversion to µm (they were `pixels`, `unknown` and `no description`).
   - Centroids are converted to rate form.
-- **Leifer**
+- **Leifer**: one file, A2, the full conversion of the recording made by the Zimmer lab: red and green read from the raw `.dat`, Leifer's NeRVE masks of every detection (labels < 1000), and every manual click, unfiltered. It contains no StarDist resegmentation and none of the paper's ground-truth filtering (both live only in the tracking projects). The one addition is 12,019 small pseudo masks (labels >= 1000, listed in `processing/NeRVEExport/PseudoMasks`) for clicks with no NeRVE mask; the mask data are released unchanged, like every other array.
+  - **Not released:** the 2025 export `Leifer_NeRVE_Worm1.nwb` (Haejun Han, Lu lab, Georgia Tech, from the IEEE DataPort release). It holds only the red channel and the clicks, no segmentation (user decision 2026-12-11).
   - Voxel size: 0.25 × 0.25 × 1.5 µm.
   - Descriptions that stated 0.3226 µm, or µm thresholds derived from it, are corrected.
-  - Segmentation unit: `label ID` (A2 only).
-  - **Which file the paper used:** the re-export A2 (Zimmer lab), scored against the paper's filtered ground truth (manual clicks kept by the paper's rules). Both files are released; A2's session description says it is the file used and that its NeuronCentroids are all clicks, before filtering. The 2025 export's description says the paper's reported Leifer results do not use it.
-  - **Credit:**
-    - A2 (re-exported by the Zimmer lab): lab `Leifer lab`, institution `Princeton University`, related publications Nguyen et al. 2016 (PNAS) and 2017 (PLoS Comput Biol), experimenters Jeffrey P. Nguyen and Ashley N. Linder ("Investigation: JPN ANL" in the author contributions of Nguyen et al. 2017, whose dataset this recording is from; the export had listed Nguyen and Leifer). The session description says that the Zimmer lab, University of Vienna, re-exported it for the BarlowTrack paper.
-    - The 2025 export (made by Haejun Han, Lu lab, Georgia Tech, from the IEEE DataPort release): its experimenter, lab, institution and related publications credit that export and are kept. The session description adds the recording's origin (Leifer lab, Princeton; Nguyen et al. 2016, 2017).
-  - Start time, both files: the experiment time in the recording's log, 2015-06-16 10:02:15 EDT. The 2025 export held its conversion time; A2 held 10:02:00 from the recording name.
-  - The 2025 export's centroids: the reference frame becomes "voxel indices (x, y, z) of CalciumImageSeries" (it claimed `(z,y,x)`), the image unit `raw camera counts` (was `na`), and the channel order `['TagRFP']` (was a printed Python object).
-  - The A2 centroids are converted to rate form at 6 Hz. The 2025 export's centroids are a single tall series whose timestamps repeat within each volume, so they keep their explicit volume-index timestamps, and the series description now says so.
+  - Segmentation unit: `label ID`.
+  - **Which file the paper used:** this one, scored against the paper's filtered ground truth (manual clicks kept by the paper's rules). The session description says so, and that its NeuronCentroids are all clicks, before filtering.
+  - **Credit:** lab `Leifer lab`, institution `Princeton University`, related publications Nguyen et al. 2016 (PNAS) and 2017 (PLoS Comput Biol), experimenters Jeffrey P. Nguyen and Ashley N. Linder ("Investigation: JPN ANL" in the author contributions of Nguyen et al. 2017, whose dataset this recording is from). The session description says that the Zimmer lab, University of Vienna, re-exported it for the BarlowTrack paper.
+  - Start time: the experiment time in the recording's log, 2015-06-16 10:02:15 EDT (the file held 10:02:00 from the recording name).
+  - Centroids are converted to rate form at 6 Hz.

@@ -573,6 +573,14 @@ files:
         new_table: /processing/CalciumActivity/NeuronClickStatus
         status: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/3-tracking/manual_annotation/variants/sd_paper_status.npz
         gt_h5: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist_papergt/3-tracking/manual_annotation/gt_sd_paper.h5
+        strict_status: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/3-tracking/manual_annotation/variants/sd_strict_status.npz
+        strict_table: /processing/CalciumActivity/NeuronSegmentationIDStrict
+        strict_table_description: >-
+          StarDist label (CalciumSeriesSegmentationUntracked) of each GT neuron's click per volume under the strict
+          rule, before the paper's exclusions (barlow_track gt_tracks_from_clicks.py --rule mask --edge_um 0: the
+          mask at the click voxel, clicks sharing a mask or near another neuron's click left unassigned); NaN
+          otherwise. The paper matches each tracker's identities to the GT neurons on this table (gt_valid matching)
+          before scoring the kept clicks; see NeuronSegmentationID.
         require_commit: 6965af9
         new_table_description: >-
           Status of every manual click (NeuronCentroids) under the BarlowTrack paper's ground-truth rules (Methods;
@@ -599,8 +607,9 @@ files:
             the paper's StarDist segmentation and ground truth: the version the paper's Leifer results use. The
             images are identical to those of leifer_NeRVE_Worm1_reexport_A2.nwb, which holds Leifer's NeRVE
             segmentation instead. NeuronCentroids holds all manual clicks, NeuronClickStatus each click's status
-            under the paper's rules (kept: codes 0 and 2 to 5), and NeuronSegmentationID the StarDist mask of each
-            assigned click (code 0).
+            under the paper's rules (kept: codes 0 and 2 to 5), NeuronSegmentationID the StarDist mask of each
+            assigned click (code 0), and NeuronSegmentationIDStrict the strict assignment the paper matches tracker
+            identities on.
         source: 'User decision 2026-12-11: release both Leifer files, self-contained'
       /processing/CalciumActivity@description:
         value: >-
@@ -611,17 +620,26 @@ files:
       /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@description:
         value: >-
           Masks, (T, x, y, z) uint16: StarDist 3D segmentation of every volume of the red channel (wbfm pipeline,
-          model students_and_lukas_3d_zarr; postprocessing: objects 3 to 8 planes long, split using centroids at a
-          minimum separation of 4, dim slices removed, at most 180 objects). Label = StarDist mask ID within the
-          volume (not tracked across volumes). The BarlowTrack paper's Leifer results use these masks.
-        source: '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/1-segmentation/segment_config.yaml'
+          model students_and_lukas_3d_zarr; 3D postprocessing keeps the 180 objects of highest mean red intensity
+          per volume). Label = StarDist mask ID within the volume (not tracked across volumes). The BarlowTrack
+          paper's Leifer results use these masks.
+        source: '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/1-segmentation/segment_config.yaml (segmentation_type 3d; wbfm utils_pipeline.perform_post_processing_3d applies only max_number_of_objects with to_remove_dim_slices)'
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        replace:
+          old: padding planes are zero;
+          new: padding planes are zero in the images (StarDist objects can extend into them);
+        source: 'StarDist masks of this file (review 2026-12-11: objects on padding planes in 4 of 19 sampled padded volumes)'
+      /general/notes:
+        append: " The StarDist segmentation, NeuronClickStatus, NeuronSegmentationIDStrict and the paper's NeuronSegmentationID were added by barlow_track/scripts/paper_scripts/data_release/finalize_nwb_release.py (see release_manifest.json)."
+        source: 'This file'
       /processing/CalciumActivity/NeuronSegmentationID@description:
         value: >-
           StarDist mask label (CalciumSeriesSegmentationUntracked) of each GT neuron's click per volume, for the
           clicks the BarlowTrack paper assigns (NeuronClickStatus 0: a kept click whose voxel lies in a StarDist mask
-          that no other kept click of the volume lies in); NaN otherwise. The paper's ground truth for this
-          recording (benchmark label leifer_stardist_paper): its accuracy is the fraction of kept clicks (codes 0
-          and 2 to 5) whose neuron a tracker assigns this label.
+          that no other kept click of the volume lies in); NaN otherwise (benchmark label leifer_stardist_paper).
+          The paper's Leifer accuracy: match each tracker identity to a GT neuron on NeuronSegmentationIDStrict
+          (gt_valid), then count a kept click (NeuronClickStatus 0 and 2 to 5) as correct if its status is 0 and
+          its matched identity holds this label; divide by the number of kept clicks.
         source: 'barlow_track leifer_click_rules.py, tracks_to_project.py'
       /processing/NeRVEExport@description:
         value: >-

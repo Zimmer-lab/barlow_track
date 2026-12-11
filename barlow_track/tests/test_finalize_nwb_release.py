@@ -672,6 +672,10 @@ def write_stardist_inputs(source, tmp_path, rev):
         gt[(n, 'raw_segmentation_id')] = label[:, j]
     gt.to_hdf(d / 'gt_sd_paper.h5', key='df_with_missing')
     (d / 'gt_sd_paper_provenance.json').write_text(json.dumps(dict(barlow_track_git=rev, created='now')))
+    strict = np.where(status == STATUS_CODES['excluded_position_screen'], STATUS_CODES['excluded_merge'], status)
+    np.savez(d / 'sd_strict_status.npz', status=strict, label=label, names=np.array(names),
+             codes=np.array(json.dumps(STATUS_CODES)))
+    (d / 'sd_strict_provenance.json').write_text(json.dumps(dict(barlow_track_git=rev, created='now')))
     return d, masks, status, label, names
 
 
@@ -686,6 +690,9 @@ def make_stardist_spec(source, tmp_path, d, require_commit):
          'centroids': '/processing/CalciumActivity/NeuronCentroids',
          'new_table': '/processing/CalciumActivity/NeuronClickStatus', 'status': str(d / 'sd_paper_status.npz'),
          'gt_h5': str(d / 'gt_sd_paper.h5'), 'require_commit': require_commit,
+         'strict_status': str(d / 'sd_strict_status.npz'),
+         'strict_table': '/processing/CalciumActivity/NeuronSegmentationIDStrict',
+         'strict_table_description': 'strict labels, test',
          'new_table_description': 'click status, test', 'source': SOURCE}]
     entry['set'] = dict(entry['set'])
     entry['set']['/identifier'] = {'value': 'sd_lab_test', 'source': SOURCE}
@@ -712,6 +719,8 @@ def test_stardist_release_replaces_segmentation_and_gt_and_keeps_the_rest(source
             assert np.array_equal(np.isfinite(got), np.isfinite(label[:, j]))
             assert np.array_equal(got[np.isfinite(got)], label[np.isfinite(label[:, j]), j])
             assert np.array_equal(f['processing/CalciumActivity/NeuronClickStatus'][n][()], status[:, j])
+            strict = f['processing/CalciumActivity/NeuronSegmentationIDStrict'][n][()]
+            assert np.array_equal(np.isfinite(strict), np.isfinite(label[:, j]))
             assert np.array_equal(f['processing/CalciumActivity/NeuronCentroids'][n]['data'][()],
                                   s['processing/CalciumActivity/NeuronCentroids'][n]['data'][()], equal_nan=True)
     manifest = json.loads((out / 'sd_test.nwb.manifest.json').read_text())
@@ -724,6 +733,14 @@ def test_stardist_release_replaces_segmentation_and_gt_and_keeps_the_rest(source
     with NWBHDF5IO(str(out / 'sd_test.nwb'), 'r', load_namespaces=True) as io:
         table = io.read().processing['CalciumActivity']['NeuronClickStatus']
         assert table.description == 'click status, test' and list(table.colnames) == names
+        strict = io.read().processing['CalciumActivity']['NeuronSegmentationIDStrict']
+        assert strict.description == 'strict labels, test' and list(strict.colnames) == names
+    # A rerun skips the finished file, but not once an input has changed (e.g. the GT rebuilt again)
+    rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
+    prov = d / 'gt_sd_paper_provenance.json'
+    prov.write_text(prov.read_text().replace('"now"', '"later"'))
+    with pytest.raises(rel.ReleaseError, match='gt_sd_paper_provenance.json changed since it was released'):
+        rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
 
 
 def test_stardist_release_refuses_the_pre_fix_gt(source, tmp_path):
@@ -733,15 +750,18 @@ def test_stardist_release_refuses_the_pre_fix_gt(source, tmp_path):
         rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])
 
 
-def test_stardist_release_refuses_gt_equal_to_its_backup(source, tmp_path):
+@pytest.mark.parametrize('restored', ['sd_paper_status.npz', 'gt_sd_paper.h5', 'sd_strict_status.npz'])
+def test_stardist_release_refuses_gt_equal_to_its_backup(source, tmp_path, restored):
+    """A data file restored from its pre-fix backup, even under a post-fix provenance."""
     d, *_ = write_stardist_inputs(source, tmp_path, _git('rev-parse', 'HEAD'))
-    shutil.copyfile(d / 'sd_paper_provenance.json', d / 'sd_paper_provenance.xy0p3226.json')
+    p = d / restored
+    shutil.copyfile(p, p.with_name(p.stem + '.xy0p3226' + p.suffix))
     spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD~1'))
     with pytest.raises(rel.ReleaseError, match='equals its pre-fix backup'):
         rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])
 
 
-@pytest.mark.parametrize('broken', ['status clicks', 'gt h5', 'mask shape', 'click outside mask'])
+@pytest.mark.parametrize('broken', ['status clicks', 'strict labels', 'gt h5', 'mask shape', 'click outside mask'])
 def test_stardist_release_refuses_inconsistent_inputs(source, tmp_path, broken):
     import json
     import pandas as pd
@@ -751,7 +771,15 @@ def test_stardist_release_refuses_inconsistent_inputs(source, tmp_path, broken):
         status[0, 0] = STATUS_CODES['no_click'] if status[0, 0] != STATUS_CODES['no_click'] else 0
         np.savez(d / 'sd_paper_status.npz', status=status, label=label, names=np.array(names),
                  codes=np.array(json.dumps(STATUS_CODES)))
-        match = "clicks differ|labels are not finite"
+        match = "clicks differ|labels are not finite|have different clicks"
+    elif broken == 'strict labels':
+        strict = np.load(d / 'sd_strict_status.npz')
+        lab2 = strict['label'].copy()
+        t, j = np.argwhere(np.isfinite(lab2))[0]
+        lab2[t, j] += 1
+        np.savez(d / 'sd_strict_status.npz', status=strict['status'], label=lab2, names=strict['names'],
+                 codes=strict['codes'])
+        match = 'different StarDist labels in the strict and paper'
     elif broken == 'gt h5':
         gt = pd.read_hdf(d / 'gt_sd_paper.h5')
         t, j = np.argwhere(np.isfinite(label))[0]
@@ -762,12 +790,19 @@ def test_stardist_release_refuses_inconsistent_inputs(source, tmp_path, broken):
         zarr.save_array(str(d / 'masks.zarr'), masks[:, :-1])
         match = 'transposed'
     else:
-        t, j = np.argwhere(np.isfinite(label))[0]
-        masks[t][masks[t] == label[t, j]] = 0
+        j = np.flatnonzero(np.isfinite(label[0]))[0]  # volume 0: the dry run samples every 25th volume
+        masks[0][masks[0] == label[0, j]] = 0
         zarr.save_array(str(d / 'masks.zarr'), masks, chunks=(1,) + masks.shape[1:])
         match = 'outside their StarDist mask'
-        if t % 25:  # the precondition samples every 25th volume; put the break where it looks
-            pytest.skip('broken volume not sampled')
     spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD~1'))
     with pytest.raises(rel.ReleaseError, match=match):
         rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])
+
+
+def test_exclude_skips_named_entries_and_refuses_unknown_ones(source, tmp_path):
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    assert rel.main(['--out_dir', str(tmp_path / 'r'), '--spec', str(spec_path), '--dry_run',
+                     '--exclude', 'samuel_test']) == {}
+    with pytest.raises(rel.ReleaseError, match='Unknown names'):
+        rel.main(['--out_dir', str(tmp_path / 'r'), '--spec', str(spec_path), '--dry_run', '--exclude', 'nope'])

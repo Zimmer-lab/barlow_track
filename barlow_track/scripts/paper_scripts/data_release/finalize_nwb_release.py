@@ -746,8 +746,8 @@ def check_planned_values(f, plan):
             if 'timestamps' in group or st is None or float(st[()]) != s['first'] / s['rate'] \
                     or float(st.attrs.get('rate', np.nan)) != s['rate']:
                 raise ReleaseError(f"{path}: expected starting_time {s['first'] / s['rate']!r} s at {s['rate']!r} Hz")
-        elif op == 'filter_gt' and s['new_table'] not in f:
-            raise ReleaseError(f"{s['new_table']} should exist")
+        elif op == 'filter_gt' and (s['new_table'] not in f or s['strict_table'] not in f):
+            raise ReleaseError(f"{s['new_table']} and {s['strict_table']} should exist")
     return f"{len(plan.sets)} set fields and {len(plan.structure)} structure changes as planned"
 
 
@@ -779,7 +779,8 @@ def plan_replace_segmentation(f, plan, op, op_id):
                            f"{z.dtype}; {path} is {ds.shape} {ds.dtype}")
     plan.structure.append(dict(id=op_id, op='replace_segmentation', path=path, zarr=str(zpath), transpose=axes,
                                old=f"array{ds.shape} {ds.dtype} ({ds.id.get_storage_size() / 2 ** 20:.0f} MiB)",
-                               new=f"{zpath} {tuple(z.shape)}, axes {axes}", source=op['source']))
+                               new=f"{zpath} {tuple(z.shape)}, axes {axes}", inputs={str(zpath): input_digest(zpath)},
+                               source=op['source']))
     plan.allow(('D', path), op_id)
 
 
@@ -830,8 +831,14 @@ def _git_rev_of(prov):
     return rev[0] if rev else None
 
 
-def check_gt_rebuilt(prov_path, commit):
-    """Refuse a GT product written before `commit` (the Leifer voxel-size fix), or one equal to its pre-fix backup."""
+def _backup_of(path):
+    path = Path(path)
+    return path.with_name(path.stem + '.xy0p3226' + path.suffix)
+
+
+def check_gt_rebuilt(prov_path, commit, data_path):
+    """Refuse a GT product written before `commit` (the Leifer voxel-size fix), or one whose data file or provenance
+    equals its pre-fix backup (<name>.xy0p3226<ext>, written by rebuild_leifer_gt_units.sbatch)."""
     prov_path = Path(prov_path)
     if not prov_path.exists():
         raise ReleaseError(f"{prov_path} does not exist")
@@ -846,14 +853,31 @@ def check_gt_rebuilt(prov_path, commit):
                            f"voxel-size fix): run rebuild_leifer_gt_units.sbatch first")
     if rc != 0:
         raise ReleaseError(f"{prov_path}: barlow_track_git {rev} is unknown to {REPO_ROOT} (git fetch?)")
-    backup = prov_path.with_name(prov_path.stem + '.xy0p3226' + prov_path.suffix)
-    if backup.exists() and backup.read_bytes() == prov_path.read_bytes():
-        raise ReleaseError(f"{prov_path} equals its pre-fix backup {backup.name}")
-    return dict(provenance=str(prov_path), barlow_track_git=rev, created=prov.get('created'))
+    for p in (prov_path, Path(data_path)):
+        backup = _backup_of(p)
+        if backup.exists() and backup.read_bytes() == p.read_bytes():
+            raise ReleaseError(f"{p} equals its pre-fix backup {backup.name}")
+    return dict(provenance=str(prov_path), data=str(data_path), barlow_track_git=rev, created=prov.get('created'))
 
 
 def _sha256_small(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def input_digest(path):
+    """sha256 of an input file, or of a directory (zarr): every file's relative path and bytes, in sorted order."""
+    path = Path(path)
+    if path.is_file():
+        return _sha256_small(path)
+    if not path.is_dir():
+        raise ReleaseError(f"input {path} does not exist")
+    h = hashlib.sha256()
+    for p in sorted(q for q in path.rglob('*') if q.is_file()):
+        h.update(str(p.relative_to(path)).encode() + b'\0')
+        with open(p, 'rb') as fh:
+            for block in iter(lambda: fh.read(BLOCK), b''):
+                h.update(block)
+    return h.hexdigest()
 
 
 def _decoded(values):
@@ -870,7 +894,8 @@ def _series_volumes(group):
 def plan_filter_gt(f, plan, op, op_id):
     """op: table (NeuronSegmentationID), centroids (NeuronCentroids), new_table (per-click status table), status
     (gt_tracks_from_clicks-format _status.npz), gt_h5 (the GT project's tracks, must equal the status labels),
-    require_commit, new_table_description, source.
+    strict_status / strict_table / strict_table_description (the strict GT the paper matches identities on, written
+    as labels), require_commit, new_table_description, source.
 
     The table's columns become the status file's labels (StarDist IDs of the assigned clicks, NaN elsewhere); the
     status codes of every click go into new_table. Refused unless the status file matches the source's clicks one
@@ -881,14 +906,27 @@ def plan_filter_gt(f, plan, op, op_id):
     status_path, gt_path = Path(op['status']), Path(op['gt_h5'])
     status_prov = status_path.with_name(status_path.name.replace('_status.npz', '_provenance.json'))
     gt_prov = gt_path.with_name(gt_path.stem + '_provenance.json')
-    gates = [check_gt_rebuilt(status_prov, op['require_commit']), check_gt_rebuilt(gt_prov, op['require_commit'])]
-    with np.load(status_path, allow_pickle=False) as z:
-        status, label, names = z['status'], z['label'], _decoded(z['names'])
-        codes = json.loads(str(z['codes']))
+    strict_path = Path(op['strict_status'])
+    strict_prov = strict_path.with_name(strict_path.name.replace('_status.npz', '_provenance.json'))
+    gates = [check_gt_rebuilt(status_prov, op['require_commit'], status_path),
+             check_gt_rebuilt(gt_prov, op['require_commit'], gt_path),
+             check_gt_rebuilt(strict_prov, op['require_commit'], strict_path)]
+    status, label, names, codes = _load_status(status_path)
+    strict, strict_label, strict_names, strict_codes = _load_status(strict_path)
+    if strict_names != names or strict.shape != status.shape:
+        raise ReleaseError(f"filter_gt: {strict_path} has other neurons or volumes than {status_path}")
+    if not np.array_equal(strict == strict_codes['no_click'], status == codes['no_click']):
+        raise ReleaseError(f"filter_gt: {strict_path} and {status_path} have different clicks")
+    if not np.array_equal(np.isfinite(strict_label), strict == strict_codes['assigned']):
+        raise ReleaseError(f"filter_gt: {strict_path}: labels are not finite exactly at the assigned clicks")
+    both = np.isfinite(strict_label) & np.isfinite(label)
+    if not np.array_equal(strict_label[both], label[both]):
+        raise ReleaseError("filter_gt: a click has different StarDist labels in the strict and paper status files")
     if table not in f or cpath not in f:
         raise ReleaseError(f"filter_gt: {table} or {cpath} not in the source")
-    if new_table in f:
-        raise ReleaseError(f"filter_gt: {new_table} already exists")
+    for p in (new_table, op['strict_table']):
+        if p in f:
+            raise ReleaseError(f"filter_gt: {p} already exists")
     colnames = _decoded(f[table].attrs['colnames'])
     if sorted(colnames) != sorted(names) or sorted(f[cpath]) != sorted(names):
         raise ReleaseError(f"filter_gt: the status neurons differ from {table} / {cpath}")
@@ -920,17 +958,25 @@ def plan_filter_gt(f, plan, op, op_id):
     if expected is not None and expected != counts:
         raise ReleaseError(f"filter_gt: status counts {counts} differ from the provenance's {expected}")
     plan.payload[op_id] = dict(status=status.astype(np.int8), label=label.astype(np.float64), names=names,
-                               codes=codes, description=op['new_table_description'])
+                               codes=codes, description=op['new_table_description'],
+                               strict_label=strict_label.astype(np.float64),
+                               strict_description=op['strict_table_description'])
     plan.structure.append(dict(
-        id=op_id, op='filter_gt', path=table, new_table=new_table, centroids=cpath, counts=counts,
+        id=op_id, op='filter_gt', path=table, new_table=new_table, strict_table=op['strict_table'], centroids=cpath,
+        counts=counts, strict_assigned=int(np.isfinite(strict_label).sum()),
         old=f"{table}: an ID for every click", new=f"StarDist IDs of the {counts['assigned']} assigned clicks; "
                                                  f"every click's status in {new_table}",
-        inputs={str(status_path): _sha256_small(status_path), str(gt_path): _sha256_small(gt_path),
-                str(status_prov): _sha256_small(status_prov), str(gt_prov): _sha256_small(gt_prov)},
+        inputs={str(p): input_digest(p) for p in (status_path, gt_path, strict_path, status_prov, gt_prov, strict_prov)},
         gates=gates, source=op['source']))
     for name in names:
         plan.allow(('D', f"{table}/{name}"), op_id)
     plan.allow_prefix.append((new_table, op_id))
+    plan.allow_prefix.append((op['strict_table'], op_id))
+
+
+def _load_status(path):
+    with np.load(path, allow_pickle=False) as z:
+        return z['status'], z['label'], _decoded(z['names']), json.loads(str(z['codes']))
 
 
 def _object_id(identifier, path):
@@ -938,40 +984,58 @@ def _object_id(identifier, path):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"barlow_track-release/{identifier}{path}"))
 
 
-def apply_filter_gt(f, s, payload, identifier):
-    table = f[s['path']]
-    for j, name in enumerate(payload['names']):
-        table[name][...] = payload['label'][:, j]
-    f.copy(table, s['new_table'])
-    new = f[s['new_table']]
-    new.attrs['description'] = payload['description']
+def _table_like(f, template, path, description, columns, column_description, identifier):
+    """A copy of the DynamicTable `template` at `path` with new column data, descriptions and object_ids."""
+    f.copy(template, path)
+    new = f[path]
+    new.attrs['description'] = description
     new.attrs['object_id'] = _object_id(identifier, new.name)
     new['id'].attrs['object_id'] = _object_id(identifier, new.name + '/id')
-    for j, name in enumerate(payload['names']):
+    for name, data in columns.items():
         old = new[name]
         attrs = {k: (old.attrs[k], old.attrs.get_id(k).dtype) for k in old.attrs}
         del new[name]
-        ds = new.create_dataset(name, data=payload['status'][:, j])
+        ds = new.create_dataset(name, data=data)
         for k, (v, dt) in attrs.items():
             ds.attrs.create(k, v, dtype=dt)
-        ds.attrs['description'] = f"Click status of {name} per volume (codes in the table description)"
+        ds.attrs['description'] = column_description.format(name=name)
         ds.attrs['object_id'] = _object_id(identifier, ds.name)
 
 
+def apply_filter_gt(f, s, payload, identifier):
+    table = f[s['path']]
+    names = payload['names']
+    for j, name in enumerate(names):
+        table[name][...] = payload['label'][:, j]
+    _table_like(f, table, s['new_table'], payload['description'],
+                {n: payload['status'][:, j] for j, n in enumerate(names)},
+                "Click status of {name} per volume (codes in the table description)", identifier)
+    _table_like(f, table, s['strict_table'], payload['strict_description'],
+                {n: payload['strict_label'][:, j] for j, n in enumerate(names)},
+                "Strict StarDist label of {name}'s click per volume (NaN: not assigned under the strict rule)",
+                identifier)
+
+
+def _same_labels(got, want):
+    return np.array_equal(np.isfinite(got), np.isfinite(want)) and np.array_equal(got[np.isfinite(got)],
+                                                                                  want[np.isfinite(want)])
+
+
 def check_filtered_gt(f, s, payload):
-    """The copy's ID columns hold the status labels and the new table holds the status codes."""
+    """The ID columns hold the paper labels, the status table the codes, the strict table the strict labels."""
     for j, name in enumerate(payload['names']):
-        got = f[s['path']][name][()]
-        want = payload['label'][:, j]
-        if not (np.array_equal(np.isfinite(got), np.isfinite(want))
-                and np.array_equal(got[np.isfinite(got)], want[np.isfinite(want)])):
+        if not _same_labels(f[s['path']][name][()], payload['label'][:, j]):
             raise ReleaseError(f"{s['path']}/{name} differs from the status labels")
         if not np.array_equal(f[s['new_table']][name][()], payload['status'][:, j]):
             raise ReleaseError(f"{s['new_table']}/{name} differs from the status codes")
-    ids = {f[s['new_table']].attrs['object_id']} | {f[s['new_table']][k].attrs['object_id'] for k in f[s['new_table']]}
-    if len(ids) != len(f[s['new_table']]) + 1:
-        raise ReleaseError(f"{s['new_table']}: object_ids are not unique")
-    return dict(neurons=len(payload['names']), counts=s['counts'])
+        if not _same_labels(f[s['strict_table']][name][()], payload['strict_label'][:, j]):
+            raise ReleaseError(f"{s['strict_table']}/{name} differs from the strict labels")
+    ids = []
+    for t in (s['new_table'], s['strict_table']):
+        ids += [f[t].attrs['object_id']] + [f[t][k].attrs['object_id'] for k in f[t]]
+    if len(set(ids)) != len(ids):
+        raise ReleaseError("filter_gt: the new tables' object_ids are not unique")
+    return dict(neurons=len(payload['names']), counts=s['counts'], strict_assigned=s['strict_assigned'])
 
 
 def clicks_in_masks(get_volume, f, centroids, names, label, volumes):
@@ -1441,6 +1505,14 @@ def finished_release(name, entry, spec, out_dir):
         problems.append(f"the manifest is for {manifest.get('name')} from {manifest.get('source')}")
     if manifest.get('spec_entry_sha256') != spec_entry_digest(entry, spec):
         problems.append("the spec entry changed since it was released")
+    for s in manifest.get('structure', []):  # data inputs (StarDist masks, GT files) must be unchanged too
+        for path, digest in (s.get('inputs') or {}).items():
+            try:
+                now = input_digest(path)
+            except ReleaseError as e:
+                now = str(e)
+            if now != digest:
+                problems.append(f"its input {path} changed since it was released")
     if not problems:
         log(f"{name}: {final} exists; checking its sha256 against {mpath.name}")
         if sha256_file(final) != manifest.get('release_sha256'):

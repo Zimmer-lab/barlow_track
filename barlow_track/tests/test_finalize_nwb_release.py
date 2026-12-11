@@ -31,7 +31,8 @@ def _fixed_wbfm():
 needs_fixed_wbfm = pytest.mark.skipif(not _fixed_wbfm(), reason='needs the wbfm NWB reader of PR #1184 on PYTHONPATH')
 
 
-def write_old_style_nwb(path, first_volume=0, rate=10.0):
+def write_old_style_nwb(path, first_volume=0, rate=10.0, extra_device=False):
+    """extra_device: the image series links a second device, 'Spinning disk confocal' (as the old Flavell files)."""
     from hdmf.backends.hdf5.h5_utils import H5DataIO
     from hdmf.common import DynamicTable
     from ndx_multichannel_volume import (ImagingVolume, MultiChannelVolumeSeries, OpticalChannelPlus,
@@ -46,6 +47,7 @@ def write_old_style_nwb(path, first_volume=0, rate=10.0):
                   experimenter='Harvard Guy 153', lab='Some Harvard Lab', institution='Harvard')
     nwb.subject = Subject(subject_id='subject 153', species='Caenorhabditis elegans', description='Tiny worm')
     device = nwb.create_device(name='HarvardMicroscope')
+    image_device = nwb.create_device(name='Spinning disk confocal') if extra_device else device
     channels = [OpticalChannelPlus(name='mScarlet', description='Chroma ET 617.0/73.0', excitation_lambda=561.,
                                    excitation_range=[559.5, 562.5], emission_range=[580.5, 653.5],
                                    emission_lambda=617.),
@@ -63,7 +65,7 @@ def write_old_style_nwb(path, first_volume=0, rate=10.0):
     nwb.add_acquisition(MultiChannelVolumeSeries(
         name='CalciumImageSeries', description='Series of calcium imaging data',
         comments='Calcium imaging data from Harvard lab',
-        data=H5DataIO(images, chunks=(1,) + SHAPE + (1,), compression='gzip'), device=device,
+        data=H5DataIO(images, chunks=(1,) + SHAPE + (1,), compression='gzip'), device=image_device,
         unit='Voxel gray counts', scan_line_rate=2995., dimension=list(images.shape), resolution=1., rate=rate,
         imaging_volume=volume))
     module = nwb.create_processing_module(name='CalciumActivity', description='Calcium time series metadata')
@@ -105,6 +107,10 @@ def make_spec(source, tmp_path):
     entry = dict(
         source=str(source), release_name='samuel_test.nwb', lab='samuel',
         structure=[
+            {'op': 'delete_attr', 'path': '/acquisition/CalciumImageSeries', 'attr': 'scan_line_rate',
+             'expect_old': 2995.0, 'source': SOURCE},
+            {'op': 'delete_attr', 'path': '/processing/CalciumActivity/CalciumSeriesSegmentation',
+             'attr': 'scan_line_rate', 'expect_old': 2995.0, 'source': SOURCE},
             {'op': 'move', 'from': '/general/optophysiology/CalciumImVol/mScarlet',
              'to': '/general/optophysiology/CalciumImVol/red', 'source': SOURCE},
             {'op': 'move', 'from': '/general/optophysiology/CalciumImVol/GFP-GCaMP',
@@ -184,6 +190,9 @@ def test_patch_sets_the_spec_values_and_keeps_the_data(source, tmp_path):
         assert series['data'].attrs['unit'] == 'voxels'
         assert series.attrs['description'] == '3D position of neuron 1, as voxel indices'
         assert 'timestamps' not in series and series['starting_time'].attrs['rate'] == 10.0
+        assert 'scan_line_rate' not in f['acquisition/CalciumImageSeries'].attrs
+        assert 'scan_line_rate' in s['acquisition/CalciumImageSeries'].attrs
+        assert 'scan_line_rate' not in f['processing/CalciumActivity/CalciumSeriesSegmentation'].attrs
         for name in ('acquisition/CalciumImageSeries/data', 'processing/CalciumActivity/CalciumSeriesSegmentation/data',
                      'processing/CalciumActivity/NeuronCentroids/neuron_002/data'):
             np.testing.assert_array_equal(f[name][()], s[name][()])
@@ -206,7 +215,8 @@ def test_release_passes_pynwb_validation(source, tmp_path):
         assert list(nwb.imaging_planes['CalciumImVol'].grid_spacing) == [0.45, 0.45, 1.75]
 
 
-@pytest.mark.parametrize('target', ['chunked image', 'contiguous centroids', 'attribute'])
+@pytest.mark.parametrize('target', ['chunked image', 'contiguous centroids', 'attribute', 'root attribute',
+                                    'dataset attribute', 'scan_line_rate kept'])
 def test_byte_identity_check_fails_on_altered_data(source, tmp_path, target):
     spec, entry, plan, dst = _patched_copy(source, tmp_path)
     with h5py.File(dst, 'r+') as f:
@@ -218,9 +228,19 @@ def test_byte_identity_check_fails_on_altered_data(source, tmp_path, target):
             ds = f['processing/CalciumActivity/NeuronCentroids/neuron_001/data']
             ds[0, 0] = ds[0, 0] + 0.5
             path = ('D', '/processing/CalciumActivity/NeuronCentroids/neuron_001/data')
-        else:
+        elif target == 'attribute':
             f['acquisition/CalciumImageSeries'].attrs['comments'] = 'edited'
             path = ('A', '/acquisition/CalciumImageSeries', 'comments')
+        elif target == 'root attribute':
+            f.attrs.modify('nwb_version', '9.9.9')
+            path = ('A', '/', 'nwb_version')
+        elif target == 'dataset attribute':
+            f['acquisition/CalciumImageSeries/data'].attrs.modify('conversion', 2.0)
+            path = ('A', '/acquisition/CalciumImageSeries/data', 'conversion')
+        else:  # the allowlist names exactly the deleted attribute: another one there is not covered
+            f['acquisition/CalciumImageSeries'].attrs['scan_line_rate'] = 2995.0
+            f['acquisition/CalciumImageSeries'].attrs['scan_line_rates'] = 1.0
+            path = ('A', '/acquisition/CalciumImageSeries', 'scan_line_rates')
     with h5py.File(source, 'r') as s, h5py.File(dst, 'r') as d:
         _, violations = rel.compare_snapshots(rel.snapshot(s), rel.snapshot(d, to_src=plan.to_src), plan)
     assert [v[0] for v in violations] == [path]
@@ -296,12 +316,16 @@ def test_converted_series_is_stored_as_pynwb_writes_the_rate_form(tmp_path):
             assert got.attrs[name] == want.attrs[name]
 
 
-def test_non_consecutive_timestamps_are_refused(source, tmp_path):
+@pytest.mark.parametrize('kind, timestamps, match', [
+    ('repeat', [0, 1, 2, 3, 3, 5, 6], 'not consecutive'),  # as in a tall (neuron, volume) series
+    ('gap', [0, 1, 2, 4, 5, 6, 7], 'not consecutive'),
+    ('non-integer', np.arange(T) + 0.5, 'not finite integers'),
+    ('NaN', [0, 1, 2, np.nan, 4, 5, 6], 'not finite integers')])
+def test_timestamps_that_are_not_volume_indices_are_refused(source, tmp_path, kind, timestamps, match):
     with h5py.File(source, 'r+') as f:
-        ts = f['processing/CalciumActivity/NeuronCentroids/neuron_003/timestamps']
-        ts[4] = ts[3]  # a repeat, as in a tall (neuron, volume) series
+        f['processing/CalciumActivity/NeuronCentroids/neuron_003/timestamps'][:] = timestamps
     spec = make_spec(source, tmp_path)
-    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='not consecutive'):
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match=match):
         rel.make_plan(f, 'samuel_test', spec['files']['samuel_test'], spec)
 
 
@@ -356,9 +380,214 @@ def test_end_to_end_release_with_manifest(source, tmp_path):
     wbfm = entry['verification']['wbfm_load']
     assert wbfm['volumes'] == [0, T - 1] and wbfm['units_release']['um_per_pixel_xy'] == 0.45
     assert entry['code']['barlow_track']['commit']
-    # A second run refuses to overwrite the release
-    with pytest.raises(rel.ReleaseError, match='exists'):
-        rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
+    assert entry['spec_entry_sha256']
+    assert {s['attr'] for s in entry['structure'] if s['op'] == 'delete_attr'} == {'scan_line_rate'}
+    assert entry['verification']['checks']['planned_values']
+
+
+@needs_fixed_wbfm
+def test_rerun_skips_finished_files_and_refuses_untrusted_ones(source, tmp_path, capsys):
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    out = tmp_path / 'release'
+    args = ['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector', '--skip_wbfm_load']
+    rel.main(args)
+    release, manifest = out / 'samuel_test.nwb', out / 'samuel_test.nwb.manifest.json'
+    sha, mtime = rel.sha256_file(release), release.stat().st_mtime_ns
+    capsys.readouterr()
+    rel.main(args)  # resumes: the finished file is skipped, not rebuilt
+    assert 'already released' in capsys.readouterr().out
+    assert rel.sha256_file(release) == sha and release.stat().st_mtime_ns == mtime
+    # A changed release file
+    with open(release, 'ab') as fh:
+        fh.write(b'\0')
+    with pytest.raises(rel.ReleaseError, match='sha256 differs'):
+        rel.main(args)
+    # A release file without a manifest (a job killed between the two)
+    release.unlink()
+    shutil.copyfile(source, release)
+    manifest.rename(tmp_path / 'saved.json')
+    with pytest.raises(rel.ReleaseError, match='does not'):
+        rel.main(args)
+    # A release made under another spec entry
+    (tmp_path / 'saved.json').rename(manifest)
+    spec = yaml.safe_load(spec_path.read_text())
+    spec['files']['samuel_test']['set']['/general/lab']['value'] = 'Another lab'
+    spec_path.write_text(yaml.safe_dump(spec))
+    with pytest.raises(rel.ReleaseError, match='spec entry changed'):
+        rel.main(args)
+
+
+@needs_fixed_wbfm
+def test_skip_copy_if_identical_reuses_an_unpatched_partial_copy(source, tmp_path, capsys):
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    out = tmp_path / 'release'
+    out.mkdir()
+    shutil.copyfile(source, out / 'samuel_test.nwb.partial')
+    rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector', '--skip_wbfm_load',
+              '--skip_copy_if_identical'])
+    assert 'byte-identical to the source; skipping the copy' in capsys.readouterr().out
+    assert not (out / 'samuel_test.nwb.partial').exists() and (out / 'samuel_test.nwb').exists()
+
+
+def test_rebuild_manifest_refuses_duplicate_identifiers_and_stale_entries(tmp_path):
+    for name in ('a', 'b'):
+        (tmp_path / f'{name}.nwb').write_bytes(b'x' * 3)
+        rel.write_json(tmp_path / f'{name}.nwb.manifest.json',
+                       dict(name=name, release=str(tmp_path / f'{name}.nwb'), release_bytes=3, identifier='same'))
+    assert not list(tmp_path.glob('*.tmp'))
+    with pytest.raises(rel.ReleaseError, match="Identifier 'same'"):
+        rel.rebuild_manifest(tmp_path, 'spec.yaml')
+    rel.write_json(tmp_path / 'b.nwb.manifest.json',
+                   dict(name='b', release=str(tmp_path / 'b.nwb'), release_bytes=3, identifier='other'))
+    assert set(rel.rebuild_manifest(tmp_path, 'spec.yaml')['files']) == {'a', 'b'}
+    (tmp_path / 'b.nwb').unlink()
+    with pytest.raises(rel.ReleaseError, match='missing'):
+        rel.rebuild_manifest(tmp_path, 'spec.yaml')
+
+
+def _relink_spec(source, tmp_path, with_link=True):
+    spec = make_spec(source, tmp_path)
+    entry = spec['files']['samuel_test']
+    ops = [{'op': 'delete', 'path': '/general/devices/Spinning disk confocal', 'source': SOURCE}]
+    if with_link:
+        ops.insert(0, {'op': 'link', 'path': '/acquisition/CalciumImageSeries/device',
+                       'target': '/general/devices/HarvardMicroscope', 'source': SOURCE})
+    entry['structure'] = ops + entry['structure']
+    return spec, entry
+
+
+def test_delete_and_link_ops(tmp_path):
+    (tmp_path / 'src').mkdir()
+    source = write_old_style_nwb(tmp_path / 'src' / '153.nwb', extra_device=True)
+    spec, entry = _relink_spec(source, tmp_path)
+    with h5py.File(source, 'r') as f:
+        assert f['acquisition/CalciumImageSeries'].get('device', getlink=True).path == \
+            '/general/devices/Spinning disk confocal'
+        plan = rel.make_plan(f, 'samuel_test', entry, spec)
+    # The delete covers its own subtree only, and the link exactly its own path
+    assert plan.allowed_by(('G', '/general/devices/Spinning disk confocal')) is not None
+    assert plan.allowed_by(('A', '/general/devices/Spinning disk confocal', 'description')) is not None
+    assert plan.allowed_by(('G', '/general/devices/Spinning disk confocal 2')) is None
+    assert plan.allowed_by(('G', '/general/devices/HarvardMicroscope')) is None
+    assert plan.allowed_by(('L', '/processing/CalciumActivity/CalciumSeriesSegmentation/device')) is None
+    dst = tmp_path / 'copy.nwb'
+    shutil.copyfile(source, dst)
+    with h5py.File(dst, 'r+') as f:
+        rel.apply_plan(f, plan)
+    with h5py.File(dst, 'r') as f:
+        assert 'Spinning disk confocal' not in f['general/devices']
+        link = f['acquisition/CalciumImageSeries'].get('device', getlink=True)
+        assert link.path == '/general/devices/HarvardMicroscope'
+    result = rel.verify_release(source, dst, plan, entry, spec, run_wbfm=False, run_inspector=False)
+    assert result['checks']['links'] == 'all soft links resolve'
+    from pynwb import NWBHDF5IO
+    with NWBHDF5IO(str(dst), 'r', load_namespaces=True) as io:
+        nwb = io.read()
+        assert list(nwb.devices) == ['HarvardMicroscope']
+        assert nwb.acquisition['CalciumImageSeries'].device.name == 'HarvardMicroscope'
+    # A change next to the deleted device is still a violation
+    with h5py.File(dst, 'r+') as f:
+        f['general/devices/HarvardMicroscope'].attrs['manufacturer'] = 'edited'
+    with pytest.raises(rel.ReleaseError, match='outside the allowlist'):
+        rel.verify_release(source, dst, plan, entry, spec, run_wbfm=False, run_inspector=False)
+
+
+def test_dangling_links_are_refused(tmp_path):
+    (tmp_path / 'src').mkdir()
+    source = write_old_style_nwb(tmp_path / 'src' / '153.nwb', extra_device=True)
+    # Deleting the device the image series still links to: refused when planning
+    spec, entry = _relink_spec(source, tmp_path, with_link=False)
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='deleted or moved'):
+        rel.make_plan(f, 'samuel_test', entry, spec)
+    # A link to a path that does not exist: refused when planning
+    spec, entry = _relink_spec(source, tmp_path)
+    entry['structure'][0]['target'] = '/general/devices/NoSuchMicroscope'
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='does not exist'):
+        rel.make_plan(f, 'samuel_test', entry, spec)
+    # A dangling link in a copy: the post-patch check fails
+    dst = tmp_path / 'copy.nwb'
+    shutil.copyfile(source, dst)
+    with h5py.File(dst, 'r+') as f:
+        del f['general/devices/Spinning disk confocal']
+        with pytest.raises(rel.ReleaseError, match='Dangling soft links'):
+            rel.check_links_resolve(f)
+
+
+def test_delete_attr_refuses_an_unexpected_value(source, tmp_path):
+    spec = make_spec(source, tmp_path)
+    entry = spec['files']['samuel_test']
+    entry['structure'][0]['expect_old'] = 1000.0
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='expected 1000.0'):
+        rel.make_plan(f, 'samuel_test', entry, spec)
+    entry['structure'][0]['attr'] = 'no_such_attribute'
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='not in the source'):
+        rel.make_plan(f, 'samuel_test', entry, spec)
+
+
+def test_verify_rechecks_the_patched_values(source, tmp_path):
+    """A patched (allowlisted) value edited after the patch fails the verification."""
+    spec, entry, plan, dst = _patched_copy(source, tmp_path)
+    with h5py.File(dst, 'r+') as f:
+        f['general/optophysiology/CalciumImVol/red/excitation_lambda'][()] = 561.0
+    with pytest.raises(rel.ReleaseError, match='excitation_lambda: planned nan'):
+        rel.verify_release(source, dst, plan, entry, spec, run_wbfm=False, run_inspector=False)
+
+
+def test_wrong_rate_is_refused(source, tmp_path):
+    """The spec's lab rate must be the rate of every series in the file."""
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    spec = yaml.safe_load(spec_path.read_text())
+    spec['labs']['samuel']['rate_hz']['value'] = 5.0
+    spec_path.write_text(yaml.safe_dump(spec))
+    spec = rel.load_spec(spec_path)
+    entry = spec['files']['samuel_test']
+    with h5py.File(source, 'r') as f:
+        plan = rel.make_plan(f, 'samuel_test', entry, spec)
+    dst = tmp_path / 'copy.nwb'
+    shutil.copyfile(source, dst)
+    with h5py.File(dst, 'r+') as f:
+        rel.apply_plan(f, plan)
+    with pytest.raises(rel.ReleaseError, match='Rates differ from 5.0 Hz'):
+        rel.verify_release(source, dst, plan, entry, spec, run_wbfm=False, run_inspector=False)
+
+
+@needs_fixed_wbfm
+def test_volume_index_reader_mismatch_is_refused(source, tmp_path):
+    spec, entry, plan, dst = _patched_copy(source, tmp_path)
+    assert 'same volume indices' in rel.check_volume_index_readers(source, dst, plan.converted)
+    with h5py.File(dst, 'r+') as f:
+        f['processing/CalciumActivity/NeuronCentroids/neuron_002/starting_time'][()] = 0.3  # volume 3, not 0
+    with pytest.raises(rel.ReleaseError, match='neuron_002: wbfm volume index of dst differs'):
+        rel.check_volume_index_readers(source, dst, plan.converted)
+
+
+def test_object_datasets_are_hashed_in_full(tmp_path):
+    """A change deep inside a long variable-length array changes the fingerprint (repr would elide it)."""
+    values = np.arange(5000, dtype=float)
+    fps = []
+    for i, v in enumerate((values, np.where(values == 2500, -1., values))):
+        with h5py.File(tmp_path / f'{i}.h5', 'w') as f:
+            ds = f.create_dataset('v', shape=(2,), dtype=h5py.vlen_dtype(np.float64))
+            ds[0], ds[1] = v, v[:3]
+            fps.append(rel.dataset_fingerprint(f, ds)['sha256'])
+    assert fps[0] != fps[1]
+
+
+@needs_fixed_wbfm
+def test_missing_dependency_fails_before_any_copy(source, tmp_path, monkeypatch):
+    import sys
+    import types
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    stale = types.ModuleType('gt_positions')  # a checkout from before centroid_volume_index
+    monkeypatch.setitem(sys.modules, 'barlow_track.scripts.paper_scripts.revision.gt_positions', stale)
+    out = tmp_path / 'release'
+    with pytest.raises(rel.ReleaseError, match='lacks gt_positions.centroid_volume_index'):
+        rel.main(['--out_dir', str(out), '--spec', str(spec_path)])
+    assert not out.exists()
 
 
 @needs_fixed_wbfm

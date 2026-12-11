@@ -11,13 +11,17 @@ After patching, each copy is verified:
 - every dataset, attribute and link outside the allowlist of patched paths is byte-identical to the source: same
   dtype, shape and storage filters, and the same sha256 of the stored chunks (chunked datasets) or of the values;
   the changed paths are printed as old -> new;
+- every allowlisted path holds its planned value (set fields, deletions, moves, links, rate-form series);
 - the copy reads with pynwb (load_namespaces=True) and passes pynwb's validator with no error the source does not
   have; nwbinspector (if installed) is run and reported only;
 - the copy loads with wbfm's NWB loader, and its volume index, GT centroids and segmentation IDs equal the source's;
 - every series converted to the rate form gives the same volume indices as before, from the wbfm reader
   (_spatial_series_volume_index) and the barlow_track reader (gt_positions.centroid_volume_index);
-- per-lab checks (rates, NRRD voxel size and missing volumes for Flavell, centroid range for Samuel), and unique
+- per-lab checks (rates, NRRD voxel size and missing volumes for Flavell, centroids inside the voxel grid), and unique
   identifiers across the release.
+
+A rerun skips a file whose release copy and manifest exist, under the same spec entry, and whose sha256 matches
+the manifest; it refuses any other existing release file.
 
 A per-file <release_name>.manifest.json and the combined release_manifest.json in --out_dir record the source path
 and sha256, the release sha256, the patched fields and their sources, and the git revisions of barlow_track and wbfm.
@@ -352,6 +356,20 @@ def plan_structure(f, plan, entry, rate):
                 raise ReleaseError(f"move: {dst} already exists")
             plan.structure.append(dict(id=op_id, op=kind, path=src, new=dst, source=op['source']))
             plan.moves.append((src, dst))
+        elif kind == 'delete_attr':
+            attr = op['attr']
+            paths = expand_pattern(f, plan.to_src(op['path']))
+            if not paths:
+                raise ReleaseError(f"delete_attr: {op['path']} matches nothing in the source")
+            for src_path in paths:
+                if src_path not in f or attr not in f[src_path].attrs:
+                    raise ReleaseError(f"delete_attr: {src_path}@{attr} not in the source")
+                old = to_python(f[src_path].attrs[attr])
+                if 'expect_old' in op and not same_value(_plain(old), _plain(op['expect_old'])):
+                    raise ReleaseError(f"delete_attr: {src_path}@{attr}: expected {op['expect_old']!r}, found {old!r}")
+                plan.structure.append(dict(id=op_id, op=kind, path=plan.to_dst(src_path), attr=attr, old=old,
+                                           new='<absent>', source=op['source']))
+                plan.allow(('A', src_path, attr), op_id)
         elif kind == 'link':
             path, target = op['path'], op['target']
             link = f.get(path, getlink=True)
@@ -390,6 +408,37 @@ def plan_structure(f, plan, entry, rate):
                 plan.allow_prefix.append((path + '/starting_time', op_id))
         else:
             raise ReleaseError(f"Unknown structure op {kind!r}")
+    check_planned_links(f, plan)
+
+
+def _under(path, prefix):
+    return path == prefix or path.startswith(prefix + '/')
+
+
+def check_planned_links(f, plan):
+    """Refuse a plan that would leave a soft link pointing into a deleted or moved subtree."""
+    deleted = [s['path'] for s in plan.structure if s['op'] == 'delete']
+    moved = [old for old, _ in plan.moves]
+    relinked = {s['path']: s['new'] for s in plan.structure if s['op'] == 'link'}
+    dangling = []
+
+    def walk(group, path):
+        for name in group:
+            child = f"{path.rstrip('/')}/{name}"
+            if any(_under(child, d) for d in deleted):
+                continue
+            link = group.get(name, getlink=True)
+            if isinstance(link, h5py.SoftLink):
+                target = relinked.get(child, link.path)  # as written into the copy
+                if any(_under(target, d) for d in deleted) or any(_under(target, m) for m in moved):
+                    dangling.append((child, target))
+                continue
+            obj = group.get(name)
+            if isinstance(obj, h5py.Group):
+                walk(obj, child)
+    walk(f, '/')
+    if dangling:
+        raise ReleaseError(f"The plan would leave soft links pointing into deleted or moved paths: {dangling}")
 
 
 def plan_sets(f, plan, entry):
@@ -438,6 +487,8 @@ def run_precondition_checks(f, plan, entry):
     checks = entry.get('checks', {})
     if 'flavell_nrrd' in checks:
         plan.checks['flavell_nrrd'] = check_flavell_nrrd(f, entry, checks['flavell_nrrd'])
+    if 'centroids_in_voxel_grid' in checks:  # the data are not patched, so the source answers for the copy
+        plan.checks['centroids_in_voxel_grid (source)'] = check_centroids_in_grid(f, checks['centroids_in_voxel_grid'])
     for key in ('/session_start_time', '/timestamps_reference_time'):
         for s in plan.sets:
             if s['key'] == key:
@@ -461,7 +512,9 @@ def print_plan(plan, entry, out_path):
     for s in plan.structure:
         if s['op'] == 'timestamps_to_rate':
             continue
-        print(f"  {s['op']:<8} {s['path']}" + (f"  {s.get('old', '')} -> {s['new']}" if 'new' in s else '')
+        where = s['path'] + (f"@{s['attr']}" if 'attr' in s else '')
+        change = (f"  {s['old']!r} -> {s['new']}" if 'old' in s else f"  -> {s['new']}") if 'new' in s else ''
+        print(f"  {s['op']:<8} {where}{change}"
               + f"\n           source: {s['source']}")
     if plan.converted:
         conv = [s for s in plan.structure if s['op'] == 'timestamps_to_rate']
@@ -634,6 +687,8 @@ def apply_plan(f, plan):
             del f[s['path']]
         elif s['op'] == 'move':
             f.move(s['path'], s['new'])
+        elif s['op'] == 'delete_attr':
+            del f[s['path']].attrs[s['attr']]
         elif s['op'] == 'link':
             del f[s['path']]
             f[s['path']] = h5py.SoftLink(s['new'])
@@ -647,16 +702,57 @@ def apply_plan(f, plan):
     for s in plan.sets:
         if s['changed']:
             write_field(f, s['path'], s['attr'], s['new'], create=s['create'])
+    check_planned_values(f, plan)
+
+
+def check_planned_values(f, plan):
+    """Every planned change is in the file: set values, deletions, moves, links and rate-form series."""
     for s in plan.sets:
         got = read_field(f, s['path'], s['attr'])
         if not same_value(_plain(got), _plain(s['new'])):
-            raise ReleaseError(f"{s['key']}: wrote {s['new']!r}, read back {got!r}")
+            raise ReleaseError(f"{s['key']}: planned {s['new']!r}, found {got!r}")
+    for s in plan.structure:
+        op, path = s['op'], s['path']
+        if op == 'delete' and f.get(path, getlink=True) is not None:
+            raise ReleaseError(f"{path} should be deleted")
+        elif op == 'delete_attr' and path in f and s['attr'] in f[path].attrs:
+            raise ReleaseError(f"{path}@{s['attr']} should be deleted")
+        elif op == 'move' and (s['new'] not in f or path in f):
+            raise ReleaseError(f"{path} should have moved to {s['new']}")
+        elif op == 'link':
+            link = f.get(path, getlink=True)
+            if not isinstance(link, h5py.SoftLink) or link.path != s['new']:
+                raise ReleaseError(f"{path} should link to {s['new']}, found {link}")
+        elif op == 'timestamps_to_rate':
+            group = f[path]
+            st = group.get('starting_time')
+            if 'timestamps' in group or st is None or float(st[()]) != s['first'] / s['rate'] \
+                    or float(st.attrs.get('rate', np.nan)) != s['rate']:
+                raise ReleaseError(f"{path}: expected starting_time {s['first'] / s['rate']!r} s at {s['rate']!r} Hz")
+    return f"{len(plan.sets)} set fields and {len(plan.structure)} structure changes as planned"
 
 
 # --------------------------------------------------------------------------------------------------- byte identity
 
 def _digest_values(values):
     return hashlib.sha256(repr(values).encode('utf-8')).hexdigest()
+
+
+def _hash_elements(h, values):
+    """Hash object / string values element by element as bytes (repr would truncate long arrays)."""
+    arr = np.asarray(values, dtype=object) if not isinstance(values, np.ndarray) else values
+    for v in arr.ravel() if arr.ndim else [arr[()]]:
+        if isinstance(v, str):
+            b = b's' + v.encode('utf-8')
+        elif isinstance(v, bytes):
+            b = b'b' + v
+        elif isinstance(v, np.ndarray):
+            v = np.ascontiguousarray(v)
+            b = b'a' + f"{v.dtype.str}{v.shape}".encode() + v.tobytes()
+        else:
+            b = b'r' + repr(v).encode('utf-8')
+        h.update(len(b).to_bytes(8, 'little'))
+        h.update(b)
 
 
 def _chunk_offsets(ds):
@@ -691,9 +787,9 @@ def dataset_fingerprint(f, ds):
         values = [f[r].name if r else None for r in np.asarray(ds[()]).ravel()]
         h.update(repr(values).encode())
     elif dt.kind == 'O' or h5py.check_string_dtype(dt) is not None:
-        values = to_python(ds[()])
-        h.update(repr(values).encode())
-        small = values
+        raw = ds[()]
+        _hash_elements(h, raw)
+        small = to_python(raw)
     elif ds.chunks is not None:
         for off in _chunk_offsets(ds):
             mask, raw = ds.id.read_direct_chunk(off)
@@ -939,6 +1035,21 @@ def require_fixed_wbfm():
     return wbfm.__file__
 
 
+def require_dependencies():
+    """Import everything the verification needs now, before any copy: a stale checkout fails at once."""
+    require_fixed_wbfm()
+    import pynwb  # noqa: F401
+    from pynwb import NWBHDF5IO, validate  # noqa: F401
+    from wbfm.utils.projects.finished_project_data import ProjectData  # noqa: F401
+    try:
+        from barlow_track.scripts.paper_scripts.revision.gt_positions import centroid_volume_index  # noqa: F401
+    except ImportError as e:
+        raise ReleaseError(f"barlow_track at {REPO_ROOT} lacks gt_positions.centroid_volume_index ({e}); update the "
+                           f"checkout") from None
+    if not hasattr(ProjectData, 'load_final_project_data_from_nwb'):
+        raise ReleaseError("wbfm ProjectData lacks load_final_project_data_from_nwb; update the wbfm checkout")
+
+
 def json_default(o):
     if isinstance(o, (np.integer, np.floating)):
         return o.item()
@@ -950,7 +1061,7 @@ def json_default(o):
 
 
 def write_json(path, data):
-    tmp = Path(str(path) + '.tmp')
+    tmp = Path(f"{path}.{os.getpid()}.tmp")  # several jobs may share one out_dir
     with open(tmp, 'w') as fh:
         json.dump(data, fh, indent=1, default=json_default)
     os.replace(tmp, path)
@@ -962,6 +1073,10 @@ def rebuild_manifest(out_dir, spec_path):
     for p in sorted(Path(out_dir).glob('*.manifest.json')):
         with open(p) as fh:
             entry = json.load(fh)
+        release = Path(out_dir) / Path(entry['release']).name
+        if not release.exists() or release.stat().st_size != entry['release_bytes']:
+            raise ReleaseError(f"{p.name} describes {release}, which is missing or has another size; delete the "
+                               f"stale manifest or rebuild the file")
         files[entry['name']] = entry
     ids = {}
     for name, entry in files.items():
@@ -1002,6 +1117,46 @@ def expected_identifier(entry):
         return read_field(f, '/identifier', None)
 
 
+def spec_entry_digest(entry, spec):
+    """sha256 of the file's spec entry and its lab rate: a finished release is reused only under the same spec."""
+    data = dict(entry=entry, rate=spec.get('labs', {}).get(entry['lab']))
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def manifest_path(out_dir, entry):
+    return Path(out_dir) / f"{entry['release_name']}.manifest.json"
+
+
+def finished_release(name, entry, spec, out_dir):
+    """The manifest of a finished release that a rerun may skip; None if there is no release file yet.
+
+    Raises if a release file exists but cannot be trusted: no manifest, another source or spec, or a sha256 that
+    differs from the manifest's.
+    """
+    final = Path(out_dir) / entry['release_name']
+    if not final.exists():
+        return None
+    mpath = manifest_path(out_dir, entry)
+    if not mpath.exists():
+        raise ReleaseError(f"{final} exists but {mpath.name} does not (an interrupted run?); delete {final} to "
+                           f"rebuild it")
+    with open(mpath) as fh:
+        manifest = json.load(fh)
+    problems = []
+    if manifest.get('name') != name or manifest.get('source') != str(entry['source']):
+        problems.append(f"the manifest is for {manifest.get('name')} from {manifest.get('source')}")
+    if manifest.get('spec_entry_sha256') != spec_entry_digest(entry, spec):
+        problems.append("the spec entry changed since it was released")
+    if not problems:
+        log(f"{name}: {final} exists; checking its sha256 against {mpath.name}")
+        if sha256_file(final) != manifest.get('release_sha256'):
+            problems.append("its sha256 differs from the manifest's")
+    if problems:
+        raise ReleaseError(f"{final} exists but cannot be reused: {'; '.join(problems)}. Delete it and "
+                           f"{mpath.name} to rebuild it")
+    return manifest
+
+
 def release_one(name, entry, spec, out_dir, dry_run=False, skip_copy_if_identical=False, run_wbfm=True,
                 run_inspector=True):
     src = Path(entry['source'])
@@ -1012,25 +1167,22 @@ def release_one(name, entry, spec, out_dir, dry_run=False, skip_copy_if_identica
         plan = make_plan(f, name, entry, spec)
     print_plan(plan, entry, final)
     if dry_run:
+        if final.exists():
+            log(f"{name}: {final} exists; a real run reuses it only if its manifest and sha256 match")
         return dict(name=name, plan=plan)
+    done = finished_release(name, entry, spec, out_dir)
+    if done is not None:
+        log(f"{name}: already released ({final}, sha256 matches the manifest); skipping")
+        return done
 
     # ---- copy
     src_sha = None
-    reuse = None
-    if skip_copy_if_identical:
-        for candidate in (final, work):
-            if candidate.exists() and candidate.stat().st_size == src.stat().st_size:
-                src_sha = src_sha or sha256_file(src)
-                if sha256_file(candidate) == src_sha:
-                    reuse = candidate
-                    break
-    if reuse is None and final.exists():
-        raise ReleaseError(f"{final} exists; remove it to rebuild (or --skip_copy_if_identical to reuse an "
-                           f"unpatched copy)")
-    if reuse is not None:
-        log(f"{name}: {reuse} is byte-identical to the source; skipping the copy")
-        if reuse != work:
-            os.replace(reuse, work)
+    reuse = False
+    if skip_copy_if_identical and work.exists() and work.stat().st_size == src.stat().st_size:
+        src_sha = sha256_file(src)
+        reuse = sha256_file(work) == src_sha
+    if reuse:
+        log(f"{name}: {work} is byte-identical to the source; skipping the copy")
     else:
         log(f"{name}: copying {src} ({src.stat().st_size / 2 ** 30:.2f} GiB)")
         src_sha = copy_with_sha256(src, work)
@@ -1058,8 +1210,9 @@ def release_one(name, entry, spec, out_dir, dry_run=False, skip_copy_if_identica
                                starting_time=s['first'] / s['rate'], source=s['source'])
                           for s in plan.structure if s['op'] == 'timestamps_to_rate'],
         verification=result, code=code_revisions(), spec=str(SPEC_PATH),
+        spec_entry_sha256=spec_entry_digest(entry, spec),
         finished=datetime.datetime.now().astimezone().isoformat(), seconds=round(time.time() - t0, 1))
-    write_json(Path(out_dir) / f"{entry['release_name']}.manifest.json", manifest)
+    write_json(manifest_path(out_dir, entry), manifest)
     log(f"{name}: released {final} ({time.time() - t0:.0f} s)")
     return manifest
 
@@ -1084,6 +1237,7 @@ def verify_release(src, dst, plan, entry, spec, run_wbfm=True, run_inspector=Tru
     with h5py.File(dst, 'r') as f:
         checks = entry.get('checks', {})
         result['checks'] = OrderedDict(plan.checks)
+        result['checks']['planned_values'] = check_planned_values(f, plan)  # the allowlisted paths hold the plan
         if checks.get('rates'):
             result['checks']['rates'] = check_rates(f, resolve_lab_rate(spec, entry['lab']))
         if 'centroids_in_voxel_grid' in checks:
@@ -1131,7 +1285,7 @@ def parse_args(argv=None):
     p.add_argument('--only', nargs='+', default=None, help='Release only these spec names (default: all)')
     p.add_argument('--dry_run', action='store_true', help='Print the planned changes per file; write nothing')
     p.add_argument('--skip_copy_if_identical', action='store_true',
-                   help='Reuse an existing copy in --out_dir that is byte-identical to the source')
+                   help='Reuse an unpatched copy (<release>.partial) that is byte-identical to the source')
     p.add_argument('--skip_wbfm_load', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--skip_nwbinspector', action='store_true', help=argparse.SUPPRESS)
     return p.parse_args(argv)
@@ -1148,6 +1302,7 @@ def main(argv=None):
         names = [n for n in names if n in args.only]
     check_out_dir(args.out_dir, spec)
     wbfm_file = require_fixed_wbfm()
+    require_dependencies()
     log(f"wbfm: {wbfm_file}")
     check_unique_identifiers({n: expected_identifier(e) for n, e in spec['files'].items()})
     if not args.dry_run:

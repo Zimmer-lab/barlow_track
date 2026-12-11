@@ -11,6 +11,7 @@
 # PYTHONPATH, and the script refuses a wbfm without it. One job does the files one after the other (Leifer is ~38 GB + ~27 GB: copy, two sha256 passes,
 # byte-identity hashing of source and copy, pynwb, nwbinspector and wbfm loads). Several jobs with disjoint --only
 # lists may share OUT_DIR: each file has its own manifest, and release_manifest.json is rebuilt from them.
+# If a job dies, submit the same command again: finished files (manifest present, sha256 matching) are skipped.
 #
 #SBATCH --job-name=nwb_release
 #SBATCH --time=2-00:00:00

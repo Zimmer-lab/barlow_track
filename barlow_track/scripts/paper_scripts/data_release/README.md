@@ -13,7 +13,7 @@ The BarlowTrack results were computed on NWB files from four labs. What is relea
 - **pynwb.** The copy reads with pynwb and passes its validator with no errors the source does not have. nwbinspector also runs, but only to report.
 - **wbfm loader.** The copy loads with wbfm's NWB loader, and its volume index, GT centroids and segmentation IDs equal the source's.
 - **Both volume-index readers.** For every converted series, the wbfm reader and the barlow_track reader return the same volume indices as before.
-- **Per-lab checks.** The rates are checked for every lab. For Flavell, the NRRD voxel size and the missing volumes are checked, and the volumes listed as missing must be all zero. For Samuel and Flavell, the centroids must fall within the voxel grid (also checked on the source in the dry run). Identifiers must be unique.
+- **Per-lab checks.** The rates are checked for every lab. For Flavell, the NRRD voxel size and the missing volumes are checked, and the volumes listed as missing must be all zero. For Samuel, Flavell and the 2025 Leifer export, the centroids must fall within the voxel grid (also checked on the source in the dry run). Identifiers must be unique.
 
 Results go to `<release>.manifest.json` and `release_manifest.json`, which hold the source and release sha256s, the patched fields with their sources, the converted series, and the git revisions of barlow_track and wbfm.
 
@@ -88,5 +88,7 @@ What the patch changes, per lab (the dry run prints the exact old → new values
   - Voxel size: 0.25 × 0.25 × 1.5 µm.
   - Descriptions that stated 0.3226 µm, or µm thresholds derived from it, are corrected.
   - Segmentation unit: `label ID` (A2 only).
-  - Start time of the 2025 export: it held the conversion time and becomes the recording time, 2015-06-16 10:02.
+  - Credit, in both files: lab `Leifer lab`, institution `Princeton University`, related publications Nguyen et al. 2016 (PNAS) and 2017 (PLoS Comput Biol), experimenter `unknown` (no file of the recording names one). The session description says that the Zimmer lab, University of Vienna, exported the NWB for the BarlowTrack paper. The 2025 export had named the people of an earlier export as experimenter, lab and institution; those names are removed.
+  - Start time of the 2025 export: it held the conversion time and becomes the experiment time in the recording's log, 2015-06-16 10:02:15 EDT. (A2 keeps 10:02:00, from the recording name.)
+  - The 2025 export's centroids: the reference frame becomes "voxel indices (x, y, z) of CalciumImageSeries" (it claimed `(z,y,x)`), the image unit `raw camera counts` (was `na`), and the channel order `['TagRFP']` (was a printed Python object).
   - The A2 centroids are converted to rate form at 6 Hz. The 2025 export's centroids are a single tall series whose timestamps repeat within each volume, so they keep their explicit volume-index timestamps, and the series description now says so.

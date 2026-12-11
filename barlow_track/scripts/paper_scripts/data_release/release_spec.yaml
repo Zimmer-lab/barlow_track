@@ -51,6 +51,15 @@ citations:
     scan_line_rate 2995.0 is a constant copied between the wbfm exporters, not a value from the source data or a
     publication; it is optional in the ndx-multichannel-volume schema, and the fixed converters no longer write it
     (wbfm PR #1184)
+  zimmer_export: &zimmer_export >-
+    The NWB was exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper; the recording is from
+    the Leifer lab, Princeton University (Nguyen et al. 2016, 2017)
+  leifer_experimenter: &leifer_experimenter >-
+    No file of the recording (leifer_data/Nguyen2017NeuronTracking/worm1: the experiment logs *.yaml, the text logs,
+    the .mat files) names the experimenter; the logs' header '# leifer@princeton.edu' is the contact of the
+    OpticalMindControl software that wrote them
+  nguyen_publications: &nguyen_publications >-
+    The recording's publications (Nguyen et al. 2016, PNAS; Nguyen et al. 2017, PLoS Comput Biol)
   volume_index_timestamps: &volume_index_timestamps >-
     The centroid timestamps hold volume indices labelled as seconds; rewritten in the rate form the fixed wbfm
     exporter writes (df_to_nwb_tracking(rate=...): starting_time = first volume / rate), which both readers map back
@@ -215,6 +224,10 @@ flavell_checks_centroids: &flavell_checks_centroids
   series: /processing/CalciumActivity/NeuronCentroids/*
   image: /acquisition/CalciumImageSeries/data
   min_fraction: 0.9999
+
+leifer_publications: &leifer_publications
+  - 'Nguyen et al. 2016, PNAS, doi:10.1073/pnas.1507110112'
+  - 'Nguyen et al. 2017, PLoS Comput Biol, doi:10.1371/journal.pcbi.1005517'
 
 leifer_grid_spacing: &leifer_grid_spacing
   value: [0.25, 0.25, 1.5]
@@ -453,40 +466,72 @@ files:
     release_name: leifer_NeRVE_Worm1.nwb
     lab: leifer
     notes: >-
-      Identity left as exported (identifier NeRVE_Worm1; experimenter Haejun Han, lab 'Lu Lab', institution
-      'Georgia Tech', i.e. who made the 2025 export, not who recorded the data). Only session_start_time, which held
-      the 2025 conversion time, is replaced. The centroids are one tall series (118811 rows, track ID in 'control')
-      whose timestamps repeat per volume, so they stay explicit volume-index timestamps; its description says so.
+      The 2025 export (identifier NeRVE_Worm1, kept). Its experimenter, lab, institution and related publications
+      named who made an earlier export, not who recorded the data; they now name the recording's origin (Leifer
+      lab, Princeton University, Nguyen et al. 2016, 2017), and the session description says that the Zimmer lab
+      exported the NWB. session_start_time held the 2025 conversion time and becomes the experiment time of the
+      recording's log. The centroids are one tall series (118811 rows, track ID in 'control') whose timestamps
+      repeat per volume, so they stay explicit volume-index timestamps; its description says so.
     structure: []
     set:
       /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
+      /general/experimenter: {value: [unknown], source: *leifer_experimenter}
+      /general/lab: {value: Leifer lab, source: *zimmer_export}
+      /general/institution: {value: Princeton University, source: *zimmer_export}
+      /general/related_publications: {value: *leifer_publications, source: *nguyen_publications}
       /session_start_time:
-        value: '2015-06-16T10:02:00-04:00'
-        source: >-
-          Recording name 20150616_1002_NLS_GC6_fluor_worm1 (leifer_data/Nguyen2017NeuronTracking/worm1), Princeton
-          local time (EDT); the 2025 export stored its conversion time (2025-08-04T09:01:03-04:00)
+        value: '2015-06-16T10:02:15-04:00'
+        source: &leifer_experiment_time >-
+          ExperimentTime "Tue Jun 16 10:02:15 2015" in the experiment log
+          leifer_data/Nguyen2017NeuronTracking/worm1/20150616_1002_NLS_GC6_fluor_worm1.yaml (OpticalMindControl),
+          Princeton local time: EDT (-04:00), as in the log's gitBuildTime "Wed Jun 10 13:46:32 EDT 2015"; the 2025
+          export stored its conversion time (2025-08-04T09:01:03-04:00)
       /timestamps_reference_time:
-        value: '2015-06-16T10:02:00-04:00'
+        value: '2015-06-16T10:02:15-04:00'
         source: 'Same as session_start_time'
       /session_description:
         append: >-
-          . session_start_time is the recording time from the recording name 20150616_1002_NLS_GC6_fluor_worm1
-          (Princeton local time); the date of the 2025 conversion was stored here before
-        source: 'Recording name in leifer_data/Nguyen2017NeuronTracking/worm1'
+          . Exported to NWB by the Zimmer lab, University of Vienna, for the BarlowTrack paper. session_start_time
+          is the ExperimentTime of the recording's experiment log 20150616_1002_NLS_GC6_fluor_worm1.yaml (Princeton
+          local time); the date of the 2025 conversion was stored here before
+        source: *leifer_experiment_time
+      /general/optophysiology/CalciumImVol/order_optical_channels/channels:
+        value: [TagRFP]
+        source: >-
+          This file: CalciumImVol has one optical channel, TagRFP; the stored value was the printed Python object
+          ('TagRFP abc.OpticalChannelPlus at 0x...')
+      /acquisition/CalciumImageSeries/data@unit:
+        value: raw camera counts
+        expect_old: na
+        source: >-
+          Volumes 0, 700 and 1500 of this file equal, pixel for pixel, channel 0 of
+          Leifer_NeRVE_Worm1_reexport_A2.nwb, which reads it from sCMOS_Frames_U16_1200x600.dat and stores it as
+          'raw camera counts' (export_leifer_nwb.py)
+      /processing/CalciumActivity/NeuronCentroids/CentroidSeries/reference_frame:
+        value: voxel indices (x, y, z) of CalciumImageSeries
+        expect_old: image coordinates (z,y,x)
+        source: >-
+          This file: the columns span 9-619, 5-571 and 2-30, inside the image shape (x, y, z) = (632, 600, 32)
+          (checks: centroids_in_voxel_grid); the red intensity at the centroids read as (x, y, z) is 10-25 times the
+          image median, read as (y, x, z) near background (volumes 0, 300, 700, 1100, 1500); the stored '(z,y,x)'
+          was wrong
       /processing/CalciumActivity/NeuronCentroids/CentroidSeries@description:
         append: " Rows are (neuron, volume) pairs: timestamps hold the volume index (0-1535) of each row, not
           seconds; the volume rate is 6 Hz."
         source: 'This file: timestamps repeat within a volume and run 0..1535 (CalciumImageSeries has 1536 volumes)'
     checks:
       rates: lab
+      centroids_in_voxel_grid: {series: /processing/CalciumActivity/NeuronCentroids/CentroidSeries,
+                                image: /acquisition/CalciumImageSeries/data, min_fraction: 1.0}
   leifer_NeRVE_Worm1_reexport_A2:
     # DATASETS["leifer_reexport"] (not in barlow_track_paper/leifer_data/)
     source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb
     release_name: leifer_NeRVE_Worm1_reexport_A2.nwb
     lab: leifer
     notes: >-
-      Identity left as exported (identifier NeRVE_Worm1_reexport_A2, start 2015-06-16T10:02:00-04:00 from the
-      recording name, experimenter Nguyen / Leifer, Princeton). The GT matching cut-off (2.6 um) and pseudo-mask
+      Identifier NeRVE_Worm1_reexport_A2 and start 2015-06-16T10:02:00-04:00 (from the recording name) kept as
+      exported. The experimenter (named from the publications' authors, not from the recording's files) becomes
+      unknown; lab and publications are written as for the 2025 export. The GT matching cut-off (2.6 um) and pseudo-mask
       radius (2.0 um) were converted to voxels with the old 0.3226 um xy size; their descriptions now give both the
       voxel and the true micrometre values.
     structure:
@@ -494,6 +539,15 @@ files:
          source: *volume_index_timestamps}
     set:
       /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
+      /general/experimenter: {value: [unknown], source: *leifer_experimenter}
+      /general/lab: {value: Leifer lab, source: *zimmer_export}
+      /general/institution: {value: Princeton University, source: *zimmer_export}
+      /general/related_publications: {value: *leifer_publications, source: *nguyen_publications}
+      /session_description:
+        replace:
+          old: re-exported from the raw .dat
+          new: re-exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper, from the raw .dat
+        source: *zimmer_export
       /acquisition/CalciumImageSeries@description:
         replace:
           old: >-

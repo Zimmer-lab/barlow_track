@@ -74,6 +74,20 @@ GT_FILES = {'leifer_stardist_paper': f'{_LEIFER_SD}_papergt/3-tracking/manual_an
             'leifer_stardist_strict': f'{_LEIFER_SD}_strictgt/3-tracking/manual_annotation/gt_sd_strict.h5'}
 
 
+
+def centroid_volume_index(series):
+    """Volume indices of one NWB NeuronCentroids SpatialSeries (an h5py group), for both storage forms.
+
+    Older exports store explicit timestamps that are volume indices. wbfm exports from fix/nwb-units-metadata on
+    store rate + starting_time in seconds (volume i at i / rate) and no timestamps dataset.
+    """
+    if 'timestamps' in series:
+        return series['timestamps'][:].astype(int)
+    start = series['starting_time']
+    rate = float(start.attrs['rate'])
+    first = int(round(float(start[()]) * rate))
+    return first + np.arange(series['data'].shape[0])
+
 def _cache_key(lab):
     key = dict(z_scale=Z_SCALE[lab])
     if lab in GT_FILES:
@@ -159,7 +173,7 @@ def load_positions(lab, cache_dir):
         with h5py.File(GT_PATHS[lab], 'r') as f:
             series = f['processing/CalciumActivity/NeuronCentroids']
             names = sorted(series)
-            index = series[names[0]]['timestamps'][:].astype(int)
+            index = centroid_volume_index(series[names[0]])
             pos = np.stack([series[n]['data'][:] for n in names], axis=1)[..., [2, 0, 1]].astype(float)
     else:
         if lab == 'leifer_stardist_paper':

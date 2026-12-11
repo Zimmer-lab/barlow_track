@@ -168,8 +168,9 @@ def nwb_source(rec, info, frames, stack):
     ids = f[activity + 'NeuronSegmentationID']
     sl = slice(frames.start, frames.stop)
     names = sorted(group.keys())
+    from barlow_track.scripts.paper_scripts.revision.gt_positions import centroid_volume_index
     for n in names:
-        np.testing.assert_array_equal(group[n]['timestamps'][sl], frames)
+        np.testing.assert_array_equal(centroid_volume_index(group[n])[sl], frames)
     xyz = np.stack([group[n]['data'][sl] for n in names], axis=1)
     labels = np.stack([ids[n][sl] for n in names], axis=1)
     raw_path = path.with_suffix('.h5')

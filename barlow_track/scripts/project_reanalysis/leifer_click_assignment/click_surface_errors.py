@@ -1,7 +1,7 @@
 """Audit a saved Leifer tracking run against the original strict StarDist assignments.
 
 Inputs are the A2 re-export NWB, the StarDist masks.zarr, sd_strict_status.npz,
-and the saved tracking HDF5 containing gt and pred_matched. Distances use the
+and a saved tracking HDF5 (pred_all, re-matched with gt_valid on the strict reference). Distances use the
 original fractional click position and closed, anisotropic voxel boxes. Output
 is one row per assigned click. All distances are in micrometres and capped at 4.
 """
@@ -17,6 +17,7 @@ from numba import njit
 
 
 from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
+from score_leifer_methods import match_native_tracks
 
 SPACING = LEIFER_ZXY_UM  # z, x, y
 CAP = 4.0
@@ -82,9 +83,15 @@ def main():
         xyz = np.stack([group[name]['data'][:] for name in names], axis=1)
         coords = xyz[:, :, [2, 0, 1]].astype(float)
     times = np.arange(len(reference))
-    gt = pd.read_hdf(args.tracks, 'gt').loc[times, names]
-    np.testing.assert_array_equal(reference, gt.to_numpy())
-    pred = pd.read_hdf(args.tracks, 'pred_matched').loc[times, names].to_numpy()
+    # Identities re-matched (gt_valid) on the current strict reference: the track file's own 'gt' and
+    # 'pred_matched' belong to the GT of its evaluation run, stale after the GT is rebuilt (0.25 um, 2026-12-11).
+    pred = match_native_tracks(args.tracks, reference, names)  # rows = volumes 0..T-1
+    embedded = pd.read_hdf(args.tracks, 'gt').reindex(index=times, columns=names).to_numpy()
+    if np.array_equal(embedded, reference, equal_nan=True):  # same GT: the re-match must reproduce the file's
+        np.testing.assert_array_equal(pred, pd.read_hdf(args.tracks, 'pred_matched')
+                                      .reindex(index=times, columns=names).to_numpy())
+    else:
+        print('surface: the track file was scored on an older GT; identities re-matched on the current one')
     masks = zarr.open(args.masks, mode='r')
     offsets, bounds = candidate_offsets()
 

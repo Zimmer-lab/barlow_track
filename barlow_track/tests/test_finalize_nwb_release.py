@@ -1,0 +1,372 @@
+"""finalize_nwb_release.py on a small synthetic NWB written in the old export style.
+
+The old style: centroid SpatialSeries with explicit timestamps that are volume indices, grid_spacing 0.3 um,
+placeholder identity ('samuel_001', 'Harvard Guy 153', 'Tiny worm') and the Zimmer optics (mScarlet / GFP-GCaMP).
+
+Tests that need the corrected wbfm NWB reader (wbfm PR #1184, put first on PYTHONPATH) skip without it.
+"""
+import datetime
+import shutil
+from pathlib import Path
+
+import h5py
+import numpy as np
+import pytest
+import yaml
+
+from barlow_track.scripts.paper_scripts.data_release import finalize_nwb_release as rel
+from barlow_track.scripts.paper_scripts.revision.gt_positions import centroid_volume_index
+
+T, SHAPE = 7, (10, 8, 4)  # volumes, (x, y, z)
+
+
+def _fixed_wbfm():
+    try:
+        from wbfm.utils.nwb import utils_nwb_export
+    except Exception:
+        return False
+    return hasattr(utils_nwb_export, '_spatial_series_volume_index')
+
+
+needs_fixed_wbfm = pytest.mark.skipif(not _fixed_wbfm(), reason='needs the wbfm NWB reader of PR #1184 on PYTHONPATH')
+
+
+def write_old_style_nwb(path, first_volume=0, rate=10.0):
+    from hdmf.backends.hdf5.h5_utils import H5DataIO
+    from hdmf.common import DynamicTable
+    from ndx_multichannel_volume import (ImagingVolume, MultiChannelVolumeSeries, OpticalChannelPlus,
+                                         OpticalChannelReferences)
+    from pynwb import NWBHDF5IO, NWBFile
+    from pynwb.behavior import Position, SpatialSeries
+    from pynwb.file import Subject
+
+    rng = np.random.default_rng(0)
+    start = datetime.datetime(2025, 8, 29, 15, 45, 35, tzinfo=datetime.timezone(datetime.timedelta(hours=2)))
+    nwb = NWBFile(session_description='Harvard Lab Data', identifier='samuel_001', session_start_time=start,
+                  experimenter='Harvard Guy 153', lab='Some Harvard Lab', institution='Harvard')
+    nwb.subject = Subject(subject_id='subject 153', species='Caenorhabditis elegans', description='Tiny worm')
+    device = nwb.create_device(name='HarvardMicroscope')
+    channels = [OpticalChannelPlus(name='mScarlet', description='Chroma ET 617.0/73.0', excitation_lambda=561.,
+                                   excitation_range=[559.5, 562.5], emission_range=[580.5, 653.5],
+                                   emission_lambda=617.),
+                OpticalChannelPlus(name='GFP-GCaMP', description='Chroma ET 525.0/50.0', excitation_lambda=488.,
+                                   excitation_range=[486.5, 489.5], emission_range=[500., 550.],
+                                   emission_lambda=525.)]
+    volume = ImagingVolume(name='CalciumImVol', description='Imaging plane used to acquire calcium imaging data',
+                           optical_channel_plus=channels,
+                           order_optical_channels=OpticalChannelReferences(
+                               name='order_optical_channels', channels=['561.0-617.0-73.0m', '488.0-525.0-50.0m']),
+                           device=device, location='Worm head', grid_spacing=[0.3, 0.3, 1.75],
+                           grid_spacing_unit='um', reference_frame='Worm head')
+    nwb.add_imaging_plane(volume)
+    images = rng.integers(0, 4000, size=(T,) + SHAPE + (2,), dtype=np.uint16)
+    nwb.add_acquisition(MultiChannelVolumeSeries(
+        name='CalciumImageSeries', description='Series of calcium imaging data',
+        comments='Calcium imaging data from Harvard lab',
+        data=H5DataIO(images, chunks=(1,) + SHAPE + (1,), compression='gzip'), device=device,
+        unit='Voxel gray counts', scan_line_rate=2995., dimension=list(images.shape), resolution=1., rate=rate,
+        imaging_volume=volume))
+    module = nwb.create_processing_module(name='CalciumActivity', description='Calcium time series metadata')
+    seg = rng.integers(0, 4, size=(T,) + SHAPE, dtype=np.uint16)
+    module.add(MultiChannelVolumeSeries(
+        name='CalciumSeriesSegmentation', description='Series of indexed masks', comments='watershed',
+        data=H5DataIO(seg, chunks=(1,) + SHAPE, compression='gzip'), device=device, unit='Voxel gray counts',
+        scan_line_rate=2995., dimension=list(SHAPE), resolution=1., rate=rate, imaging_volume=volume))
+    position = Position(name='NeuronCentroids')
+    timestamps = np.arange(first_volume, first_volume + T, dtype=float)
+    for i in range(3):
+        xyz = rng.uniform(0, 1, size=(T, 3)) * (np.asarray(SHAPE) - 1)
+        xyz[2 + i] = np.nan  # an untracked volume
+        position.add_spatial_series(SpatialSeries(
+            name=f'neuron_{i + 1:03d}', data=xyz.astype(np.float32), unit='micrometers', reference_frame='Lab frame',
+            description=f'3D position of neuron {i}', timestamps=timestamps))
+    module.add(position)
+    table = DynamicTable(name='NeuronSegmentationID', description='Segmentation IDs per neuron',
+                         id=np.arange(first_volume, first_volume + T))
+    for i in range(3):
+        table.add_column(name=f'neuron_{i + 1:03d}', description=f'Raw Seg ID for neuron_{i + 1:03d}',
+                         data=rng.integers(1, 4, size=T).astype(float))
+    module.add(table)
+    with NWBHDF5IO(str(path), 'w') as io:
+        io.write(nwb)
+    return path
+
+
+SOURCE = 'test citation'
+OPTICS = {f'/general/optophysiology/CalciumImVol/{c}/{k}': {'value': v, 'source': SOURCE}
+          for c in ('red', 'green')
+          for k, v in (('excitation_lambda', float('nan')), ('emission_lambda', float('nan')),
+                       ('excitation_range', [float('nan')] * 2), ('emission_range', [float('nan')] * 2),
+                       ('description', f'{c}; optics not recorded'))}
+
+
+def make_spec(source, tmp_path):
+    """A Samuel-style spec, without value_from, so it does not need wbfm."""
+    entry = dict(
+        source=str(source), release_name='samuel_test.nwb', lab='samuel',
+        structure=[
+            {'op': 'move', 'from': '/general/optophysiology/CalciumImVol/mScarlet',
+             'to': '/general/optophysiology/CalciumImVol/red', 'source': SOURCE},
+            {'op': 'move', 'from': '/general/optophysiology/CalciumImVol/GFP-GCaMP',
+             'to': '/general/optophysiology/CalciumImVol/green', 'source': SOURCE},
+            {'op': 'timestamps_to_rate', 'series': '/processing/CalciumActivity/NeuronCentroids/*', 'rate': 'lab',
+             'source': SOURCE}],
+        set={
+            '/identifier': {'value': 'samuel_lab_test', 'source': SOURCE},
+            '/session_start_time': {'value': '2021-09-16T00:00:00-04:00', 'source': SOURCE},
+            '/timestamps_reference_time': {'value': '2021-09-16T00:00:00-04:00', 'source': SOURCE},
+            '/session_description': {'value': 'Samuel lab recording; start time is the publication date',
+                                     'source': SOURCE},
+            '/general/lab': {'value': 'Samuel lab', 'source': SOURCE},
+            '/general/institution': {'value': 'Harvard University', 'source': SOURCE},
+            '/general/experimenter': {'value': ['unknown'], 'source': SOURCE},
+            '/general/related_publications': {'value': ['Susoy et al. 2021'], 'create': True, 'source': SOURCE},
+            '/general/subject/description': {'value': 'unknown', 'expect_old': 'Tiny worm', 'source': SOURCE},
+            '/general/devices/HarvardMicroscope@description': {'value': 'not recorded', 'create': True,
+                                                               'source': SOURCE},
+            '/general/optophysiology/CalciumImVol/grid_spacing': {'value': [0.45, 0.45, 1.75],
+                                                                  'expect_old': [0.3, 0.3, 1.75], 'source': SOURCE},
+            '/general/optophysiology/CalciumImVol/order_optical_channels/channels': {
+                'value': ['red: wavelengths unknown', 'green: wavelengths unknown'], 'source': SOURCE},
+            '/processing/CalciumActivity/NeuronCentroids/*/data@unit': {'value': 'voxels', 'source': SOURCE},
+            '/processing/CalciumActivity/NeuronCentroids/*/reference_frame': {
+                'value': 'Voxel grid of CalciumImageSeries', 'source': SOURCE},
+            '/processing/CalciumActivity/NeuronCentroids/*@description': {'append': ', as voxel indices',
+                                                                          'source': SOURCE},
+            '/processing/CalciumActivity/CalciumSeriesSegmentation/data@unit': {'value': 'label ID',
+                                                                                'source': SOURCE},
+            **OPTICS},
+        checks={'rates': 'lab', 'centroids_in_voxel_grid': {
+            'series': '/processing/CalciumActivity/NeuronCentroids/*', 'image': '/acquisition/CalciumImageSeries/data',
+            'min_fraction': 1.0}})
+    spec = {'labs': {'samuel': {'rate_hz': {'value': 10.0, 'source': SOURCE}}}, 'files': {'samuel_test': entry}}
+    path = tmp_path / 'spec.yaml'
+    path.write_text(yaml.safe_dump(spec))
+    return rel.load_spec(path)
+
+
+@pytest.fixture
+def source(tmp_path):
+    (tmp_path / 'src').mkdir()
+    return write_old_style_nwb(tmp_path / 'src' / '153.nwb')
+
+
+def _patched_copy(source, tmp_path):
+    spec = make_spec(source, tmp_path)
+    entry = spec['files']['samuel_test']
+    with h5py.File(source, 'r') as f:
+        plan = rel.make_plan(f, 'samuel_test', entry, spec)
+    dst = tmp_path / 'out' / 'copy.nwb'
+    dst.parent.mkdir(exist_ok=True)
+    shutil.copyfile(source, dst)
+    with h5py.File(dst, 'r+') as f:
+        rel.apply_plan(f, plan)
+    return spec, entry, plan, dst
+
+
+def test_patch_sets_the_spec_values_and_keeps_the_data(source, tmp_path):
+    before = rel.sha256_file(source)
+    spec, entry, plan, dst = _patched_copy(source, tmp_path)
+    assert rel.sha256_file(source) == before  # the source is never written
+    with h5py.File(dst, 'r') as f, h5py.File(source, 'r') as s:
+        assert rel.read_field(f, '/identifier', None) == 'samuel_lab_test'
+        assert rel.read_field(f, '/session_start_time', None) == '2021-09-16T00:00:00-04:00'
+        assert rel.read_field(f, '/general/experimenter', None) == ['unknown']
+        assert rel.read_field(f, '/general/related_publications', None) == ['Susoy et al. 2021']
+        assert rel.read_field(f, '/general/subject/description', None) == 'unknown'
+        assert rel.read_field(f, '/general/devices/HarvardMicroscope', 'description') == 'not recorded'
+        np.testing.assert_array_equal(f['general/optophysiology/CalciumImVol/grid_spacing'][()], [0.45, 0.45, 1.75])
+        assert 'mScarlet' not in f['general/optophysiology/CalciumImVol']
+        red = f['general/optophysiology/CalciumImVol/red']
+        assert np.isnan(red['excitation_lambda'][()]) and np.all(np.isnan(red['emission_range'][()]))
+        assert f['processing/CalciumActivity/CalciumSeriesSegmentation/data'].attrs['unit'] == 'label ID'
+        series = f['processing/CalciumActivity/NeuronCentroids/neuron_002']
+        assert series['data'].attrs['unit'] == 'voxels'
+        assert series.attrs['description'] == '3D position of neuron 1, as voxel indices'
+        assert 'timestamps' not in series and series['starting_time'].attrs['rate'] == 10.0
+        for name in ('acquisition/CalciumImageSeries/data', 'processing/CalciumActivity/CalciumSeriesSegmentation/data',
+                     'processing/CalciumActivity/NeuronCentroids/neuron_002/data'):
+            np.testing.assert_array_equal(f[name][()], s[name][()])
+            assert f[name].dtype == s[name].dtype
+    snap_src = rel.snapshot(h5py.File(source, 'r'))
+    snap_dst = rel.snapshot(h5py.File(dst, 'r'), to_src=plan.to_src)
+    changed, violations = rel.compare_snapshots(snap_src, snap_dst, plan)
+    assert violations == []
+    assert any(k == ('D', '/identifier') for k, *_ in changed)
+
+
+def test_release_passes_pynwb_validation(source, tmp_path):
+    _, _, _, dst = _patched_copy(source, tmp_path)
+    assert set(rel.pynwb_validate(dst)) <= set(rel.pynwb_validate(source))
+    from pynwb import NWBHDF5IO
+    with NWBHDF5IO(str(dst), 'r', load_namespaces=True) as io:
+        nwb = io.read()
+        assert nwb.identifier == 'samuel_lab_test'
+        assert nwb.session_start_time.isoformat() == '2021-09-16T00:00:00-04:00'
+        assert list(nwb.imaging_planes['CalciumImVol'].grid_spacing) == [0.45, 0.45, 1.75]
+
+
+@pytest.mark.parametrize('target', ['chunked image', 'contiguous centroids', 'attribute'])
+def test_byte_identity_check_fails_on_altered_data(source, tmp_path, target):
+    spec, entry, plan, dst = _patched_copy(source, tmp_path)
+    with h5py.File(dst, 'r+') as f:
+        if target == 'chunked image':
+            ds = f['acquisition/CalciumImageSeries/data']
+            ds[3, 1, 1, 1, 0] = ds[3, 1, 1, 1, 0] + 1
+            path = ('D', '/acquisition/CalciumImageSeries/data')
+        elif target == 'contiguous centroids':
+            ds = f['processing/CalciumActivity/NeuronCentroids/neuron_001/data']
+            ds[0, 0] = ds[0, 0] + 0.5
+            path = ('D', '/processing/CalciumActivity/NeuronCentroids/neuron_001/data')
+        else:
+            f['acquisition/CalciumImageSeries'].attrs['comments'] = 'edited'
+            path = ('A', '/acquisition/CalciumImageSeries', 'comments')
+    with h5py.File(source, 'r') as s, h5py.File(dst, 'r') as d:
+        _, violations = rel.compare_snapshots(rel.snapshot(s), rel.snapshot(d, to_src=plan.to_src), plan)
+    assert [v[0] for v in violations] == [path]
+    with pytest.raises(rel.ReleaseError, match='outside the allowlist'):
+        rel.verify_release(source, dst, plan, entry, spec, run_wbfm=False, run_inspector=False)
+
+
+def test_byte_identity_check_fails_on_an_unplanned_dtype_change(source, tmp_path):
+    spec, entry, plan, dst = _patched_copy(source, tmp_path)
+    with h5py.File(dst, 'r+') as f:
+        ds = f['processing/CalciumActivity/NeuronSegmentationID/neuron_001']
+        values = ds[()]
+        del f['processing/CalciumActivity/NeuronSegmentationID/neuron_001']
+        f.create_dataset('processing/CalciumActivity/NeuronSegmentationID/neuron_001', data=values.astype(np.float32))
+    with h5py.File(source, 'r') as s, h5py.File(dst, 'r') as d:
+        _, violations = rel.compare_snapshots(rel.snapshot(s), rel.snapshot(d, to_src=plan.to_src), plan)
+    assert ('D', '/processing/CalciumActivity/NeuronSegmentationID/neuron_001') in [v[0] for v in violations]
+
+
+@pytest.mark.parametrize('first_volume', [0, 3])
+def test_timestamps_to_rate_reads_back_the_same_volume_index(tmp_path, first_volume):
+    source = write_old_style_nwb(tmp_path / f'old_{first_volume}.nwb', first_volume=first_volume)
+    spec = make_spec(source, tmp_path)
+    entry = spec['files']['samuel_test']
+    with h5py.File(source, 'r') as f:
+        plan = rel.make_plan(f, 'samuel_test', entry, spec)
+        before = {p: centroid_volume_index(f[p]) for p in plan.converted}
+    assert len(plan.converted) == 3
+    dst = tmp_path / 'new.nwb'
+    shutil.copyfile(source, dst)
+    with h5py.File(dst, 'r+') as f:
+        rel.apply_plan(f, plan)
+    expected = np.arange(first_volume, first_volume + T)
+    with h5py.File(dst, 'r') as f:
+        for p in plan.converted:
+            np.testing.assert_array_equal(before[p], expected)
+            np.testing.assert_array_equal(centroid_volume_index(f[p]), expected)
+            assert 'timestamps' not in f[p]
+    from pynwb import NWBHDF5IO
+    with NWBHDF5IO(str(dst), 'r', load_namespaces=True) as io:
+        series = io.read().processing['CalciumActivity']['NeuronCentroids']['neuron_001']
+        assert series.timestamps is None and series.rate == 10.0
+        assert series.starting_time == pytest.approx(first_volume / 10.0)
+        assert series.starting_time_unit == 'seconds'
+
+
+def test_converted_series_is_stored_as_pynwb_writes_the_rate_form(tmp_path):
+    """starting_time: float64 scalar with a float64 rate and a variable-length string unit, as pynwb writes it."""
+    from pynwb import NWBHDF5IO, NWBFile
+    from pynwb.behavior import Position, SpatialSeries
+    ref = tmp_path / 'ref.nwb'
+    nwb = NWBFile(session_description='x', identifier='x', session_start_time=datetime.datetime.now().astimezone())
+    module = nwb.create_processing_module(name='m', description='m')
+    position = Position(name='p')
+    position.add_spatial_series(SpatialSeries(name='s', data=np.zeros((T, 3)), reference_frame='r', rate=10.0,
+                                              starting_time=0.3))
+    module.add(position)
+    with NWBHDF5IO(str(ref), 'w') as io:
+        io.write(nwb)
+    source = write_old_style_nwb(tmp_path / 'old.nwb', first_volume=3)
+    spec = make_spec(source, tmp_path)
+    with h5py.File(source, 'r') as f:
+        plan = rel.make_plan(f, 'samuel_test', spec['files']['samuel_test'], spec)
+    with h5py.File(source, 'r+') as f:
+        rel.apply_plan(f, plan)
+    with h5py.File(ref, 'r') as r, h5py.File(source, 'r') as f:
+        want = r['processing/m/p/s/starting_time']
+        got = f['processing/CalciumActivity/NeuronCentroids/neuron_001/starting_time']
+        assert got.dtype == want.dtype and got.shape == want.shape and got[()] == want[()]
+        assert sorted(got.attrs) == sorted(want.attrs)
+        for name in want.attrs:
+            assert got.attrs.get_id(name).dtype == want.attrs.get_id(name).dtype
+            assert got.attrs[name] == want.attrs[name]
+
+
+def test_non_consecutive_timestamps_are_refused(source, tmp_path):
+    with h5py.File(source, 'r+') as f:
+        ts = f['processing/CalciumActivity/NeuronCentroids/neuron_003/timestamps']
+        ts[4] = ts[3]  # a repeat, as in a tall (neuron, volume) series
+    spec = make_spec(source, tmp_path)
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='not consecutive'):
+        rel.make_plan(f, 'samuel_test', spec['files']['samuel_test'], spec)
+
+
+def test_spec_preconditions(source, tmp_path):
+    spec = make_spec(source, tmp_path)
+    entry = spec['files']['samuel_test']
+    entry['set']['/general/subject/description']['expect_old'] = 'Big worm'
+    with h5py.File(source, 'r') as f, pytest.raises(rel.ReleaseError, match='expected'):
+        rel.make_plan(f, 'samuel_test', entry, spec)
+    with pytest.raises(rel.ReleaseError, match='needs a source'):
+        rel.resolve_field('/x', {'value': 1})
+    with pytest.raises(rel.ReleaseError, match='source directory'):
+        rel.check_out_dir(Path(source).parent, spec)
+
+
+@needs_fixed_wbfm
+def test_end_to_end_release_with_manifest(source, tmp_path):
+    spec_path = tmp_path / 'spec.yaml'
+    make_spec(source, tmp_path)
+    out = tmp_path / 'release'
+    before = rel.sha256_file(source)
+    rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--dry_run'])
+    assert not out.exists()  # the dry run writes nothing
+    rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
+    assert rel.sha256_file(source) == before
+    assert sorted(p.name for p in out.iterdir()) == ['release_manifest.json', 'samuel_test.nwb',
+                                                      'samuel_test.nwb.manifest.json']
+    import json
+    manifest = json.loads((out / 'release_manifest.json').read_text())
+    entry = manifest['files']['samuel_test']
+    assert entry['source_sha256'] == before
+    assert entry['release_sha256'] == rel.sha256_file(out / 'samuel_test.nwb')
+    assert entry['identifier'] == 'samuel_lab_test'
+    assert {f['key'] for f in entry['patched_fields']} >= {'/identifier', '/general/optophysiology/CalciumImVol/grid_spacing'}
+    assert all(f['source'] for f in entry['patched_fields'])
+    assert len(entry['converted_series']) == 3
+    wbfm = entry['verification']['wbfm_load']
+    assert wbfm['volumes'] == [0, T - 1] and wbfm['units_release']['um_per_pixel_xy'] == 0.45
+    assert entry['code']['barlow_track']['commit']
+    # A second run refuses to overwrite the release
+    with pytest.raises(rel.ReleaseError, match='exists'):
+        rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
+
+
+@needs_fixed_wbfm
+def test_release_spec_resolves_and_matches_the_converters():
+    """The real spec: every field has a source, value_from agrees with value, and the optics text is the converters'."""
+    from wbfm.utils.nwb.convert_flavell_data import flavell_channel_metadata
+    from wbfm.utils.nwb.utils_nwb_export import unrecorded_optics_channel_metadata
+    spec = rel.load_spec()
+    idents = {}
+    for name, entry in spec['files'].items():
+        for key, field in entry['set'].items():
+            rel.resolve_field(key, field)
+        rel.resolve_lab_rate(spec, entry['lab'])
+        if '/identifier' in entry['set']:
+            idents[name] = entry['set']['/identifier']['value']
+        optics = {c: entry['set'].get(f'/general/optophysiology/CalciumImVol/{c}/description') for c in ('red', 'green')}
+        if optics['red'] is None:
+            continue
+        if entry['lab'] == 'flavell':
+            want = flavell_channel_metadata()
+        else:
+            want = unrecorded_optics_channel_metadata(
+                "Channel 0 of the source frames, used as the red (reference) channel",
+                "Channel 1 of the source frames, used as the green (GCaMP) channel")
+        assert [optics['red']['value'], optics['green']['value']] == [want[0][1], want[1][1]], name
+    rel.check_unique_identifiers(idents)

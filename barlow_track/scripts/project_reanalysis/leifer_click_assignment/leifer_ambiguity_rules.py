@@ -51,7 +51,9 @@ import pandas as pd
 from scipy.spatial.distance import cdist
 from sklearn.isotonic import IsotonicRegression
 
-SCALE = np.array([1.5, .3226, .3226])  # um per voxel, z x y
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
+
+SCALE = LEIFER_ZXY_UM  # um per voxel, z x y
 STARDIST = 'wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
 NWB = 'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb'
 CORE_PCT = 20.0

@@ -28,6 +28,7 @@ import os
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 CATS = ['empty_volume', 'assigned', 'clicks_coincide', 'merged_object', 'in_mask_far_centroid',
         'background_near_mask', 'missed_found_by_ref', 'background_both']
@@ -124,7 +125,7 @@ def main():
     ap.add_argument('--project', required=True)
     ap.add_argument('--gt_nwb', required=True)
     ap.add_argument('--max_dist_um', type=float, default=1.5)
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--coincide_um', type=float, default=1.5)
     ap.add_argument('--edge_um', type=float, default=1.0)
     ap.add_argument('--workers', type=int, default=12)

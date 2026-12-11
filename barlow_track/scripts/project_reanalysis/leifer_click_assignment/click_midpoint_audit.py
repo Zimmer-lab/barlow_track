@@ -14,7 +14,9 @@ from scipy import ndimage
 from scipy.signal import find_peaks as density_peaks
 from scipy.spatial.distance import cdist
 
-SPACING = np.array([1.5, .3226, .3226])
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM, LEIFER_ZXY_UM
+
+SPACING = LEIFER_ZXY_UM
 
 
 def geometry(clicks, metadata, positions):
@@ -126,7 +128,7 @@ def main():
                 modes, _ = density_peaks(density, prominence=.04*density.max())
                 print(name, 'smoothing (µm)', width, 'modes (µm)', centers[modes].round(3))
         if args.review_table:
-            review = geom[(geom.ratio >= .9) & (geom.midpoint_um <= .5) & (geom.other_mask_um <= .3226)]
+            review = geom[(geom.ratio >= .9) & (geom.midpoint_um <= .5) & (geom.other_mask_um <= LEIFER_XY_UM)]
             fields = ['neuron', 't', 'z', 'x', 'y', 'reference', 'rival', 'own_um', 'rival_um',
                       'ratio', 'midpoint_um', 'other_mask_um']
             review[fields].to_csv(args.review_table, index=False)
@@ -135,7 +137,7 @@ def main():
         sd_masks = zarr.open(str(args.project/'1-segmentation/masks.zarr'),mode='r')
         nv_masks = nwb['processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data']
         image = nwb['acquisition/CalciumImageSeries/data']
-        candidates = geom[(geom.other_mask_um <= .3226) & (geom.midpoint_um <= 1) &
+        candidates = geom[(geom.other_mask_um <= LEIFER_XY_UM) & (geom.midpoint_um <= 1) &
                           (geom.ratio >= .8)]
         # Decode only volumes in which a measured candidate lies inside a real
         # NeRVE mask. Requiring both peaks in that component is a further check.

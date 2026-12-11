@@ -21,6 +21,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 _FIVE = np.sqrt(5.0)
 
@@ -59,7 +60,7 @@ def main():
     ap.add_argument('--brightness', default=None, help="gt_click_misses_vs_cap.py's npz (inten, ref_level)")
     ap.add_argument('--max_label', type=int, default=1000, help='ignore mask labels >= this (pseudo masks)')
     ap.add_argument('--pseudo_min_label', type=int, default=1000)
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--frames', type=int, default=None)
     ap.add_argument('--kmax', type=int, default=4)

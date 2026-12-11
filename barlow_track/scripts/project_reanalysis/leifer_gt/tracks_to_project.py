@@ -65,6 +65,10 @@ def main():
     ap.add_argument('--status', required=True, help='gt_tracks_from_clicks.py _status.npz, GT neurons to match to')
     ap.add_argument('--matching', default='gt_valid')
     ap.add_argument('--out_name', default=None, help='default 3-tracking/manual_annotation/tracker_<suffix>.h5')
+    ap.add_argument('--into_project', default=None,
+                    help='project_config.yaml of an EXISTING copy made by this script: rewrite its tracks h5 in place '
+                         '(no make_project_like; --suffix is then only recorded). For regenerating a GT project, e.g. '
+                         'after the Leifer voxel-size fix (2026-12-11), without changing the path its users read')
     ap.add_argument('--write', action='store_true')
     args = ap.parse_args()
     os.environ.setdefault('WBFM_NWB_LAZY_SEGMENTATION', '1')
@@ -112,9 +116,14 @@ def main():
     if not args.write:
         return
 
-    target = args.target_directory or os.path.dirname(os.path.dirname(os.path.abspath(args.source_project)))
-    new_cfg = make_project_like(args.source_project, target_directory=target, target_suffix=args.suffix,
-                                steps_to_keep=['preprocessing', 'segmentation', 'training_data'])
+    if args.into_project:
+        new_cfg = os.path.abspath(args.into_project)
+        if not os.path.exists(new_cfg):
+            raise FileNotFoundError(f'--into_project {new_cfg} does not exist')
+    else:
+        target = args.target_directory or os.path.dirname(os.path.dirname(os.path.abspath(args.source_project)))
+        new_cfg = make_project_like(args.source_project, target_directory=target, target_suffix=args.suffix,
+                                    steps_to_keep=['preprocessing', 'segmentation', 'training_data'])
     new_cfg = str(new_cfg)
     if not new_cfg.endswith('.yaml'):
         new_cfg = os.path.join(new_cfg, 'project_config.yaml')

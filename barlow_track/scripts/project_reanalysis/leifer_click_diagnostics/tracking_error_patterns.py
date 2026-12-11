@@ -32,6 +32,7 @@ import pickle
 
 import numpy as np
 import pandas as pd
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 BINS = dict(click_obj_um=[0, 0.5, 1, 1.5, 2, 3, np.inf],
             vol_ratio=[0, 0.5, 0.75, 1.33, 2, np.inf],
@@ -63,7 +64,7 @@ def main():
     ap.add_argument('--pseudo_min_label', type=int, default=None,
                     help='split rates by GT object label >= this (pseudo masks)')
     ap.add_argument('--gt_nwb', required=True, help='NWB whose final_tracks x/y/z are the manual clicks')
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--out', required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)

@@ -1,15 +1,20 @@
 """Leifer accuracy in full points (all-kept, the paper's Leifer number) from saved tracks.
 
-The benchmark label leifer_stardist_paper scores identities on the 104,235 uniquely assigned clicks (its jsonl
+The benchmark label leifer_stardist_paper scores identities on the uniquely assigned clicks (104,235 before 2026-12-11; its jsonl
 accuracy, ~96% for trial 59). The paper reports the supplement convention instead: identities matched on the full
 strict GT (score_leifer_methods.match_native_tracks, gt_valid), and a click is correct only if it is alone in its
 StarDist mask and the matched identity owns that mask; shared-mask and off-mask clicks count as errors. Denominator:
-all 108,392 clicks kept by the paper rules (docs/paper/leifer_click_fates.csv.gz, fate != Excluded). Trial 59
-(5-replicate mean) is 92.2 this way. Never quote the label's jsonl number as the Leifer accuracy.
+all clicks kept by the paper rules (docs/paper/leifer_click_fates.csv.gz, fate != Excluded; 108,392 before the
+2026-12-11 voxel-size fix, counted from the table, never hardcoded). Trial 59 (5-replicate mean) was 92.2 this way.
+Never quote the label's jsonl number as the Leifer accuracy.
 
 This is score_saved_tracks.py's 'After 30% screen' column, reading the committed fate table instead of the scratch
 cohort file (they agree click for click). Scores are cached in docs/paper/leifer_full_points.csv, one row per track
 file (round / tracks folder / file); figure scripts call full_points(tag, variant) and fail loudly if it is missing.
+A row is reused only while its track file (size, mtime) AND its scoring inputs (column inputs_sha1: sha1 of the fate
+table and of the strict status npz) are unchanged; lookups raise on rows scored with other inputs, so a regenerated GT
+can never be read through old scores. After a GT change, rescore everything (rows with stale inputs are rescored
+anyway; --refresh also rescores rows whose inputs and track file are unchanged).
 
 A record is scored from its OWN track file (<round>/tracks_<name>/<tag>.h5, tag on the paper label), so every value
 of a cell (accuracy, consistency, coverage) comes from one propagation run. Strict-label files are scored too, for
@@ -18,32 +23,87 @@ same network), but lookups never return them.
 
     python -m barlow_track.scripts.paper_scripts.revision.leifer_full_points            # score every saved track
     python -m barlow_track.scripts.paper_scripts.revision.leifer_full_points --rounds R  # only these rounds
+    python -m barlow_track.scripts.paper_scripts.revision.leifer_full_points --refresh   # rescore every row
 """
 import argparse
+import functools
+import hashlib
 import os
 import sys
 from pathlib import Path
 
+import json
+import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[4]
 ROUNDS = Path('/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files')
 SD = ROUNDS.parent / 'wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist'
+STRICT_STATUS = SD / '3-tracking/manual_annotation/variants/sd_strict_status.npz'  # full strict GT (identity matching)
+# The paper label's GT (uniquely assigned clicks), which eval_accuracy embeds as 'gt' in saved track files.
+PAPER_GT = SD.with_name(SD.name + '_papergt') / '3-tracking/manual_annotation/gt_sd_paper.h5'
 FATES = REPO / 'docs/paper/leifer_click_fates.csv.gz'
 TABLE = REPO / 'docs/paper/leifer_full_points.csv'
 LABEL, STRICT = 'leifer_stardist_paper', 'leifer_stardist_strict'
-KEPT = 108392
-COLUMNS = ['key', 'round', 'variant', 'tag', 'path', 'size', 'mtime_ns', 'correct', 'kept', 'full_points']
+COLUMNS = ['key', 'round', 'variant', 'tag', 'path', 'size', 'mtime_ns', 'inputs_sha1', 'correct', 'kept',
+           'full_points']
+
+
+@functools.lru_cache()
+def inputs_sha1():
+    """Fingerprint of the scoring inputs (fate table + strict status npz): the cache key besides the track file."""
+    h = hashlib.sha1()
+    for path in (FATES, STRICT_STATUS):
+        h.update(Path(path).read_bytes())
+    return h.hexdigest()
+
+
+def kept_clicks(fates=None):
+    """Clicks kept by the paper rules; len() is the full-points denominator (was 108,392 before 2026-12-11)."""
+    fates = pd.read_csv(FATES) if fates is None else fates
+    kept = fates[fates.fate != 'Excluded']
+    # the denominator is derived, so check the table's two encodings of 'kept' instead of a hardcoded count
+    if not fates.reason.isna().equals(fates.fate != 'Excluded'):
+        raise ValueError(f'{FATES}: fate != Excluded and an empty reason disagree on which clicks are kept')
+    return kept
+
+
+def check_fates_match_strict(fates, status, label, codes):
+    """The fate table and the strict status npz must come from the same GT build (same voxel size and click rules).
+
+    Both encode the 1 um coincidence rule, which moves with the voxel size (804 -> ~1,033 clicks at 0.25 um), and both
+    give the click's StarDist mask. A fate table from one build next to a strict status from another (e.g. after the
+    cluster rebuild but before docs/paper is updated) raises here instead of being scored and cached. Not checked:
+    'Unique mask' vs 'assigned', which legitimately differ (a kept click whose mask also holds a screened click).
+    """
+    t, j = fates.t.to_numpy(), fates.j.to_numpy()
+    st, lab = status[t, j], label[t, j]
+    coincident_status = st == codes['excluded_coincident']
+    coincident_fate = fates.reason.eq('coincident').to_numpy()
+    allowed = coincident_fate | fates.reason.eq('corrupted_volume').to_numpy()  # precedence: corrupted volume first
+    if (coincident_fate & ~coincident_status).any() or (coincident_status & ~allowed).any():
+        raise ValueError(f'{FATES} and {STRICT_STATUS} disagree on coincident clicks '
+                         f'({int(coincident_fate.sum())} vs {int(coincident_status.sum())}): different GT builds')
+    both = fates.fate.eq('Unique mask').to_numpy() & (st == codes['assigned'])
+    if not (lab[both] == fates.sd_label.to_numpy()[both]).all():
+        raise ValueError(f'{FATES} and {STRICT_STATUS} assign different masks to the same clicks: different GT builds')
+
+
+def score_leifer_methods():
+    sys.path.insert(0, str(REPO / 'barlow_track/scripts/project_reanalysis/leifer_click_assignment'))
+    import score_leifer_methods
+    return score_leifer_methods
 
 
 def _scorer():
-    sys.path.insert(0, str(REPO / 'barlow_track/scripts/project_reanalysis/leifer_click_assignment'))
-    from score_leifer_methods import load_reference, match_native_tracks
-    names, _, gt = load_reference(SD, 'sd_strict')
+    m = score_leifer_methods()
+    load_reference, match_native_tracks = m.load_reference, m.match_native_tracks
+    names, status, gt = load_reference(SD, 'sd_strict')
+    with np.load(STRICT_STATUS, allow_pickle=True) as npz:
+        codes = json.loads(str(npz['codes']))
     fates = pd.read_csv(FATES)
-    kept = fates[fates.fate != 'Excluded']
-    if len(kept) != KEPT:
-        raise ValueError(f'{FATES}: {len(kept)} kept clicks, expected {KEPT}')
+    check_fates_match_strict(fates, status, gt, codes)
+    kept = kept_clicks(fates)
     t, j, label = kept.t.to_numpy(), kept.j.to_numpy(), kept.sd_label.to_numpy()
     if not (names[j] == kept.neuron.to_numpy()).all():
         raise ValueError('fate table neuron order differs from the strict reference')
@@ -100,7 +160,10 @@ def track_files(rounds=None):
 def load_table():
     if not TABLE.exists():
         return pd.DataFrame(columns=COLUMNS)
-    t = pd.read_csv(TABLE, dtype={'size': 'int64', 'mtime_ns': 'int64', 'correct': 'int64', 'kept': 'int64'})
+    t = pd.read_csv(TABLE, dtype={'size': 'int64', 'mtime_ns': 'int64', 'correct': 'int64', 'kept': 'int64',
+                                  'inputs_sha1': str})
+    if 'inputs_sha1' not in t:
+        t['inputs_sha1'] = ''  # rows written before the fingerprint existed count as stale
     return t[COLUMNS]
 
 
@@ -111,16 +174,16 @@ def update(rounds=None, refresh=False):
     files = track_files(rounds)
     gone = [k for k in table.index if (rounds is None or k.split('/')[0] in rounds) and k not in files]
     table = table.drop(gone)  # deleted or renamed track files
-    score = None
+    score, sha = None, inputs_sha1()
     for key, path in files.items():
         st = os.stat(path)
         if not refresh and key in table.index and int(table.at[key, 'size']) == st.st_size \
-                and int(table.at[key, 'mtime_ns']) == st.st_mtime_ns:
+                and int(table.at[key, 'mtime_ns']) == st.st_mtime_ns and table.at[key, 'inputs_sha1'] == sha:
             continue
         score = score or _scorer()
         correct, kept = score(path)
         rnd, variant, tag = key.split('/')
-        row = pd.DataFrame([[rnd, variant, tag, path, st.st_size, st.st_mtime_ns, correct, kept,
+        row = pd.DataFrame([[rnd, variant, tag, path, st.st_size, st.st_mtime_ns, sha, correct, kept,
                              100 * correct / kept]], columns=COLUMNS[1:], index=[key])
         table = pd.concat([table.drop(index=key, errors='ignore'), row])  # keeps the int64 columns exact
         print(f'{key}: {100 * correct / kept:.2f}', flush=True)
@@ -135,6 +198,10 @@ def lookup(variant='tracks_v2', table=None):
     """{paper-label tag: full points %} of one tracks_<name> folder (all rounds; tags carry their round)."""
     t = load_table() if table is None else table
     t = t[(t.variant == variant) & t.tag.str.endswith(LABEL)]
+    stale = t.tag[t.inputs_sha1 != inputs_sha1()]
+    if len(stale):
+        raise ValueError(f'{variant}: {len(stale)} full-points rows were scored with another fate table or strict GT '
+                         f'(e.g. {stale.iloc[0]}); rerun leifer_full_points.py')
     if t.tag.duplicated().any():
         raise ValueError(f'{variant}: tags in several rounds {sorted(t.tag[t.tag.duplicated()])}')
     return dict(zip(t.tag, t.full_points.astype(float)))
@@ -153,7 +220,7 @@ def full_points(tag, variant='tracks_v2', table=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--rounds', nargs='+', default=None, help='round directory names (default: all)')
-    ap.add_argument('--refresh', action='store_true', help='rescore even if the track file is unchanged')
+    ap.add_argument('--refresh', action='store_true', help='rescore every row, even if its track file and scoring inputs are unchanged')
     a = ap.parse_args()
     t = update(a.rounds, a.refresh)
     print(f'{len(t)} Leifer track files scored -> {TABLE}')

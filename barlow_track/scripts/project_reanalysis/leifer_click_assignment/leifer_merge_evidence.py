@@ -12,7 +12,9 @@ import pandas as pd
 from scipy.ndimage import gaussian_filter, maximum_filter, map_coordinates
 import zarr
 
-SCALE = np.array([1.5,.3226,.3226])
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM, LEIFER_ZXY_UM
+
+SCALE = LEIFER_ZXY_UM
 
 
 def main():
@@ -39,7 +41,7 @@ def main():
             z,x,y = [slice(a,b) for a,b in zip(start,stop)]
             signal = red[t,x,y,z,0].transpose(2,0,1).astype(float)
             # One lateral voxel of smoothing; sub-plane axial sigma in physical units.
-            smooth = gaussian_filter(signal,.3226/SCALE)
+            smooth = gaussian_filter(signal,LEIFER_XY_UM/SCALE)
             maxima = smooth==maximum_filter(smooth,size=(3,5,5))
             original = nv[t,x,y,z].transpose(2,0,1)
             shared = sd[t,z,x,y]==lab

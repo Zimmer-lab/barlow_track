@@ -20,6 +20,7 @@ import pickle
 
 import numpy as np
 import pandas as pd
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 
 def rsd(x):
@@ -32,7 +33,7 @@ def main():
     ap.add_argument('--projects', nargs='+', required=True,
                     help='NAME=project_config.yaml:gt_tracks.h5 (GT h5 with raw_segmentation_id per neuron)')
     ap.add_argument('--gt_nwb', required=True)
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--min_frames', type=int, default=200, help='neurons with fewer good frame pairs are skipped')
     ap.add_argument('--out', required=True)
     args = ap.parse_args()

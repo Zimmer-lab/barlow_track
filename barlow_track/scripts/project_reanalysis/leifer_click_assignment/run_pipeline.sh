@@ -47,6 +47,10 @@ STATUS=$SD/3-tracking/manual_annotation/variants/sd_strict_status.npz
 # track "replicate 1"; the committed docs/paper tables were made from it (checked 2026-11-30).
 T59=$R/config_files/round_shared_v1/tracks_v2/round_shared_v1_trial59_leifer_stardist_strict.h5
 PAPER=docs/paper
+# The projection-mixture fit that cohorts and rules check their counts against. Empty: cohorts runs without it
+# and rules skips the check (needed when the click geometry changes, e.g. the voxel size: run cohorts with
+# MIXTURE=, then mixture, then cohorts and rules with MIXTURE=$OUT/leifer_projection_mixture.csv).
+MIXTURE=${MIXTURE-$PAPER/leifer_projection_mixture.csv}
 export NUMBA_CACHE_DIR=${NUMBA_CACHE_DIR:-/tmp/numba_cache_$USER} MPLCONFIGDIR=${MPLCONFIGDIR:-/tmp/mpl_$USER}
 mkdir -p $OUT
 
@@ -57,7 +61,7 @@ audit()       { $PY $S/click_midpoint_audit.py --clicks $OUT/surface_clicks.csv 
 spacing()     { $PY $S/shared_mask_spacing.py --root $R --out $OUT/spacing.csv; }
 cohorts()     { $PY $S/leifer_click_cohorts.py --root $R --scratch $SCRATCH --spacing $OUT/spacing.csv \
                   --geometry $OUT/audit/geometry.csv.gz --reviewed $PAPER/leifer_reviewed_exclusions.csv \
-                  --mixture $PAPER/leifer_projection_mixture.csv --out $OUT/cohorts; }
+                  ${MIXTURE:+--mixture $MIXTURE} --out $OUT/cohorts; }
 mixture()     { $PY $S/leifer_projection_mixture.py --clicks $OUT/cohorts/clicks.csv.gz --out $OUT/leifer_projection_mixture.csv; }
 methods()     { $PY $S/score_leifer_methods.py --root $R --scratch $SCRATCH --geometry $OUT/audit/geometry.csv.gz \
                   --out $OUT/leifer_method_thresholds.csv; }
@@ -72,8 +76,8 @@ midpoints()   { $PY $S/plot_click_midpoints.py --audit $OUT/audit --masks $SD/1-
 supplement()  { $PY $S/leifer_supplement.py --revision-root $R --audit $OUT/audit --cohorts $OUT/cohorts \
                   --pairwise $OUT/leifer_published_protocol_check.csv --merge $OUT/merge --out $OUT/leifer_supplement_page.pdf; }
 rules()       { $PY $S/leifer_ambiguity_rules.py --root $R --spacing $OUT/spacing.csv \
-                  --jitter $SCRATCH/train/leifer_reseg/click_jitter/summary.json \
-                  --reference_mixture $PAPER/leifer_projection_mixture.csv --out $OUT/rules; }
+                  --jitter ${JITTER:-$SCRATCH/train/leifer_reseg/click_jitter/summary.json} \
+                  ${MIXTURE:+--reference_mixture $MIXTURE} --out $OUT/rules; }
 gt()          { mkdir -p $OUT/gt; $PY $S/leifer_click_rules.py --clicks $OUT/cohorts/clicks.csv.gz --base $STATUS \
                   --fates $OUT/gt/leifer_click_fates.csv.gz --out $OUT/gt/sd_paper_status.npz; }
 merge()       { $PY $S/leifer_merge_signatures.py --root $R --clicks $OUT/rules/ambiguity_clicks.csv.gz \

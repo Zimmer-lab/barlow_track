@@ -35,7 +35,9 @@ RUST = '#a54538'
 CLICK_DISTANCE = 'Distance between clicks'
 CENTROID_POSITION = 'Position towards the nearest neighbour'
 T59 = [f'BarlowTrack trial 59 rep {k}' for k in range(5)]
-SPACING = np.array([.3226, .3226, 1.5])
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XYZ_UM
+
+SPACING = LEIFER_XYZ_UM
 HALF_WIDTH = 86  # mm; two panels and a 2 mm gutter span the page
 IMAGE_HEIGHT = 60
 # Panel E and both mask groups in F use these columns in the same order.

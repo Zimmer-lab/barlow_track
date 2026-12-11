@@ -16,7 +16,9 @@ import zarr
 from numba import njit
 
 
-SPACING = np.array([1.5, 0.3226, 0.3226])  # z, x, y
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
+
+SPACING = LEIFER_ZXY_UM  # z, x, y
 CAP = 4.0
 
 

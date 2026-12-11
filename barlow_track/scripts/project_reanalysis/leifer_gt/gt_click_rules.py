@@ -30,6 +30,7 @@ import os
 import pickle
 
 import numpy as np
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 
 def neighbours(C, K):
@@ -77,7 +78,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--gt_nwb', required=True)
     ap.add_argument('--projects', nargs='*', default=[], help='NAME=project_config.yaml (object spacing)')
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--sigma_um', type=float, nargs=3, default=[0.35, 0.20, 0.20],
                     help='annotation jitter s.d. per axis z x y (click_jitter.py)')
     ap.add_argument('--K', type=int, default=6, help='neighbours for the motion reference')

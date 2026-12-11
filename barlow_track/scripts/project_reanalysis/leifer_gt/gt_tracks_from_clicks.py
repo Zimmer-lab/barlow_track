@@ -71,6 +71,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 
 def _git_rev():
@@ -313,7 +314,7 @@ def main():
                     help='write only <out_name>_status.npz and the provenance (no tracks h5)')
     ap.add_argument('--keep_shared', action='store_true',
                     help='--rule mask: a mask holding several neurons\' clicks is assigned to all of them')
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226],
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM),
                     help='z x y voxel size in um (default: the Leifer NWB grid_spacing)')
     ap.add_argument('--out_name', default='3-tracking/manual_annotation/gt_tracks_from_clicks.h5',
                     help='output path relative to the project directory')

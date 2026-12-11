@@ -6,6 +6,7 @@ import h5py
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import cdist
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 
 def main():
@@ -19,7 +20,7 @@ def main():
     with h5py.File(args.root/'leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb') as f:
         g = f['processing/CalciumActivity/NeuronCentroids']
         xyz = {n:g[n]['data'][:][:,[2,0,1]] for n in clicks.neuron.unique()}
-    scale = np.array([1.5,.3226,.3226])
+    scale = LEIFER_ZXY_UM
     groups = []
     for t,df in clicks.groupby('t'):
         rows = df.copy()

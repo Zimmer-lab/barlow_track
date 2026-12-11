@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.distance import cdist
 import zarr
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XYZ_UM
 
 
 def main():
@@ -28,7 +29,7 @@ def main():
     def volume(t):
         ids = np.flatnonzero(status[t] != -1)
         points = xyz[t,ids]
-        distances = cdist(points*[.3226,.3226,1.5],points*[.3226,.3226,1.5])
+        distances = cdist(points*LEIFER_XYZ_UM,points*LEIFER_XYZ_UM)
         np.fill_diagonal(distances,np.inf)
         sep = distances.min(axis=1)
         np.testing.assert_array_equal(sep<1,status[t,ids]==1)

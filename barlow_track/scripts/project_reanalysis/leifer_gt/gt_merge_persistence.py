@@ -17,6 +17,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
 
 
 def longest_run(frames):
@@ -33,7 +34,7 @@ def main():
     ap.add_argument('--projects', nargs='+', required=True, help='NAME=project_config.yaml')
     ap.add_argument('--gt_nwb', required=True)
     ap.add_argument('--max_label', type=int, default=None, help='ignore mask labels >= this (pseudo masks)')
-    ap.add_argument('--voxel_um', type=float, nargs=3, default=[1.5, 0.3226, 0.3226])
+    ap.add_argument('--voxel_um', type=float, nargs=3, default=list(LEIFER_ZXY_UM))
     ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--out', required=True)
     args = ap.parse_args()

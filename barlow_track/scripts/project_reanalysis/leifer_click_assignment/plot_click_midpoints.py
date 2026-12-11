@@ -10,6 +10,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 import numpy as np
 import pandas as pd
 import zarr
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_XY_UM
 
 
 def centroid_line_percent(rows):
@@ -112,7 +113,7 @@ def image_row(axes, row, sd, raw, nerve):
     axes[0].set_xlabel(f'Click {row.fraction:.0%} along the line between peaks',fontsize=8)
     axes[1].set_xlabel(f'Click {row.centroid_percent:.1f}% along the centroid line',fontsize=8)
     axes[2].set_xlabel(f'NeRVE label {int(row.nerve_label)}', fontsize=8)
-    axes[0].plot([2,2+2/.3226],[plane.shape[0]-3]*2,color='white',lw=2)
+    axes[0].plot([2,2+2/LEIFER_XY_UM],[plane.shape[0]-3]*2,color='white',lw=2)
 
 
 def main():

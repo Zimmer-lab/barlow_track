@@ -27,7 +27,9 @@ from leifer_ambiguity_rules import click_geometry
 from leifer_click_rules import (COINCIDENT_UM, CORRUPTED_VOLUMES, POSITION_CUTOFF, cohort_fates,
                                 exclusion_reason)
 
-SCALE = np.array([1.5, .3226, .3226])
+from barlow_track.scripts.project_reanalysis.leifer_units import LEIFER_ZXY_UM
+
+SCALE = LEIFER_ZXY_UM
 
 
 def hit_matrix(points, mask):

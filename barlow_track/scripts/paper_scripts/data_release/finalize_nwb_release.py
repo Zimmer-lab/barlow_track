@@ -1,0 +1,1124 @@
+#!/usr/bin/env python
+"""
+Release copies of the NWB files behind the BarlowTrack paper's results, with corrected metadata and untouched data.
+
+Each source NWB in release_spec.yaml (next to this script) is copied to --out_dir and the copy is patched with h5py.
+The spec lists every patched field with its value and its source (a citation or a file). Only metadata changes:
+identity, units, voxel size, rates, optics text, and the centroid time axis, which goes from explicit volume-index
+timestamps (labelled seconds) to the rate form the fixed wbfm exporter writes (starting_time = first volume / rate).
+
+After patching, each copy is verified:
+- every dataset, attribute and link outside the allowlist of patched paths is byte-identical to the source: same
+  dtype, shape and storage filters, and the same sha256 of the stored chunks (chunked datasets) or of the values;
+  the changed paths are printed as old -> new;
+- the copy reads with pynwb (load_namespaces=True) and passes pynwb's validator with no error the source does not
+  have; nwbinspector (if installed) is run and reported only;
+- the copy loads with wbfm's NWB loader, and its volume index, GT centroids and segmentation IDs equal the source's;
+- every series converted to the rate form gives the same volume indices as before, from the wbfm reader
+  (_spatial_series_volume_index) and the barlow_track reader (gt_positions.centroid_volume_index);
+- per-lab checks (rates, NRRD voxel size and missing volumes for Flavell, centroid range for Samuel), and unique
+  identifiers across the release.
+
+A per-file <release_name>.manifest.json and the combined release_manifest.json in --out_dir record the source path
+and sha256, the release sha256, the patched fields and their sources, and the git revisions of barlow_track and wbfm.
+
+wbfm must be the version with the corrected NWB reader (wbfm PR #1184); put that checkout first on PYTHONPATH.
+
+    python barlow_track/scripts/paper_scripts/data_release/finalize_nwb_release.py --out_dir REL --dry_run
+    python barlow_track/scripts/paper_scripts/data_release/finalize_nwb_release.py --out_dir REL --only samuel_153
+"""
+import argparse
+import copy
+import datetime
+import fnmatch
+import hashlib
+import importlib
+import json
+import os
+import subprocess
+import sys
+import time
+from collections import OrderedDict
+from pathlib import Path
+
+os.environ.setdefault('HDF5_USE_FILE_LOCKING', 'FALSE')  # network file systems; set before HDF5 loads
+import h5py  # noqa: E402
+import numpy as np
+import yaml
+
+SPEC_PATH = Path(__file__).with_name('release_spec.yaml')
+REPO_ROOT = Path(__file__).resolve().parents[4]
+MANIFEST_NAME = 'release_manifest.json'
+PARTIAL_SUFFIX = '.partial'
+BLOCK = 64 * 2 ** 20
+
+
+class ReleaseError(RuntimeError):
+    """A precondition, patch or verification failed; the release copy must not be used."""
+
+
+class _Missing:
+    def __repr__(self):
+        return '<absent>'
+
+
+MISSING = _Missing()
+
+
+def log(msg):
+    print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+# ------------------------------------------------------------------------------------------------------------- spec
+
+def _import_ref(ref):
+    """'package.module:NAME' -> the object."""
+    module, _, name = ref.partition(':')
+    obj = importlib.import_module(module)
+    for part in name.split('.'):
+        obj = getattr(obj, part)
+    return obj
+
+
+def _plain(value):
+    """YAML-comparable form: datetimes as ISO strings, arrays and tuples as lists of floats."""
+    if isinstance(value, datetime.datetime):
+        return value.isoformat()
+    if isinstance(value, (tuple, list, np.ndarray)):
+        return [_plain(v) for v in value]
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def same_value(a, b):
+    """Equality for patched values: strings exactly, numbers and number lists with NaN == NaN."""
+    if a is MISSING or b is MISSING:
+        return a is b
+    if isinstance(a, str) or isinstance(b, str):
+        return a == b
+    if isinstance(a, (list, tuple, np.ndarray)) and len(a) and isinstance(_plain(a)[0], str):
+        return [str(x) for x in a] == [str(x) for x in b] if isinstance(b, (list, tuple, np.ndarray)) else False
+    try:
+        a_arr, b_arr = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    except (TypeError, ValueError):
+        return a == b
+    return a_arr.shape == b_arr.shape and bool(np.array_equal(a_arr, b_arr, equal_nan=True))
+
+
+def resolve_field(key, field):
+    """Check one spec field and resolve value_from; returns a copy with 'value' set (unless append / replace)."""
+    field = dict(field)
+    if not str(field.get('source', '')).strip():
+        raise ReleaseError(f"{key}: every patched field needs a source")
+    modes = [m for m in ('value', 'value_from', 'append', 'replace') if m in field]
+    if not modes or ('append' in modes or 'replace' in modes) and len(modes) > 1:
+        raise ReleaseError(f"{key}: give value (and/or value_from), append, or replace; found {modes}")
+    if 'value_from' in field:
+        imported = _plain(_import_ref(field['value_from']))
+        if 'value' in field and not same_value(_plain(field['value']), imported):
+            raise ReleaseError(f"{key}: value {field['value']!r} differs from {field['value_from']} = {imported!r}")
+        field['value'] = imported
+    if 'replace' in field and set(field['replace']) != {'old', 'new'}:
+        raise ReleaseError(f"{key}: replace needs 'old' and 'new'")
+    return field
+
+
+def resolve_lab_rate(spec, lab):
+    labs = spec.get('labs', {})
+    if lab not in labs or 'rate_hz' not in labs[lab]:
+        raise ReleaseError(f"No rate_hz for lab {lab!r} in the spec")
+    return float(resolve_field(f'labs.{lab}.rate_hz', labs[lab]['rate_hz'])['value'])
+
+
+def load_spec(path=SPEC_PATH):
+    with open(path) as fh:
+        spec = yaml.safe_load(fh)
+    files = spec.get('files') or {}
+    if not files:
+        raise ReleaseError(f"No files in {path}")
+    names = {}
+    for name, entry in files.items():
+        missing = [k for k in ('source', 'release_name', 'lab') if k not in entry]
+        if missing:
+            raise ReleaseError(f"{name}: missing {missing}")
+        if entry['release_name'] in names:
+            raise ReleaseError(f"{name} and {names[entry['release_name']]} share release_name {entry['release_name']}")
+        names[entry['release_name']] = name
+        entry.setdefault('structure', [])
+        entry.setdefault('set', {})
+        entry.setdefault('checks', {})
+        for op in entry['structure']:
+            if not str(op.get('source', '')).strip():
+                raise ReleaseError(f"{name}: structure op {op} needs a source")
+    return spec
+
+
+# --------------------------------------------------------------------------------------------------- hdf5 helpers
+
+def split_key(key):
+    """'/a/b@unit' -> ('/a/b', 'unit'); '/a/b' -> ('/a/b', None)."""
+    path, sep, attr = key.partition('@')
+    return '/' + path.strip('/'), (attr if sep else None)
+
+
+def join_key(path, attr):
+    return f"{path}@{attr}" if attr is not None else path
+
+
+def expand_pattern(f, pattern):
+    """Concrete paths in f matching pattern; fnmatch wildcards match within one path segment."""
+    paths = ['']
+    for part in pattern.strip('/').split('/'):
+        nxt = []
+        for p in paths:
+            if not any(c in part for c in '*?['):
+                nxt.append(f"{p}/{part}")
+                continue
+            group = f.get(p or '/')
+            if isinstance(group, h5py.Group):
+                nxt += [f"{p}/{k}" for k in sorted(group.keys()) if fnmatch.fnmatchcase(k, part)]
+        paths = nxt
+    return paths
+
+
+def _decode(v):
+    return v.decode('utf-8') if isinstance(v, bytes) else v
+
+
+def to_python(value):
+    """h5py value -> str / list of str / float / np.ndarray."""
+    value = _decode(value)
+    if isinstance(value, np.ndarray):
+        if value.dtype.kind in 'OSU':
+            out = [_decode(v) for v in value.ravel()]
+            return out if value.ndim else out[0]
+        return value
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def read_field(f, path, attr):
+    if path not in f:
+        return MISSING
+    obj = f[path]
+    if attr is not None:
+        return to_python(obj.attrs[attr]) if attr in obj.attrs else MISSING
+    if isinstance(obj, h5py.Group):
+        raise ReleaseError(f"{path} is a group, not a dataset")
+    return to_python(obj[()])
+
+
+def _is_vlen_str(dtype):
+    info = h5py.check_string_dtype(dtype)
+    return info is not None and info.length is None
+
+
+def write_field(f, path, attr, value, create=False):
+    """Write a dataset or attribute value, keeping the stored dtype (strings stay variable-length UTF-8)."""
+    if attr is not None:
+        obj = f[path]
+        if attr not in obj.attrs:
+            if not create:
+                raise ReleaseError(f"{path}@{attr} does not exist (create: true to add it)")
+            obj.attrs.create(attr, value, dtype=h5py.string_dtype() if isinstance(value, str) else None)
+        elif isinstance(value, str):
+            if _is_vlen_str(obj.attrs.get_id(attr).dtype):
+                obj.attrs.modify(attr, value)
+            else:
+                obj.attrs.create(attr, value, dtype=h5py.string_dtype())
+        else:
+            old = np.asarray(obj.attrs[attr])
+            new = np.asarray(value, dtype=old.dtype)
+            if new.shape != old.shape:
+                raise ReleaseError(f"{path}@{attr}: shape {old.shape} -> {new.shape} not allowed")
+            obj.attrs.modify(attr, new)
+        return
+    if path not in f:
+        if not create:
+            raise ReleaseError(f"{path} does not exist (create: true to add it)")
+        if isinstance(value, str) or (isinstance(value, list) and value and isinstance(value[0], str)):
+            f.create_dataset(path, data=np.array(value, dtype=object), dtype=h5py.string_dtype())
+        else:
+            f.create_dataset(path, data=np.asarray(value, dtype=float))
+        return
+    ds = f[path]
+    if h5py.check_string_dtype(ds.dtype) is not None or ds.dtype.kind == 'O':
+        new = np.array(value, dtype=object)
+        if new.shape == ds.shape:
+            ds[()] = new if new.ndim else value
+            return
+        # A string array of another length: recreate it with the same dtype and attributes
+        attrs = {k: ds.attrs[k] for k in ds.attrs}
+        dtype = ds.dtype
+        del f[path]
+        ds = f.create_dataset(path, data=new, dtype=dtype)
+        for k, v in attrs.items():
+            ds.attrs[k] = v
+        return
+    new = np.asarray(value, dtype=ds.dtype)
+    if new.shape != ds.shape:
+        raise ReleaseError(f"{path}: shape {ds.shape} -> {new.shape} not allowed for numeric data")
+    ds[()] = new
+
+
+def preview(value, n=110):
+    if value is MISSING:
+        return '<absent>'
+    if isinstance(value, np.ndarray):
+        value = value.tolist() if value.size <= 8 else f"array{value.shape} {value.dtype}"
+    s = repr(value)
+    return s if len(s) <= n else s[:n - 3] + '...'
+
+
+def consecutive_volume_index(ts):
+    """First volume of timestamps that must be consecutive integers (volume indices); else raise."""
+    ts = np.asarray(ts, dtype=float)
+    if ts.size == 0 or not np.all(np.isfinite(ts)) or not np.all(ts == np.round(ts)):
+        raise ReleaseError(f"timestamps are not finite integers: {ts[:5]}")
+    if ts.size > 1 and not np.all(np.diff(ts) == 1):
+        bad = int(np.flatnonzero(np.diff(ts) != 1)[0])
+        raise ReleaseError(f"timestamps are not consecutive at row {bad}: {ts[bad:bad + 2]}")
+    return int(ts[0])
+
+
+# ----------------------------------------------------------------------------------------------------------- plan
+
+class Plan:
+    """The resolved changes for one file, planned on the (read-only) source."""
+
+    def __init__(self, name):
+        self.name = name
+        self.structure = []   # dicts with op, paths, old, new, source, id
+        self.sets = []        # dicts with key, path, attr, old, new, create, source, id, changed
+        self.moves = []       # (old prefix, new prefix)
+        self.converted = []   # series paths converted to rate form
+        self.allow_exact = {}  # snapshot key (source space) -> op id
+        self.allow_prefix = []  # (path prefix in source space, op id)
+        self.identifier = None
+        self.checks = OrderedDict()  # name -> result
+
+    def to_src(self, path):
+        for old, new in reversed(self.moves):
+            if path == new or path.startswith(new + '/'):
+                path = old + path[len(new):]
+        return path
+
+    def to_dst(self, path):
+        for old, new in self.moves:
+            if path == old or path.startswith(old + '/'):
+                path = new + path[len(old):]
+        return path
+
+    def allow(self, key, op_id):
+        self.allow_exact[key] = op_id
+
+    def allowed_by(self, key):
+        if key in self.allow_exact:
+            return self.allow_exact[key]
+        path = key[1]
+        for prefix, op_id in self.allow_prefix:
+            if path == prefix or path.startswith(prefix + '/'):
+                return op_id
+        return None
+
+
+def plan_structure(f, plan, entry, rate):
+    for i, op in enumerate(entry['structure']):
+        op_id = f"structure[{i}] {op['op']}"
+        kind = op['op']
+        if kind == 'delete':
+            path = op['path']
+            if path not in f and not isinstance(f.get(path, getlink=True), h5py.SoftLink):
+                raise ReleaseError(f"delete: {path} not in the source")
+            plan.structure.append(dict(id=op_id, op=kind, path=path, source=op['source']))
+            plan.allow_prefix.append((path, op_id))
+        elif kind == 'move':
+            src, dst = op['from'], op['to']
+            if src not in f:
+                raise ReleaseError(f"move: {src} not in the source")
+            if dst in f:
+                raise ReleaseError(f"move: {dst} already exists")
+            plan.structure.append(dict(id=op_id, op=kind, path=src, new=dst, source=op['source']))
+            plan.moves.append((src, dst))
+        elif kind == 'link':
+            path, target = op['path'], op['target']
+            link = f.get(path, getlink=True)
+            if not isinstance(link, h5py.SoftLink):
+                raise ReleaseError(f"link: {path} is not a soft link in the source ({link})")
+            if plan.to_src(target) not in f:
+                raise ReleaseError(f"link: target {target} does not exist")
+            plan.structure.append(dict(id=op_id, op=kind, path=path, old=link.path, new=target, source=op['source']))
+            plan.allow(('L', path), op_id)
+        elif kind == 'timestamps_to_rate':
+            op_rate = rate if op.get('rate', 'lab') == 'lab' else float(op['rate'])
+            series = expand_pattern(f, op['series'])
+            if not series:
+                raise ReleaseError(f"timestamps_to_rate: no series match {op['series']}")
+            for path in series:
+                group = f[path]
+                link = group.get('timestamps', getlink=True)
+                if link is None or not isinstance(link, h5py.HardLink):
+                    raise ReleaseError(f"{path}: no timestamps dataset to convert ({link})")
+                if 'starting_time' in group:
+                    raise ReleaseError(f"{path}: has both timestamps and starting_time")
+                ts = group['timestamps'][()]
+                n = group['data'].shape[0]
+                if len(ts) != n:
+                    raise ReleaseError(f"{path}: {len(ts)} timestamps for {n} rows")
+                try:
+                    first = consecutive_volume_index(ts)
+                except ReleaseError as e:
+                    raise ReleaseError(f"{path}: {e}") from None
+                plan.structure.append(dict(id=op_id, op=kind, path=path, first=first, n=n, rate=op_rate,
+                                           old=f"timestamps {first}..{first + n - 1}",
+                                           new=f"starting_time {first / op_rate!r} s, rate {op_rate!r} Hz",
+                                           source=op['source']))
+                plan.converted.append(path)
+                plan.allow_prefix.append((path + '/timestamps', op_id))
+                plan.allow_prefix.append((path + '/starting_time', op_id))
+        else:
+            raise ReleaseError(f"Unknown structure op {kind!r}")
+
+
+def plan_sets(f, plan, entry):
+    for key, field in entry['set'].items():
+        field = resolve_field(key, field)
+        pattern, attr = split_key(key)
+        src_pattern = plan.to_src(pattern)
+        paths = expand_pattern(f, src_pattern)
+        if not paths:
+            raise ReleaseError(f"{key}: matches nothing in the source")
+        for src_path in paths:
+            old = read_field(f, src_path, attr) if src_path in f else MISSING
+            if src_path not in f and attr is not None:
+                raise ReleaseError(f"{key}: {src_path} does not exist")
+            if old is MISSING and not field.get('create'):
+                raise ReleaseError(f"{join_key(src_path, attr)} does not exist in the source (create: true to add)")
+            if 'expect_old' in field and not same_value(_plain(old), _plain(field['expect_old'])):
+                raise ReleaseError(f"{join_key(src_path, attr)}: expected {field['expect_old']!r}, found {old!r}")
+            if 'append' in field:
+                if not isinstance(old, str):
+                    raise ReleaseError(f"{join_key(src_path, attr)}: append needs a string, found {old!r}")
+                new = old + field['append']
+            elif 'replace' in field:
+                if not isinstance(old, str) or old.count(field['replace']['old']) != 1:
+                    raise ReleaseError(f"{join_key(src_path, attr)}: {field['replace']['old']!r} must occur exactly "
+                                       f"once in {old!r}")
+                new = old.replace(field['replace']['old'], field['replace']['new'])
+            else:
+                new = field['value']
+            if isinstance(old, list) and isinstance(new, str):
+                new = [new]
+            changed = not same_value(_plain(old), _plain(new))
+            dst_path = plan.to_dst(src_path)
+            plan.sets.append(dict(id=key, key=join_key(dst_path, attr), path=dst_path, attr=attr, old=old, new=new,
+                                  create=bool(field.get('create')), source=field['source'], changed=changed))
+            snap_key = ('A', src_path, attr) if attr is not None else ('D', src_path)
+            plan.allow(snap_key, key)
+            if src_path == '/identifier':
+                plan.identifier = new
+    if plan.identifier is None:
+        plan.identifier = read_field(f, '/identifier', None)
+
+
+def run_precondition_checks(f, plan, entry):
+    """Checks on the source, before anything is written (also in --dry_run)."""
+    checks = entry.get('checks', {})
+    if 'flavell_nrrd' in checks:
+        plan.checks['flavell_nrrd'] = check_flavell_nrrd(f, entry, checks['flavell_nrrd'])
+    for key in ('/session_start_time', '/timestamps_reference_time'):
+        for s in plan.sets:
+            if s['key'] == key:
+                datetime.datetime.fromisoformat(s['new'])  # must parse, with a time zone
+                if datetime.datetime.fromisoformat(s['new']).utcoffset() is None:
+                    raise ReleaseError(f"{key} {s['new']} has no time zone")
+
+
+def make_plan(f, name, entry, spec):
+    plan = Plan(name)
+    rate = resolve_lab_rate(spec, entry['lab'])
+    plan_structure(f, plan, entry, rate)
+    plan_sets(f, plan, entry)
+    run_precondition_checks(f, plan, entry)
+    return plan
+
+
+def print_plan(plan, entry, out_path):
+    log(f"PLAN {plan.name}: {entry['source']} -> {out_path}")
+    print(f"  identifier: {plan.identifier!r}")
+    for s in plan.structure:
+        if s['op'] == 'timestamps_to_rate':
+            continue
+        print(f"  {s['op']:<8} {s['path']}" + (f"  {s.get('old', '')} -> {s['new']}" if 'new' in s else '')
+              + f"\n           source: {s['source']}")
+    if plan.converted:
+        conv = [s for s in plan.structure if s['op'] == 'timestamps_to_rate']
+        starts = sorted({(s['first'], s['n']) for s in conv})
+        print(f"  timestamps_to_rate: {len(conv)} series ({conv[0]['path']} ...), volumes "
+              f"{', '.join(f'{a}..{a + n - 1}' for a, n in starts)} -> rate {conv[0]['rate']} Hz")
+    groups = OrderedDict()
+    for s in plan.sets:
+        groups.setdefault(s['id'], []).append(s)
+    for key, rows in groups.items():
+        changed = [r for r in rows if r['changed']]
+        tag = 'set' if changed else 'ok'
+        r = changed[0] if changed else rows[0]
+        count = f" (x{len(rows)}, {len(changed)} changed)" if len(rows) > 1 else ''
+        print(f"  {tag:<8} {key}{count}\n           {preview(r['old'])}\n        -> {preview(r['new'])}"
+              f"\n           source: {r['source'][:150]}")
+    for name, result in plan.checks.items():
+        print(f"  check    {name}: {result}")
+
+
+# ---------------------------------------------------------------------------------------------- lab-specific checks
+
+def check_flavell_nrrd(f, entry, spec_check):
+    """The voxel size, recording name, start time and missing volumes, derived as the fixed converter does."""
+    from wbfm.utils.nwb.convert_flavell_data import (find_min_max_timepoint, flavell_recording_name,
+                                                      flavell_session_start_time, missing_flavell_frames,
+                                                      read_flavell_grid_spacing)
+    base = spec_check['nrrd_dir']
+    grid = read_flavell_grid_spacing(base)
+    want = entry['set']['/general/optophysiology/CalciumImVol/grid_spacing']['value']
+    if not np.allclose(grid, want, rtol=0, atol=1e-6):
+        raise ReleaseError(f"NRRD voxel size {grid} in {base} differs from the spec {want}")
+    name = flavell_recording_name(base)
+    if name != spec_check['recording_name']:
+        raise ReleaseError(f"Recording name {name!r} in {base} differs from the spec {spec_check['recording_name']!r}")
+    start = flavell_session_start_time(name).isoformat()
+    if start != entry['set']['/session_start_time']['value']:
+        raise ReleaseError(f"Start time {start} from {name} differs from the spec")
+    bounds = [find_min_max_timepoint(base, 1, False), find_min_max_timepoint(base, 2, False),
+              find_min_max_timepoint(base, segmentation=True)]
+    first, end = min(b[0] for b in bounds), max(b[1] for b in bounds) + 1
+    n_vol = f['acquisition/CalciumImageSeries/data'].shape[0]
+    if end - first != n_vol:
+        raise ReleaseError(f"NRRD volumes {first}..{end - 1} do not match the {n_vol} NWB volumes")
+    missing = {'red': missing_flavell_frames(base, first, end, 2),
+               'green': missing_flavell_frames(base, first, end, 1),
+               'segmentation': missing_flavell_frames(base, first, end, segmentation=True)}
+    if missing != {k: list(spec_check['missing_volumes'][k]) for k in missing}:
+        raise ReleaseError(f"Missing volumes from the NRRD files {missing} differ from the spec "
+                           f"{spec_check['missing_volumes']}")
+    # The comments state these lists, in the converter's words
+    for key, kinds in (('/acquisition/CalciumImageSeries@comments', ('red', 'green')),
+                       ('/processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments', ('segmentation',))):
+        text = entry['set'][key]['value']
+        for k in kinds:
+            if f"Volumes (0-based) with no {k} source file, written as zeros: {missing[k]}." not in text:
+                raise ReleaseError(f"{key} does not list the missing {k} volumes {missing[k]}")
+    return dict(grid_spacing=list(grid), recording_name=name, nrrd_volumes=[first, end - 1], missing=missing)
+
+
+def check_zero_volumes(f, spec_check):
+    """Volumes without a source file must be all zero in the copy (the converter zero-filled them)."""
+    missing = spec_check['missing_volumes']
+    image = f['acquisition/CalciumImageSeries/data']
+    seg = f['processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data']
+    bad = []
+    for channel, idx in (('red', 0), ('green', 1)):
+        bad += [(channel, t) for t in missing[channel] if np.any(image[t, ..., idx])]
+    bad += [('segmentation', t) for t in missing['segmentation'] if np.any(seg[t])]
+    if bad:
+        raise ReleaseError(f"Volumes listed as missing are not all zero: {bad}")
+    return {k: len(v) for k, v in missing.items()}
+
+
+def check_rates(f, rate):
+    found = {}
+
+    def visit(name, obj):
+        if 'rate' in obj.attrs:
+            found['/' + name] = float(obj.attrs['rate'])
+    f.visititems(visit)
+    bad = {k: v for k, v in found.items() if not np.isclose(v, rate, rtol=0, atol=1e-9)}
+    if bad:
+        raise ReleaseError(f"Rates differ from {rate} Hz: {bad}")
+    return f"{len(found)} rate attributes, all {rate} Hz"
+
+
+def check_centroids_in_grid(f, spec_check):
+    shape = f[spec_check['image']].shape[1:4]
+    pts = np.concatenate([f[p]['data'][()] for p in expand_pattern(f, spec_check['series'])])
+    pts = pts[np.all(np.isfinite(pts), axis=1)]
+    inside = np.all((pts >= -0.5) & (pts <= np.asarray(shape) - 0.5), axis=1)
+    frac = float(inside.mean()) if len(pts) else 1.0
+    if frac < spec_check['min_fraction']:
+        raise ReleaseError(f"Only {frac:.6f} of the centroids lie in the voxel grid {shape}: not voxel indices?")
+    return f"{int(inside.sum())}/{len(pts)} finite centroids inside the voxel grid {tuple(shape)}"
+
+
+def check_links_resolve(f):
+    dangling = []
+
+    def walk(group, path):
+        for name in group:
+            child = f"{path.rstrip('/')}/{name}"
+            link = group.get(name, getlink=True)
+            if isinstance(link, h5py.SoftLink):
+                if link.path not in f:
+                    dangling.append((child, link.path))
+                continue
+            obj = group.get(name)
+            if isinstance(obj, h5py.Group):
+                walk(obj, child)
+    walk(f, '/')
+    if dangling:
+        raise ReleaseError(f"Dangling soft links: {dangling}")
+    return 'all soft links resolve'
+
+
+def remaining_timestamps(f):
+    left = []
+
+    def visit(name, obj):
+        if isinstance(obj, h5py.Dataset) and name.endswith('/timestamps'):
+            left.append('/' + name)
+    f.visititems(visit)
+    return left
+
+
+# ---------------------------------------------------------------------------------------------------------- patch
+
+def apply_plan(f, plan):
+    """Write the planned changes to an open (r+) copy, then read every set field back."""
+    for s in plan.structure:
+        if s['op'] == 'delete':
+            del f[s['path']]
+        elif s['op'] == 'move':
+            f.move(s['path'], s['new'])
+        elif s['op'] == 'link':
+            del f[s['path']]
+            f[s['path']] = h5py.SoftLink(s['new'])
+        elif s['op'] == 'timestamps_to_rate':
+            group = f[s['path']]
+            del group['timestamps']
+            # As pynwb writes a series with rate: a scalar float64 starting_time with attributes rate and unit
+            ds = group.create_dataset('starting_time', data=np.float64(s['first'] / s['rate']))
+            ds.attrs.create('rate', np.float64(s['rate']))
+            ds.attrs.create('unit', 'seconds', dtype=h5py.string_dtype())
+    for s in plan.sets:
+        if s['changed']:
+            write_field(f, s['path'], s['attr'], s['new'], create=s['create'])
+    for s in plan.sets:
+        got = read_field(f, s['path'], s['attr'])
+        if not same_value(_plain(got), _plain(s['new'])):
+            raise ReleaseError(f"{s['key']}: wrote {s['new']!r}, read back {got!r}")
+
+
+# --------------------------------------------------------------------------------------------------- byte identity
+
+def _digest_values(values):
+    return hashlib.sha256(repr(values).encode('utf-8')).hexdigest()
+
+
+def _chunk_offsets(ds):
+    offsets = []
+    try:
+        ds.id.chunk_iter(lambda info: offsets.append(tuple(info.chunk_offset)))
+    except AttributeError:  # h5py < 3.8: walk the chunk grid
+        import itertools
+        grid = [range(0, n, c) for n, c in zip(ds.shape, ds.chunks)]
+        for off in itertools.product(*grid):
+            try:
+                ds.id.read_direct_chunk(off)
+                offsets.append(off)
+            except (OSError, ValueError, KeyError):
+                pass  # not allocated
+    return sorted(offsets)
+
+
+def dataset_fingerprint(f, ds):
+    """dtype, shape, storage filters and the sha256 of the contents.
+
+    Chunked datasets are hashed chunk by chunk over the stored (compressed) bytes, in logical order: equal hashes
+    mean equal storage, which implies equal values. Others are hashed over their values, in blocks along axis 0.
+    """
+    dt = ds.dtype
+    meta = dict(dtype=dt.str if dt.kind != 'O' else repr(h5py.check_dtype(vlen=dt) or h5py.check_dtype(ref=dt)),
+                shape=ds.shape, chunks=ds.chunks, compression=ds.compression, opts=ds.compression_opts,
+                shuffle=ds.shuffle, fletcher32=ds.fletcher32, scaleoffset=ds.scaleoffset)
+    h = hashlib.sha256()
+    small = None
+    if h5py.check_dtype(ref=dt) is not None:
+        values = [f[r].name if r else None for r in np.asarray(ds[()]).ravel()]
+        h.update(repr(values).encode())
+    elif dt.kind == 'O' or h5py.check_string_dtype(dt) is not None:
+        values = to_python(ds[()])
+        h.update(repr(values).encode())
+        small = values
+    elif ds.chunks is not None:
+        for off in _chunk_offsets(ds):
+            mask, raw = ds.id.read_direct_chunk(off)
+            h.update(repr((off, mask, len(raw))).encode())
+            h.update(raw)
+    else:
+        if ds.ndim == 0 or ds.size <= 16:
+            small = to_python(ds[()])
+        if ds.ndim == 0:
+            h.update(np.asarray(ds[()]).tobytes())
+        else:
+            step = max(1, BLOCK // max(1, ds.dtype.itemsize * int(np.prod(ds.shape[1:]))))
+            for i in range(0, ds.shape[0], step):
+                h.update(np.ascontiguousarray(ds[i:i + step]).tobytes())
+    meta['sha256'] = h.hexdigest()
+    meta['preview'] = preview(small) if small is not None else f"array{ds.shape} {dt} sha256:{meta['sha256'][:12]}"
+    return meta
+
+
+def attr_fingerprint(f, attrs, name):
+    value = attrs[name]
+    dtype = attrs.get_id(name).dtype
+    if isinstance(value, h5py.Reference):
+        value = ('ref', f[value].name if value else None)
+    elif isinstance(value, np.ndarray) and h5py.check_dtype(ref=value.dtype) is not None:
+        value = ('ref', [f[r].name if r else None for r in value.ravel()])
+    else:
+        value = to_python(value)
+    dt = repr(h5py.check_string_dtype(dtype)) if h5py.check_string_dtype(dtype) else dtype.str
+    v = value.tolist() if isinstance(value, np.ndarray) else value
+    return dict(dtype=dt, sha256=_digest_values((dt, v)), preview=preview(value))
+
+
+def snapshot(f, to_src=lambda p: p):
+    """Fingerprint of every group, dataset, attribute and link, keyed in source space (to_src maps moved paths)."""
+    entries = {}
+
+    def add_attrs(obj, path):
+        for name in obj.attrs:
+            entries[('A', to_src(path), name)] = attr_fingerprint(f, obj.attrs, name)
+
+    def walk(group, path):
+        entries[('G', to_src(path))] = dict(sha256='group', preview='<group>')
+        add_attrs(group, path)
+        for name in group:
+            child = f"{path.rstrip('/')}/{name}"
+            link = group.get(name, getlink=True)
+            if isinstance(link, h5py.SoftLink):
+                entries[('L', to_src(child))] = dict(sha256=to_src(link.path), preview=f"-> {link.path}")
+            elif isinstance(link, h5py.ExternalLink):
+                entries[('L', to_src(child))] = dict(sha256=f"{link.filename}:{link.path}",
+                                                     preview=f"-> {link.filename}:{link.path}")
+            elif isinstance(group[name], h5py.Group):
+                walk(group[name], child)
+            else:
+                entries[('D', to_src(child))] = dataset_fingerprint(f, group[name])
+                add_attrs(group[name], child)
+
+    walk(f, '/')
+    return entries
+
+
+def _fp_equal(a, b):
+    keys = [k for k in a if k != 'preview']
+    return all(a.get(k) == b.get(k) for k in keys) and set(a) == set(b)
+
+
+def key_str(key):
+    kind, path = key[0], key[1]
+    return f"{path}@{key[2]}" if kind == 'A' else (f"{path} (link)" if kind == 'L' else path)
+
+
+def compare_snapshots(src, dst, plan):
+    """Changed entries inside the allowlist, and violations (changes outside it)."""
+    changed, violations = [], []
+    for key in sorted(set(src) | set(dst), key=lambda k: (k[1], k[0], k[2:])):
+        a, b = src.get(key), dst.get(key)
+        if a is not None and b is not None and _fp_equal(a, b):
+            continue
+        op_id = plan.allowed_by(key)
+        row = (key, a['preview'] if a else '<absent>', b['preview'] if b else '<absent>', op_id)
+        (changed if op_id is not None else violations).append(row)
+    return changed, violations
+
+
+def print_change_table(changed, plan):
+    """Changed paths as old -> new, grouped by the spec entry that allows them."""
+    groups = OrderedDict()
+    for row in changed:
+        groups.setdefault(row[3], []).append(row)
+    log(f"Changed paths ({len(changed)} entries, {len(groups)} spec entries):")
+    for op_id, rows in groups.items():
+        key, old, new, _ = rows[0]
+        more = f"  (+{len(rows) - 1} more)" if len(rows) > 1 else ''
+        moved = plan.to_dst(key[1])
+        where = key_str(key) + (f"  (now {moved})" if moved != key[1] else '')
+        print(f"  [{op_id}]{more}\n    {where}\n      {old}\n   -> {new}")
+
+
+# ---------------------------------------------------------------------------------------------------- read checks
+
+def pynwb_validate(path):
+    from pynwb import NWBHDF5IO, validate
+    with NWBHDF5IO(str(path), 'r', load_namespaces=True) as io:
+        io.read()
+        result = validate(io=io)
+    errors = result[0] if isinstance(result, tuple) else result
+    return sorted(str(e) for e in errors)
+
+
+def run_nwbinspector(path, limit=15):
+    try:
+        from nwbinspector import inspect_nwbfile
+    except ImportError:
+        return dict(installed=False)
+    counts = OrderedDict()
+    for msg in inspect_nwbfile(nwbfile_path=str(path), skip_validate=True):
+        key = f"{msg.importance.name} {msg.check_function_name}"
+        counts.setdefault(key, []).append(f"{msg.location}: {msg.message}")
+    for key, msgs in counts.items():
+        print(f"  nwbinspector {key} x{len(msgs)}: {msgs[0][:200]}")
+    return dict(installed=True, counts={k: len(v) for k, v in counts.items()},
+                examples={k: v[:3] for k, v in list(counts.items())[:limit]})
+
+
+def check_volume_index_readers(src, dst, series_paths):
+    """Both readers give the same volume indices for every converted series, before and after."""
+    from pynwb import NWBHDF5IO
+    from wbfm.utils.nwb.utils_nwb_export import _spatial_series_volume_index
+    from barlow_track.scripts.paper_scripts.revision.gt_positions import centroid_volume_index
+    if not series_paths:
+        return 'no series converted'
+    wbfm_index = {}
+    for label, path in (('src', src), ('dst', dst)):
+        with h5py.File(path, 'r') as f:
+            ids = {p: f[p].attrs['object_id'] for p in series_paths}
+            barlow = {p: centroid_volume_index(f[p]) for p in series_paths}
+        with NWBHDF5IO(str(path), 'r', load_namespaces=True) as io:
+            nwb = io.read()
+            wbfm = {}
+            for p in series_paths:
+                series = nwb.objects[_decode(ids[p])]
+                wbfm[p] = np.asarray(_spatial_series_volume_index(series, series.data.shape[0]))
+        wbfm_index[label] = (wbfm, barlow)
+    for p in series_paths:
+        ref = wbfm_index['src'][0][p]
+        for label, (wbfm, barlow) in wbfm_index.items():
+            for reader, got in (('wbfm', wbfm[p]), ('barlow_track', barlow[p])):
+                if not np.array_equal(np.asarray(got, dtype=float), np.asarray(ref, dtype=float)):
+                    raise ReleaseError(f"{p}: {reader} volume index of {label} differs from the source's")
+    return f"{len(series_paths)} series: same volume indices from both readers, before and after"
+
+
+def _shape(x):
+    return None if x is None else tuple(int(n) for n in x.shape)
+
+
+def load_with_wbfm(path):
+    from wbfm.utils.projects.finished_project_data import ProjectData
+    project = ProjectData.load_final_project_data_from_nwb(str(path), lazy_segmentation=True, load_traces=False)
+    try:
+        units = project.physical_unit_conversion
+        return dict(tracks=project.final_tracks, red=_shape(project.red_data),
+                    segmentation=_shape(getattr(project, 'segmentation', None)),
+                    raw_segmentation=_shape(getattr(project, 'raw_segmentation', None)),
+                    units=None if units is None else dict(
+                        volumes_per_second=float(units.volumes_per_second),
+                        um_per_pixel_xy=float(units.zimmer_fluroscence_um_per_pixel_xy),
+                        um_per_pixel_z=float(units.zimmer_um_per_pixel_z)))
+    finally:
+        io = getattr(project, '_nwb_io', None)
+        if io is not None:
+            io.close()
+
+
+def check_wbfm_load(src, dst):
+    """GT centroids, their volume index and segmentation IDs from wbfm's loader: copy == source."""
+    a, b = load_with_wbfm(src), load_with_wbfm(dst)
+    ta, tb = a['tracks'], b['tracks']
+    if ta is None or tb is None:
+        raise ReleaseError(f"wbfm loaded no tracks (source: {ta is not None}, copy: {tb is not None})")
+    if not np.array_equal(np.asarray(ta.index), np.asarray(tb.index)):
+        raise ReleaseError("wbfm: the volume index of the GT tracks differs")
+    if list(ta.columns) != list(tb.columns):
+        raise ReleaseError("wbfm: the GT track columns differ")
+    if not ta.equals(tb):
+        raise ReleaseError("wbfm: the GT centroids or segmentation IDs differ")
+    for k in ('red', 'segmentation', 'raw_segmentation'):
+        if a[k] != b[k]:
+            raise ReleaseError(f"wbfm: {k} shape {a[k]} -> {b[k]}")
+    fields = sorted({c[1] for c in ta.columns})
+    return dict(volumes=[int(ta.index.min()), int(ta.index.max())], n_volumes=len(ta), n_neurons=len({c[0] for c in ta.columns}),
+                fields=fields, red=a['red'], raw_segmentation=a['raw_segmentation'],
+                units_source=a['units'], units_release=b['units'])
+
+
+# --------------------------------------------------------------------------------------------------- provenance
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as fh:
+        for block in iter(lambda: fh.read(BLOCK), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def copy_with_sha256(src, dst):
+    """Copy src to dst; returns the sha256 of the bytes copied."""
+    h = hashlib.sha256()
+    with open(src, 'rb') as fi, open(dst, 'wb') as fo:
+        for block in iter(lambda: fi.read(BLOCK), b''):
+            h.update(block)
+            fo.write(block)
+    return h.hexdigest()
+
+
+def git_revision(path):
+    path = Path(path)
+    try:
+        commit = subprocess.run(['git', '-C', str(path), 'rev-parse', 'HEAD'], capture_output=True, text=True,
+                                check=True).stdout.strip()
+        dirty = subprocess.run(['git', '-C', str(path), 'status', '--porcelain', '--untracked-files=no'],
+                               capture_output=True, text=True, check=True).stdout.strip()
+        top = subprocess.run(['git', '-C', str(path), 'rev-parse', '--show-toplevel'], capture_output=True, text=True,
+                             check=True).stdout.strip()
+        return dict(path=top, commit=commit, modified_tracked_files=bool(dirty))
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return dict(path=str(path), commit=None)
+
+
+def code_revisions():
+    import wbfm
+    return dict(barlow_track=git_revision(REPO_ROOT), wbfm=git_revision(Path(wbfm.__file__).resolve().parent))
+
+
+def require_fixed_wbfm():
+    """The release must be verified with the corrected NWB reader (wbfm PR #1184)."""
+    import wbfm
+    from wbfm.utils.nwb import utils_nwb_export
+    if not hasattr(utils_nwb_export, '_spatial_series_volume_index'):
+        raise ReleaseError(f"wbfm at {wbfm.__file__} lacks the corrected NWB reader (wbfm PR #1184); put that "
+                           f"checkout first on PYTHONPATH")
+    return wbfm.__file__
+
+
+def json_default(o):
+    if isinstance(o, (np.integer, np.floating)):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if o is MISSING:
+        return None
+    return str(o)
+
+
+def write_json(path, data):
+    tmp = Path(str(path) + '.tmp')
+    with open(tmp, 'w') as fh:
+        json.dump(data, fh, indent=1, default=json_default)
+    os.replace(tmp, path)
+
+
+def rebuild_manifest(out_dir, spec_path):
+    """release_manifest.json from the per-file manifests in out_dir; identifiers must be unique."""
+    files = OrderedDict()
+    for p in sorted(Path(out_dir).glob('*.manifest.json')):
+        with open(p) as fh:
+            entry = json.load(fh)
+        files[entry['name']] = entry
+    ids = {}
+    for name, entry in files.items():
+        if entry['identifier'] in ids:
+            raise ReleaseError(f"Identifier {entry['identifier']!r} of {name} also in {ids[entry['identifier']]}")
+        ids[entry['identifier']] = name
+    manifest = dict(created=datetime.datetime.now().astimezone().isoformat(), spec=str(spec_path),
+                    identifiers_unique=True, files=files)
+    write_json(Path(out_dir) / MANIFEST_NAME, manifest)
+    return manifest
+
+
+# ---------------------------------------------------------------------------------------------------------- driver
+
+def check_out_dir(out_dir, spec):
+    out = Path(out_dir).resolve()
+    for name, entry in spec['files'].items():
+        src = Path(entry['source']).resolve()
+        if out == src.parent:
+            raise ReleaseError(f"--out_dir {out} is the source directory of {name}; choose a separate release dir")
+        if (out / entry['release_name']).resolve() == src:
+            raise ReleaseError(f"{name}: the release path would overwrite the source")
+
+
+def check_unique_identifiers(plans_or_ids):
+    seen = {}
+    for name, ident in plans_or_ids.items():
+        if ident in seen:
+            raise ReleaseError(f"Identifier {ident!r} used by both {seen[ident]} and {name}")
+        seen[ident] = name
+
+
+def expected_identifier(entry):
+    field = entry['set'].get('/identifier')
+    if field is not None:
+        return resolve_field('/identifier', field)['value']
+    with h5py.File(entry['source'], 'r') as f:
+        return read_field(f, '/identifier', None)
+
+
+def release_one(name, entry, spec, out_dir, dry_run=False, skip_copy_if_identical=False, run_wbfm=True,
+                run_inspector=True):
+    src = Path(entry['source'])
+    final = Path(out_dir) / entry['release_name']
+    work = Path(str(final) + PARTIAL_SUFFIX)
+    t0 = time.time()
+    with h5py.File(src, 'r') as f:
+        plan = make_plan(f, name, entry, spec)
+    print_plan(plan, entry, final)
+    if dry_run:
+        return dict(name=name, plan=plan)
+
+    # ---- copy
+    src_sha = None
+    reuse = None
+    if skip_copy_if_identical:
+        for candidate in (final, work):
+            if candidate.exists() and candidate.stat().st_size == src.stat().st_size:
+                src_sha = src_sha or sha256_file(src)
+                if sha256_file(candidate) == src_sha:
+                    reuse = candidate
+                    break
+    if reuse is None and final.exists():
+        raise ReleaseError(f"{final} exists; remove it to rebuild (or --skip_copy_if_identical to reuse an "
+                           f"unpatched copy)")
+    if reuse is not None:
+        log(f"{name}: {reuse} is byte-identical to the source; skipping the copy")
+        if reuse != work:
+            os.replace(reuse, work)
+    else:
+        log(f"{name}: copying {src} ({src.stat().st_size / 2 ** 30:.2f} GiB)")
+        src_sha = copy_with_sha256(src, work)
+
+    # ---- patch
+    log(f"{name}: patching")
+    with h5py.File(work, 'r+') as f:
+        apply_plan(f, plan)
+
+    # ---- verify
+    result = verify_release(src, work, plan, entry, spec, run_wbfm=run_wbfm, run_inspector=run_inspector)
+    release_sha = sha256_file(work)
+    os.replace(work, final)
+    manifest = OrderedDict(
+        name=name, source=str(src), source_sha256=src_sha, source_bytes=src.stat().st_size,
+        release=str(final.resolve()), release_sha256=release_sha, release_bytes=final.stat().st_size,
+        identifier=plan.identifier, lab=entry['lab'], notes=entry.get('notes'),
+        patched_fields=[dict(key=s['key'], old=_plain(s['old']), new=_plain(s['new']), source=s['source'])
+                        for s in plan.sets if s['changed']],
+        already_correct=[dict(key=s['key'], value=_plain(s['new']), source=s['source'])
+                         for s in plan.sets if not s['changed']],
+        structure=[{k: v for k, v in s.items() if k not in ('first', 'n')} for s in plan.structure
+                   if s['op'] != 'timestamps_to_rate'],
+        converted_series=[dict(path=s['path'], volumes=[s['first'], s['first'] + s['n'] - 1], rate_hz=s['rate'],
+                               starting_time=s['first'] / s['rate'], source=s['source'])
+                          for s in plan.structure if s['op'] == 'timestamps_to_rate'],
+        verification=result, code=code_revisions(), spec=str(SPEC_PATH),
+        finished=datetime.datetime.now().astimezone().isoformat(), seconds=round(time.time() - t0, 1))
+    write_json(Path(out_dir) / f"{entry['release_name']}.manifest.json", manifest)
+    log(f"{name}: released {final} ({time.time() - t0:.0f} s)")
+    return manifest
+
+
+def verify_release(src, dst, plan, entry, spec, run_wbfm=True, run_inspector=True):
+    log(f"{plan.name}: verifying byte identity outside the allowlist")
+    with h5py.File(src, 'r') as fs:
+        snap_src = snapshot(fs)
+    with h5py.File(dst, 'r') as fd:
+        snap_dst = snapshot(fd, to_src=plan.to_src)
+    changed, violations = compare_snapshots(snap_src, snap_dst, plan)
+    print_change_table(changed, plan)
+    if violations:
+        for key, old, new, _ in violations[:50]:
+            print(f"  VIOLATION {key_str(key)}: {old} -> {new}")
+        raise ReleaseError(f"{plan.name}: {len(violations)} entries outside the allowlist differ from the source")
+    n_data = sum(1 for k in snap_src if k[0] == 'D')
+    result = OrderedDict(byte_identity=dict(datasets_compared=n_data, entries_compared=len(snap_src),
+                                            changed_entries=len(changed), violations=0))
+    log(f"{plan.name}: {len(snap_src)} entries ({n_data} datasets) compared; {len(changed)} changed, all allowlisted")
+
+    with h5py.File(dst, 'r') as f:
+        checks = entry.get('checks', {})
+        result['checks'] = OrderedDict(plan.checks)
+        if checks.get('rates'):
+            result['checks']['rates'] = check_rates(f, resolve_lab_rate(spec, entry['lab']))
+        if 'centroids_in_voxel_grid' in checks:
+            result['checks']['centroids_in_voxel_grid'] = check_centroids_in_grid(f, checks['centroids_in_voxel_grid'])
+        if 'flavell_nrrd' in checks:
+            result['checks']['zero_volumes'] = check_zero_volumes(f, checks['flavell_nrrd'])
+        result['checks']['links'] = check_links_resolve(f)
+        result['checks']['identifier'] = read_field(f, '/identifier', None)
+        if result['checks']['identifier'] != plan.identifier:
+            raise ReleaseError(f"identifier {result['checks']['identifier']!r} != planned {plan.identifier!r}")
+        result['remaining_explicit_timestamps'] = remaining_timestamps(f)
+    for k, v in result['checks'].items():
+        log(f"{plan.name}: check {k}: {v}")
+    if result['remaining_explicit_timestamps']:
+        log(f"{plan.name}: series still with explicit timestamps: {result['remaining_explicit_timestamps']}")
+
+    result['volume_index_readers'] = check_volume_index_readers(src, dst, plan.converted)
+    log(f"{plan.name}: {result['volume_index_readers']}")
+
+    log(f"{plan.name}: pynwb validation")
+    err_src, err_dst = pynwb_validate(src), pynwb_validate(dst)
+    new_errors = sorted(set(err_dst) - set(err_src))
+    result['pynwb_validation'] = dict(errors_release=err_dst, errors_source=err_src, new_errors=new_errors)
+    log(f"{plan.name}: pynwb validator: {len(err_dst)} errors in the release ({len(err_src)} in the source)")
+    for e in err_dst[:10]:
+        print(f"  pynwb: {e}")
+    if new_errors:
+        raise ReleaseError(f"{plan.name}: patching introduced pynwb validation errors: {new_errors}")
+
+    if run_inspector:
+        log(f"{plan.name}: nwbinspector (report only)")
+        result['nwbinspector'] = run_nwbinspector(dst)
+    if run_wbfm:
+        log(f"{plan.name}: loading source and release with wbfm's NWB loader")
+        result['wbfm_load'] = check_wbfm_load(src, dst)
+        log(f"{plan.name}: wbfm: {result['wbfm_load']}")
+    return result
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.split('\n\n')[0],
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--out_dir', required=True, help='Release directory (never a source directory)')
+    p.add_argument('--spec', default=str(SPEC_PATH), help='Release spec YAML (default: next to this script)')
+    p.add_argument('--only', nargs='+', default=None, help='Release only these spec names (default: all)')
+    p.add_argument('--dry_run', action='store_true', help='Print the planned changes per file; write nothing')
+    p.add_argument('--skip_copy_if_identical', action='store_true',
+                   help='Reuse an existing copy in --out_dir that is byte-identical to the source')
+    p.add_argument('--skip_wbfm_load', action='store_true', help=argparse.SUPPRESS)
+    p.add_argument('--skip_nwbinspector', action='store_true', help=argparse.SUPPRESS)
+    return p.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    spec = load_spec(args.spec)
+    names = list(spec['files'])
+    if args.only:
+        unknown = sorted(set(args.only) - set(names))
+        if unknown:
+            raise ReleaseError(f"Unknown names {unknown}; the spec has {names}")
+        names = [n for n in names if n in args.only]
+    check_out_dir(args.out_dir, spec)
+    wbfm_file = require_fixed_wbfm()
+    log(f"wbfm: {wbfm_file}")
+    check_unique_identifiers({n: expected_identifier(e) for n, e in spec['files'].items()})
+    if not args.dry_run:
+        Path(args.out_dir).mkdir(parents=True, exist_ok=True)
+    results = OrderedDict()
+    for name in names:
+        results[name] = release_one(name, spec['files'][name], spec, args.out_dir, dry_run=args.dry_run,
+                                    skip_copy_if_identical=args.skip_copy_if_identical,
+                                    run_wbfm=not args.skip_wbfm_load, run_inspector=not args.skip_nwbinspector)
+    if args.dry_run:
+        log(f"Dry run: {len(names)} files planned, nothing written")
+        return results
+    manifest = rebuild_manifest(args.out_dir, args.spec)
+    log(f"Manifest: {Path(args.out_dir) / MANIFEST_NAME} ({len(manifest['files'])} files, identifiers unique)")
+    return results
+
+
+if __name__ == '__main__':
+    main()

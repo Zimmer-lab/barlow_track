@@ -1,0 +1,487 @@
+# Release spec for finalize_nwb_release.py: what is patched in each release copy, to which value, and why.
+#
+# Only metadata is changed. Every patched field names its SOURCE (a citation or a file). Values given as
+# `value_from: module:NAME` are imported from the code that defines them (the fixed wbfm converters, PR #1184, or
+# barlow_track's leifer_units); when `value` is given as well, the two must agree, so the spec stays readable.
+#
+# Per file:
+#   source:       the NWB the paper's results were computed on (read only, never written)
+#   release_name: file name of the patched copy in --out_dir
+#   lab:          key into `labs` (volume rate used for the timestamp conversion and the rate check)
+#   structure:    structural metadata edits, applied first, in order:
+#                   delete {path}, move {from, to}, link {path, target} (replace a soft link),
+#                   timestamps_to_rate {series (glob), rate: lab} (explicit volume-index timestamps -> rate form)
+#   set:          '<hdf5 path>' (a dataset) or '<hdf5 path>@<attribute>' -> {value | value_from | append | replace,
+#                 source}; '*' matches one path segment; `create: true` allows a new dataset or attribute;
+#                 `expect_old` asserts the current value. Paths after a move are the new paths.
+#   checks:       preconditions and post-patch checks (see the script)
+#   notes:        copied into the manifest
+#
+# Anchors (&name / <<: *name) share the per-lab fields; each file overrides what differs.
+
+citations:
+  susoy2021: &susoy2021 >-
+    Susoy et al. 2021, Cell 184:5122, doi:10.1016/j.cell.2021.08.024
+  susoy2021_methods: &susoy2021_methods >-
+    Susoy et al. 2021 (Cell, doi:10.1016/j.cell.2021.08.024), STAR Methods: "system pixel size of 0.45 um";
+    "10 brain volumes per second, each volume consisting of 20 optical sections approximately 1.75 um apart"
+  atanas2023: &atanas2023 >-
+    Atanas et al. 2023, Cell: Flavell-lab whole-brain recordings at 1.7 volumes per second
+  nguyen2016: &nguyen2016 >-
+    Nguyen et al. 2016, PNAS, doi:10.1073/pnas.1507110112 and arXiv 1501.03463 Table 1: 4000 px/mm (0.25 um per
+    pixel) on the high-magnification camera, planes 1.5-1.6 um apart; barlow_track leifer_units.py
+  harvard_converter: &harvard_converter >-
+    wbfm/utils/nwb/convert_harvard_data.py as fixed in wbfm PR #1184 (what a fresh conversion writes)
+  flavell_converter: &flavell_converter >-
+    wbfm/utils/nwb/convert_flavell_data.py as fixed in wbfm PR #1184 (what a fresh conversion writes)
+  flavell_start: &flavell_start >-
+    Date in the recording name YYYY-MM-DD-NN at 00:00 America/New_York, the time of day being unknown
+    (convert_flavell_data.flavell_session_start_time, wbfm PR #1184)
+  flavell_missing: &flavell_missing >-
+    NRRD files present next to the NWB (NRRD_cropped/*_tXXXX_ch1|2.nrrd, img_roi_watershed/T.nrrd), found as
+    convert_flavell_data.missing_flavell_frames does (checks: flavell_nrrd); text as the fixed converter writes
+  nwb_names: &nwb_names >-
+    wbfm/utils/nwb/nwb_names.py SEGMENTATION_UNIT (wbfm PR #1184): each voxel holds the integer ID of its mask
+  unrecorded_optics: &unrecorded_optics >-
+    wbfm utils_nwb_export.unrecorded_optics_channel_metadata (wbfm PR #1184): the source data do not record
+    fluorophores or optics; the previous values were the Zimmer-lab setup (mScarlet / GFP-GCaMP, Chroma ET filters)
+    copied in by the exporter
+  volume_index_timestamps: &volume_index_timestamps >-
+    The centroid timestamps hold volume indices labelled as seconds; rewritten in the rate form the fixed wbfm
+    exporter writes (df_to_nwb_tracking(rate=...): starting_time = first volume / rate), which both readers map back
+    to the same volume indices
+
+labs:
+  samuel:
+    rate_hz: {value: 10.0, value_from: 'wbfm.utils.nwb.convert_harvard_data:HARVARD_VOLUMES_PER_SECOND',
+              source: *susoy2021_methods}
+  flavell:
+    rate_hz: {value: 1.7, value_from: 'wbfm.utils.nwb.convert_flavell_data:FLAVELL_VOLUMES_PER_SECOND',
+              source: *atanas2023}
+  leifer:
+    rate_hz: {value: 6.0, source: 'Nguyen et al. 2016, PNAS: 6 volumes/s (the rate already stored in the files)'}
+
+# ---------------------------------------------------------------------------------------------------------- shared
+
+samuel_structure: &samuel_structure
+  - {op: move, from: /general/optophysiology/CalciumImVol/mScarlet, to: /general/optophysiology/CalciumImVol/red,
+     source: *unrecorded_optics}
+  - {op: move, from: /general/optophysiology/CalciumImVol/GFP-GCaMP, to: /general/optophysiology/CalciumImVol/green,
+     source: *unrecorded_optics}
+  - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
+     source: *volume_index_timestamps}
+
+# The optical channels as the fixed converters write them when the optics are unknown (NaN wavelengths)
+unrecorded_optics_set: &unrecorded_optics_set
+  /general/optophysiology/CalciumImVol/red/excitation_lambda: {value: .nan, source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/red/emission_lambda: {value: .nan, source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/red/excitation_range: {value: [.nan, .nan], source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/red/emission_range: {value: [.nan, .nan], source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/green/excitation_lambda: {value: .nan, source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/green/emission_lambda: {value: .nan, source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/green/excitation_range: {value: [.nan, .nan], source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/green/emission_range: {value: [.nan, .nan], source: *unrecorded_optics}
+  /general/optophysiology/CalciumImVol/order_optical_channels/channels:
+    {value: ['red: wavelengths unknown', 'green: wavelengths unknown'], source: *unrecorded_optics}
+
+samuel_set: &samuel_set
+  <<: *unrecorded_optics_set
+  /session_start_time:
+    value: '2021-09-16T00:00:00-04:00'
+    value_from: 'wbfm.utils.nwb.convert_harvard_data:SUSOY_2021_PUBLICATION_DATE'
+    source: 'Publication date of Susoy et al. 2021 (2021-09-16, Boston EDT); the acquisition time is not recorded'
+  /timestamps_reference_time:
+    value: '2021-09-16T00:00:00-04:00'
+    value_from: 'wbfm.utils.nwb.convert_harvard_data:SUSOY_2021_PUBLICATION_DATE'
+    source: 'Same as session_start_time'
+  /general/lab: {value: Samuel lab, source: *harvard_converter}
+  /general/institution: {value: Harvard University, source: *harvard_converter}
+  /general/experimenter: {value: [unknown], source: *harvard_converter}
+  /general/related_publications: {value: ['Susoy et al. 2021, Cell, doi:10.1016/j.cell.2021.08.024'], create: true,
+                                  source: *susoy2021}
+  /general/subject/description: {value: unknown, expect_old: Tiny worm, source: *harvard_converter}
+  /general/devices/HarvardMicroscope@description:
+    value: >-
+      Microscope of the Samuel lab (Harvard University) used for these recordings, see Susoy et al. 2021 (Cell);
+      model and optics are not recorded in the source data
+    create: true
+    source: *harvard_converter
+  /general/optophysiology/CalciumImVol/grid_spacing:
+    value: [0.45, 0.45, 1.75]
+    value_from: 'wbfm.utils.nwb.convert_harvard_data:HARVARD_GRID_SPACING_XYZ_UM'
+    source: *susoy2021_methods
+  /general/optophysiology/CalciumImVol/red/description:
+    value: >-
+      Channel 0 of the source frames, used as the red (reference) channel; fluorophore, excitation and emission are
+      not recorded in the source data; the wavelengths are unknown and written as NaN
+    source: *unrecorded_optics
+  /general/optophysiology/CalciumImVol/green/description:
+    value: >-
+      Channel 1 of the source frames, used as the green (GCaMP) channel; fluorophore, excitation and emission are
+      not recorded in the source data; the wavelengths are unknown and written as NaN
+    source: *unrecorded_optics
+  /processing/CalciumActivity/NeuronCentroids/*/data@unit: {value: voxels, source: *harvard_converter}
+  /processing/CalciumActivity/NeuronCentroids/*/reference_frame:
+    {value: Voxel grid of CalciumImageSeries, source: *harvard_converter}
+  /processing/CalciumActivity/NeuronCentroids/*@description:
+    append: >-
+      , as voxel indices (x, y, z) of CalciumImageSeries; multiply by the CalciumImVol grid_spacing
+      (0.45, 0.45, 1.75 um) for micrometers
+    source: *harvard_converter
+  /processing/CalciumActivity/CalciumSeriesSegmentation/data@unit:
+    {value: label ID, value_from: 'wbfm.utils.nwb.nwb_names:SEGMENTATION_UNIT', source: *nwb_names}
+
+samuel_checks: &samuel_checks
+  rates: lab
+  centroids_in_voxel_grid: {series: /processing/CalciumActivity/NeuronCentroids/*,
+                            image: /acquisition/CalciumImageSeries/data, min_fraction: 0.9999}
+
+flavell_structure: &flavell_structure
+  - {op: delete, path: /general/optophysiology/ImagingPlane,
+     source: 'Unused placeholder ImagingPlane ("Dummy imaging plane", indicator GFP/RFP, 1 Hz); the fixed converter no longer writes it (wbfm febfdac7)'}
+  - {op: link, path: /general/optophysiology/CalciumImVol/device, target: /general/devices/FlavellMicroscope,
+     source: *flavell_converter}
+  - {op: link, path: /acquisition/CalciumImageSeries/device, target: /general/devices/FlavellMicroscope,
+     source: *flavell_converter}
+  - {op: link, path: /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/device,
+     target: /general/devices/FlavellMicroscope, source: *flavell_converter}
+  - {op: delete, path: /general/devices/Spinning disk confocal,
+     source: 'Zimmer-lab microscope (Zeiss Observer.Z1, Yokogawa CSU-X1) copied in by the old exporter; the fixed converter writes only the FlavellMicroscope device'}
+  - {op: move, from: /general/optophysiology/CalciumImVol/mScarlet, to: /general/optophysiology/CalciumImVol/red,
+     source: *unrecorded_optics}
+  - {op: move, from: /general/optophysiology/CalciumImVol/GFP-GCaMP, to: /general/optophysiology/CalciumImVol/green,
+     source: *unrecorded_optics}
+  - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
+     source: *volume_index_timestamps}
+
+flavell_set: &flavell_set
+  <<: *unrecorded_optics_set
+  /general/devices/FlavellMicroscope@description:
+    value: >-
+      Microscope of the Flavell lab (MIT) used for these recordings, see Atanas et al. 2023 (Cell); model and optics
+      are not recorded in the source data
+    create: true
+    source: *flavell_converter
+  /general/optophysiology/CalciumImVol/grid_spacing:
+    value: [0.54, 0.54, 0.54]
+    expect_old: [0.3, 0.3, 0.3]
+    source: "NRRD headers ('space directions') of NRRD_cropped/*_ch1, *_ch2 and img_roi_watershed/*, read with convert_flavell_data.read_flavell_grid_spacing (checks: flavell_nrrd)"
+  /general/optophysiology/CalciumImVol/red/description:
+    value: >-
+      Red channel (NRRD ch2), reference; fluorophore, excitation and emission are not recorded in the source data;
+      the wavelengths are unknown and written as NaN
+    source: *unrecorded_optics
+  /general/optophysiology/CalciumImVol/green/description:
+    value: >-
+      Green channel (NRRD ch1), GCaMP signal; fluorophore, excitation and emission are not recorded in the source
+      data; the wavelengths are unknown and written as NaN
+    source: *unrecorded_optics
+  /acquisition/CalciumImageSeries/starting_time@rate:
+    {value: 1.7, value_from: 'wbfm.utils.nwb.convert_flavell_data:FLAVELL_VOLUMES_PER_SECOND', source: *atanas2023}
+  /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/starting_time@rate:
+    {value: 1.7, value_from: 'wbfm.utils.nwb.convert_flavell_data:FLAVELL_VOLUMES_PER_SECOND', source: *atanas2023}
+  /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data@unit:
+    {value: label ID, value_from: 'wbfm.utils.nwb.nwb_names:SEGMENTATION_UNIT', source: *nwb_names}
+
+leifer_grid_spacing: &leifer_grid_spacing
+  value: [0.25, 0.25, 1.5]
+  value_from: 'barlow_track.scripts.project_reanalysis.leifer_units:LEIFER_XYZ_UM'
+  expect_old: [0.3226, 0.3226, 1.5]
+  source: *nguyen2016
+
+# ----------------------------------------------------------------------------------------------------------- files
+
+files:
+  # ---- Samuel lab (Susoy et al. 2021): the main exports, not thresholded_segmentation/
+  samuel_137:
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/samuel_data/137.nwb
+    release_name: samuel_137.nwb
+    lab: samuel
+    structure: *samuel_structure
+    set:
+      <<: *samuel_set
+      /identifier: {value: samuel_lab_137, source: *harvard_converter}
+      /session_description:
+        value: >-
+          Samuel lab recording 137 (Susoy et al. 2021, Cell), converted to NWB; session_start_time is the
+          publication date of Susoy et al. 2021 (2021-09-16), not the acquisition time, which the source file does
+          not record
+        source: *harvard_converter
+    checks: *samuel_checks
+  samuel_153:
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/samuel_data/153.nwb
+    release_name: samuel_153.nwb
+    lab: samuel
+    structure: *samuel_structure
+    set:
+      <<: *samuel_set
+      /identifier: {value: samuel_lab_153, source: *harvard_converter}
+      /session_description:
+        value: >-
+          Samuel lab recording 153 (Susoy et al. 2021, Cell), converted to NWB; session_start_time is the
+          publication date of Susoy et al. 2021 (2021-09-16), not the acquisition time, which the source file does
+          not record
+        source: *harvard_converter
+    checks: *samuel_checks
+  samuel_184-004:
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/samuel_data/184-004.nwb
+    release_name: samuel_184-004.nwb
+    lab: samuel
+    notes: >-
+      The 2026-12-02 export. The results used thresholded_segmentation/184-004.nwb, which has byte-identical images
+      and identical GT centroids and IDs; only its masks differ, and the Samuel scoring never reads masks.
+    structure: *samuel_structure
+    set:
+      <<: *samuel_set
+      /identifier: {value: samuel_lab_184-004, source: *harvard_converter}
+      /session_description:
+        value: >-
+          Samuel lab recording 184-004 (Susoy et al. 2021, Cell), converted to NWB; session_start_time is the
+          publication date of Susoy et al. 2021 (2021-09-16), not the acquisition time, which the source file does
+          not record
+        source: *harvard_converter
+    checks: *samuel_checks
+  samuel_185-005:
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/samuel_data/185-005.nwb
+    release_name: samuel_185-005.nwb
+    lab: samuel
+    structure: *samuel_structure
+    set:
+      <<: *samuel_set
+      /identifier: {value: samuel_lab_185-005, source: *harvard_converter}
+      /session_description:
+        value: >-
+          Samuel lab recording 185-005 (Susoy et al. 2021, Cell), converted to NWB; session_start_time is the
+          publication date of Susoy et al. 2021 (2021-09-16), not the acquisition time, which the source file does
+          not record
+        source: *harvard_converter
+    checks: *samuel_checks
+
+  # ---- Flavell lab (Atanas et al. 2023): the benchmark's files (run_trials_on_all_ground_truth.DATASETS)
+  flavell_2022-03-31-01:
+    # DATASETS["flavell"]
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/images_for_charlie/flavell_data.nwb
+    release_name: flavell_2022-03-31-01.nwb
+    lab: flavell
+    structure: *flavell_structure
+    set:
+      <<: *flavell_set
+      /identifier: {value: '2022-03-31-01', source: 'Recording name from 2022-03-31-01_inv_map.json (convert_flavell_data.flavell_recording_name)'}
+      /session_start_time: {value: '2022-03-31T00:00:00-04:00', source: *flavell_start}
+      /timestamps_reference_time: {value: '2022-03-31T00:00:00-04:00', source: *flavell_start}
+      /session_description:
+        value: "Flavell lab recording 2022-03-31-01 (Atanas et al. 2023, Cell), converted to NWB. session_start_time is the recording date from its name (2022-03-31-01); the time of day is unknown and set to 00:00 America/New_York."
+        source: *flavell_converter
+      /acquisition/CalciumImageSeries@comments:
+        value: "Calcium imaging data from Flavell lab; channel 0 = red (NRRD ch2), 1 = green (NRRD ch1). Volumes (0-based) with no red source file, written as zeros: []. Volumes (0-based) with no green source file, written as zeros: []."
+        source: *flavell_missing
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        value: "Segmentation masks for calcium imaging data from Flavell lab. Volumes (0-based) with no segmentation source file, written as zeros: []."
+        source: *flavell_missing
+    checks:
+      rates: lab
+      flavell_nrrd:
+        nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/images_for_charlie
+        recording_name: '2022-03-31-01'
+        missing_volumes:
+          red: []
+          green: []
+          segmentation: []
+
+  flavell_2022-03-16-03:
+    # DATASETS["flavell_2022031603"]
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-16-03/flavell_data.nwb
+    release_name: flavell_2022-03-16-03.nwb
+    lab: flavell
+    structure: *flavell_structure
+    set:
+      <<: *flavell_set
+      /identifier: {value: '2022-03-16-03', source: 'Recording name from 2022-03-16-03_inv_map.json (convert_flavell_data.flavell_recording_name)'}
+      /session_start_time: {value: '2022-03-16T00:00:00-04:00', source: *flavell_start}
+      /timestamps_reference_time: {value: '2022-03-16T00:00:00-04:00', source: *flavell_start}
+      /session_description:
+        value: "Flavell lab recording 2022-03-16-03 (Atanas et al. 2023, Cell), converted to NWB. session_start_time is the recording date from its name (2022-03-16-03); the time of day is unknown and set to 00:00 America/New_York."
+        source: *flavell_converter
+      /acquisition/CalciumImageSeries@comments:
+        value: "Calcium imaging data from Flavell lab; channel 0 = red (NRRD ch2), 1 = green (NRRD ch1). Volumes (0-based) with no red source file, written as zeros: []. Volumes (0-based) with no green source file, written as zeros: []."
+        source: *flavell_missing
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        value: "Segmentation masks for calcium imaging data from Flavell lab. Volumes (0-based) with no segmentation source file, written as zeros: []."
+        source: *flavell_missing
+    checks:
+      rates: lab
+      flavell_nrrd:
+        nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-16-03
+        recording_name: '2022-03-16-03'
+        missing_volumes:
+          red: []
+          green: []
+          segmentation: []
+
+  flavell_2022-03-24-02:
+    # DATASETS["flavell_2022032402"]
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-24-02/flavell_data.nwb
+    release_name: flavell_2022-03-24-02.nwb
+    lab: flavell
+    structure: *flavell_structure
+    set:
+      <<: *flavell_set
+      /identifier: {value: '2022-03-24-02', source: 'Recording name from 2022-03-24-02_inv_map.json (convert_flavell_data.flavell_recording_name)'}
+      /session_start_time: {value: '2022-03-24T00:00:00-04:00', source: *flavell_start}
+      /timestamps_reference_time: {value: '2022-03-24T00:00:00-04:00', source: *flavell_start}
+      /session_description:
+        value: "Flavell lab recording 2022-03-24-02 (Atanas et al. 2023, Cell), converted to NWB. session_start_time is the recording date from its name (2022-03-24-02); the time of day is unknown and set to 00:00 America/New_York."
+        source: *flavell_converter
+      /acquisition/CalciumImageSeries@comments:
+        value: "Calcium imaging data from Flavell lab; channel 0 = red (NRRD ch2), 1 = green (NRRD ch1). Volumes (0-based) with no red source file, written as zeros: []. Volumes (0-based) with no green source file, written as zeros: [23, 183, 252, 265, 366, 367, 368, 390, 392, 395, 678, 679, 744, 745, 746, 1059, 1060, 1061, 1062]."
+        source: *flavell_missing
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        value: "Segmentation masks for calcium imaging data from Flavell lab. Volumes (0-based) with no segmentation source file, written as zeros: [23, 183, 252, 265, 366, 367, 368, 390, 392, 395, 678, 679, 744, 745, 746, 1059, 1060, 1061, 1062]."
+        source: *flavell_missing
+    checks:
+      rates: lab
+      flavell_nrrd:
+        nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-24-02
+        recording_name: '2022-03-24-02'
+        missing_volumes:
+          red: []
+          green: [23, 183, 252, 265, 366, 367, 368, 390, 392, 395, 678, 679, 744, 745, 746, 1059, 1060, 1061, 1062]
+          segmentation: [23, 183, 252, 265, 366, 367, 368, 390, 392, 395, 678, 679, 744, 745, 746, 1059, 1060, 1061, 1062]
+
+  flavell_2022-03-30-01:
+    # DATASETS["flavell_2022033001"]
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-01/flavell_data.nwb
+    release_name: flavell_2022-03-30-01.nwb
+    lab: flavell
+    structure: *flavell_structure
+    set:
+      <<: *flavell_set
+      /identifier: {value: '2022-03-30-01', source: 'Recording name from 2022-03-30-01_inv_map.json (convert_flavell_data.flavell_recording_name)'}
+      /session_start_time: {value: '2022-03-30T00:00:00-04:00', source: *flavell_start}
+      /timestamps_reference_time: {value: '2022-03-30T00:00:00-04:00', source: *flavell_start}
+      /session_description:
+        value: "Flavell lab recording 2022-03-30-01 (Atanas et al. 2023, Cell), converted to NWB. session_start_time is the recording date from its name (2022-03-30-01); the time of day is unknown and set to 00:00 America/New_York."
+        source: *flavell_converter
+      /acquisition/CalciumImageSeries@comments:
+        value: "Calcium imaging data from Flavell lab; channel 0 = red (NRRD ch2), 1 = green (NRRD ch1). Volumes (0-based) with no red source file, written as zeros: []. Volumes (0-based) with no green source file, written as zeros: [67, 78, 1190, 1191, 1192, 1193, 1196, 1197, 1198, 1199, 1214, 1215, 1216, 1217]."
+        source: *flavell_missing
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        value: "Segmentation masks for calcium imaging data from Flavell lab. Volumes (0-based) with no segmentation source file, written as zeros: [67, 78, 1190, 1191, 1192, 1193, 1196, 1197, 1198, 1199, 1214, 1215, 1216, 1217]."
+        source: *flavell_missing
+    checks:
+      rates: lab
+      flavell_nrrd:
+        nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-01
+        recording_name: '2022-03-30-01'
+        missing_volumes:
+          red: []
+          green: [67, 78, 1190, 1191, 1192, 1193, 1196, 1197, 1198, 1199, 1214, 1215, 1216, 1217]
+          segmentation: [67, 78, 1190, 1191, 1192, 1193, 1196, 1197, 1198, 1199, 1214, 1215, 1216, 1217]
+
+  flavell_2022-03-30-02:
+    # DATASETS["flavell_2022033002"]
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-02/flavell_data.nwb
+    release_name: flavell_2022-03-30-02.nwb
+    lab: flavell
+    structure: *flavell_structure
+    set:
+      <<: *flavell_set
+      /identifier: {value: '2022-03-30-02', source: 'Recording name from 2022-03-30-02_inv_map.json (convert_flavell_data.flavell_recording_name)'}
+      /session_start_time: {value: '2022-03-30T00:00:00-04:00', source: *flavell_start}
+      /timestamps_reference_time: {value: '2022-03-30T00:00:00-04:00', source: *flavell_start}
+      /session_description:
+        value: "Flavell lab recording 2022-03-30-02 (Atanas et al. 2023, Cell), converted to NWB. session_start_time is the recording date from its name (2022-03-30-02); the time of day is unknown and set to 00:00 America/New_York."
+        source: *flavell_converter
+      /acquisition/CalciumImageSeries@comments:
+        value: "Calcium imaging data from Flavell lab; channel 0 = red (NRRD ch2), 1 = green (NRRD ch1). Volumes (0-based) with no red source file, written as zeros: []. Volumes (0-based) with no green source file, written as zeros: [22, 171, 172, 173, 174, 375, 376, 466, 467, 468, 469, 484, 488, 496, 497, 501, 677, 772, 785, 788, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850, 851, 852, 853, 854, 855, 856, 857, 924, 925, 926, 927, 928, 929, 930, 1044, 1071, 1072, 1073, 1074, 1283, 1304, 1305, 1306, 1320]."
+        source: *flavell_missing
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@comments:
+        value: "Segmentation masks for calcium imaging data from Flavell lab. Volumes (0-based) with no segmentation source file, written as zeros: [22, 171, 172, 173, 174, 375, 376, 466, 467, 468, 469, 484, 488, 496, 497, 501, 677, 772, 785, 788, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850, 851, 852, 853, 854, 855, 856, 857, 924, 925, 926, 927, 928, 929, 930, 1044, 1071, 1072, 1073, 1074, 1283, 1304, 1305, 1306, 1320]."
+        source: *flavell_missing
+    checks:
+      rates: lab
+      flavell_nrrd:
+        nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-02
+        recording_name: '2022-03-30-02'
+        missing_volumes:
+          red: []
+          green: [22, 171, 172, 173, 174, 375, 376, 466, 467, 468, 469, 484, 488, 496, 497, 501, 677, 772, 785, 788, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850, 851, 852, 853, 854, 855, 856, 857, 924, 925, 926, 927, 928, 929, 930, 1044, 1071, 1072, 1073, 1074, 1283, 1304, 1305, 1306, 1320]
+          segmentation: [22, 171, 172, 173, 174, 375, 376, 466, 467, 468, 469, 484, 488, 496, 497, 501, 677, 772, 785, 788, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850, 851, 852, 853, 854, 855, 856, 857, 924, 925, 926, 927, 928, 929, 930, 1044, 1071, 1072, 1073, 1074, 1283, 1304, 1305, 1306, 1320]
+
+  # ---- Leifer lab (Nguyen et al. 2016, 2017)
+  leifer_NeRVE_Worm1:
+    # DATASETS["leifer"]: the 2025 export the GT-only Leifer scores were computed on
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/leifer_data/Leifer_NeRVE_Worm1.nwb
+    release_name: leifer_NeRVE_Worm1.nwb
+    lab: leifer
+    notes: >-
+      Identity left as exported (identifier NeRVE_Worm1; experimenter Haejun Han, lab 'Lu Lab', institution
+      'Georgia Tech', i.e. who made the 2025 export, not who recorded the data). Only session_start_time, which held
+      the 2025 conversion time, is replaced. The centroids are one tall series (118811 rows, track ID in 'control')
+      whose timestamps repeat per volume, so they stay explicit volume-index timestamps; its description says so.
+    structure: []
+    set:
+      /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
+      /session_start_time:
+        value: '2015-06-16T10:02:00-04:00'
+        source: >-
+          Recording name 20150616_1002_NLS_GC6_fluor_worm1 (leifer_data/Nguyen2017NeuronTracking/worm1), Princeton
+          local time (EDT); the 2025 export stored its conversion time (2025-08-04T09:01:03-04:00)
+      /timestamps_reference_time:
+        value: '2015-06-16T10:02:00-04:00'
+        source: 'Same as session_start_time'
+      /session_description:
+        append: >-
+          . session_start_time is the recording time from the recording name 20150616_1002_NLS_GC6_fluor_worm1
+          (Princeton local time); the date of the 2025 conversion was stored here before
+        source: 'Recording name in leifer_data/Nguyen2017NeuronTracking/worm1'
+      /processing/CalciumActivity/NeuronCentroids/CentroidSeries@description:
+        append: " Rows are (neuron, volume) pairs: timestamps hold the volume index (0-1535) of each row, not
+          seconds; the volume rate is 6 Hz."
+        source: 'This file: timestamps repeat within a volume and run 0..1535 (CalciumImageSeries has 1536 volumes)'
+    checks:
+      rates: lab
+  leifer_NeRVE_Worm1_reexport_A2:
+    # DATASETS["leifer_reexport"] (not in barlow_track_paper/leifer_data/)
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb
+    release_name: leifer_NeRVE_Worm1_reexport_A2.nwb
+    lab: leifer
+    notes: >-
+      Identity left as exported (identifier NeRVE_Worm1_reexport_A2, start 2015-06-16T10:02:00-04:00 from the
+      recording name, experimenter Nguyen / Leifer, Princeton). The GT matching cut-off (2.6 um) and pseudo-mask
+      radius (2.0 um) were converted to voxels with the old 0.3226 um xy size; their descriptions now give both the
+      voxel and the true micrometre values.
+    structure:
+      - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
+         source: *volume_index_timestamps}
+    set:
+      /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
+      /acquisition/CalciumImageSeries@description:
+        replace:
+          old: >-
+            grid_spacing (0.3226, 0.3226, 1.5) um as in the 2025 export; the z value is unverified (Nguyen 2016
+            PNAS: ~33 slices 1.5-1.6 um apart, 48-51 um deep)
+          new: >-
+            grid_spacing (0.25, 0.25, 1.5) um: 0.25 um per camera pixel (Nguyen et al. 2016, 4000 px/mm; the 2025
+            export had copied the Zimmer value 0.3226), z planes 1.5-1.6 um apart (Nguyen 2016 PNAS: ~33 slices,
+            48-51 um deep)
+        source: *nguyen2016
+      /processing/CalciumActivity/NeuronSegmentationID@description:
+        replace:
+          old: (centroid <= 2.6 um)
+          new: >-
+            (centroid distance <= 2.6 um computed with the former voxel size 0.3226 x 0.3226 x 1.5 um, i.e. 8.06
+            voxels in x and y and 1.73 planes in z; 2.0 um in x and y at the true 0.25 um per voxel)
+        source: 'barlow_track/scripts/scratch/leifer_export/export_leifer_nwb.py: match_gt(..., spacing=GRID_SPACING = (0.3226, 0.3226, 1.5)), --match_um 2.6'
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@description:
+        replace:
+          old: and to an ellipsoid of 2.0 um radius in x, y and z.
+          new: >-
+            and to an ellipsoid of radius 2.0 um in x, y and z computed with the former voxel size 0.3226 x 0.3226 x
+            1.5 um, i.e. 6.20 voxels in x and y and 1.33 planes in z (1.55 um in x and y at the true 0.25 um per
+            voxel).
+        source: 'barlow_track/scripts/scratch/leifer_export/export_leifer_nwb.py: pseudo_masks r_vox = radius_um / GRID_SPACING, --pseudo_radius_um 2.0'
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data@unit:
+        {value: label ID, value_from: 'wbfm.utils.nwb.nwb_names:SEGMENTATION_UNIT', source: *nwb_names}
+    checks:
+      rates: lab

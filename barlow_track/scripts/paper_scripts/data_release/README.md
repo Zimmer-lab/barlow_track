@@ -9,10 +9,11 @@ The BarlowTrack results were computed on NWB files from four labs. What is relea
 `finalize_nwb_release.py` copies each source to `--out_dir` and patches the copy with h5py, following `release_spec.yaml`. The spec lists every patched field with its value and its source, which is a citation or a file. Values defined in code are imported from that code and checked against the spec: the Samuel voxel size and rate, the Flavell rate and the segmentation unit come from the fixed wbfm converters (PR #1184), and the Leifer voxel size comes from `project_reanalysis/leifer_units.py`. Each copy is then verified:
 
 - **Byte identity.** Every dataset, attribute and link outside the allowlist of patched paths is identical to the source: same dtype, shape and filters, and the same sha256 of the stored chunks. The changed paths are printed as old → new.
+- **Planned values.** Every allowlisted path holds exactly what the plan says: set values, deleted paths and attributes, moves, links and the rate-form series. A plan that would leave a soft link pointing into a deleted or moved path is refused before anything is copied.
 - **pynwb.** The copy reads with pynwb and passes its validator with no errors the source does not have. nwbinspector also runs, but only to report.
 - **wbfm loader.** The copy loads with wbfm's NWB loader, and its volume index, GT centroids and segmentation IDs equal the source's.
 - **Both volume-index readers.** For every converted series, the wbfm reader and the barlow_track reader return the same volume indices as before.
-- **Per-lab checks.** The rates are checked for every lab. For Flavell, the NRRD voxel size and the missing volumes are checked, and the volumes listed as missing must be all zero. For Samuel, the centroids must fall within the voxel grid. Identifiers must be unique.
+- **Per-lab checks.** The rates are checked for every lab. For Flavell, the NRRD voxel size and the missing volumes are checked, and the volumes listed as missing must be all zero. For Samuel and Flavell, the centroids must fall within the voxel grid (also checked on the source in the dry run). Identifiers must be unique.
 
 Results go to `<release>.manifest.json` and `release_manifest.json`, which hold the source and release sha256s, the patched fields with their sources, the converted series, and the git revisions of barlow_track and wbfm.
 
@@ -30,7 +31,9 @@ $PY barlow_track/scripts/paper_scripts/data_release/finalize_nwb_release.py --ou
 OUT_DIR=REL sbatch barlow_track/scripts/paper_scripts/data_release/finalize_nwb_release.sbatch           # cluster, all files
 ```
 
-`--out_dir` is required and may never be a source directory. A finished release file is never overwritten; delete it to rebuild. `--skip_copy_if_identical` reuses a copy in `--out_dir` that is still byte-identical to its source, such as one left by an interrupted run. Several jobs with disjoint `--only` lists can share one `--out_dir`.
+`--out_dir` is required and may never be a source directory. The script imports everything the verification needs (pynwb, wbfm's `ProjectData` and NWB reader, barlow_track's `centroid_volume_index`) before it copies anything, so a stale checkout fails at once.
+
+**Reruns resume.** A finished release file is never overwritten. When a job dies part way, run the same command again: a file whose release copy and `<release>.manifest.json` both exist is skipped if it was made under the same spec entry and its sha256 still matches the manifest (this rehashes the file). Any other existing release file stops the run with a message naming the file: one without a manifest (the job died between the two), one made under another spec entry, or one whose sha256 differs. Delete that file and its manifest to rebuild it. An interrupted copy is left as `<release>.partial` and is copied again; `--skip_copy_if_identical` reuses it instead if it is still byte-identical to its source. Several jobs with disjoint `--only` lists can share one `--out_dir`.
 
 ## The Zimmer re-export
 
@@ -63,6 +66,7 @@ python "wbfm/scripts/postprocessing/4+export_as_nwb.py" with project_path=/path/
 
 What the patch changes, per lab (the dry run prints the exact old → new values):
 
+- **All Samuel and Flavell files**: the `scan_line_rate` attribute (2995.0) of the image and segmentation series is removed. It was a constant copied between the exporters, not a value from the data; the fixed converters no longer write it.
 - **Samuel**
   - Identity: `samuel_lab_<name>`, the Samuel lab and Harvard University, and the paper with its DOI.
   - Start time: the 2021-09-16 publication date, stated as such in the session description.
@@ -78,6 +82,7 @@ What the patch changes, per lab (the dry run prints the exact old → new values
   - The Zimmer device and the placeholder imaging plane are removed, the series now link the FlavellMicroscope device, and the optics are neutral.
   - Missing volumes are listed in the series comments, as the converter writes them; the zero-filled data and the dtype are unchanged.
   - Segmentation unit: `label ID`.
+  - Centroids: unit `voxels`, reference frame the voxel grid of CalciumImageSeries, and a description of the conversion to µm (they were `pixels`, `unknown` and `no description`).
   - Centroids are converted to rate form.
 - **Leifer**
   - Voxel size: 0.25 × 0.25 × 1.5 µm.

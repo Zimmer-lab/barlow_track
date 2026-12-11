@@ -10,6 +10,7 @@
 #   lab:          key into `labs` (volume rate used for the timestamp conversion and the rate check)
 #   structure:    structural metadata edits, applied first, in order:
 #                   delete {path}, move {from, to}, link {path, target} (replace a soft link),
+#                   delete_attr {path (glob), attr, expect_old} (remove exactly that attribute),
 #                   timestamps_to_rate {series (glob), rate: lab} (explicit volume-index timestamps -> rate form)
 #   set:          '<hdf5 path>' (a dataset) or '<hdf5 path>@<attribute>' -> {value | value_from | append | replace,
 #                 source}; '*' matches one path segment; `create: true` allows a new dataset or attribute;
@@ -46,6 +47,10 @@ citations:
     wbfm utils_nwb_export.unrecorded_optics_channel_metadata (wbfm PR #1184): the source data do not record
     fluorophores or optics; the previous values were the Zimmer-lab setup (mScarlet / GFP-GCaMP, Chroma ET filters)
     copied in by the exporter
+  scan_line_rate: &scan_line_rate >-
+    scan_line_rate 2995.0 is a constant copied between the wbfm exporters, not a value from the source data or a
+    publication; it is optional in the ndx-multichannel-volume schema, and the fixed converters no longer write it
+    (wbfm PR #1184)
   volume_index_timestamps: &volume_index_timestamps >-
     The centroid timestamps hold volume indices labelled as seconds; rewritten in the rate form the fixed wbfm
     exporter writes (df_to_nwb_tracking(rate=...): starting_time = first volume / rate), which both readers map back
@@ -64,6 +69,10 @@ labs:
 # ---------------------------------------------------------------------------------------------------------- shared
 
 samuel_structure: &samuel_structure
+  - {op: delete_attr, path: /acquisition/CalciumImageSeries, attr: scan_line_rate, expect_old: 2995.0,
+     source: *scan_line_rate}
+  - {op: delete_attr, path: /processing/CalciumActivity/CalciumSeriesSegmentation, attr: scan_line_rate,
+     expect_old: 2995.0, source: *scan_line_rate}
   - {op: move, from: /general/optophysiology/CalciumImVol/mScarlet, to: /general/optophysiology/CalciumImVol/red,
      source: *unrecorded_optics}
   - {op: move, from: /general/optophysiology/CalciumImVol/GFP-GCaMP, to: /general/optophysiology/CalciumImVol/green,
@@ -145,6 +154,10 @@ flavell_structure: &flavell_structure
      source: *flavell_converter}
   - {op: link, path: /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/device,
      target: /general/devices/FlavellMicroscope, source: *flavell_converter}
+  - {op: delete_attr, path: /acquisition/CalciumImageSeries, attr: scan_line_rate, expect_old: 2995.0,
+     source: *scan_line_rate}
+  - {op: delete_attr, path: /processing/CalciumActivity/CalciumSeriesSegmentationUntracked, attr: scan_line_rate,
+     expect_old: 2995.0, source: *scan_line_rate}
   - {op: delete, path: /general/devices/Spinning disk confocal,
      source: 'Zimmer-lab microscope (Zeiss Observer.Z1, Yokogawa CSU-X1) copied in by the old exporter; the fixed converter writes only the FlavellMicroscope device'}
   - {op: move, from: /general/optophysiology/CalciumImVol/mScarlet, to: /general/optophysiology/CalciumImVol/red,
@@ -153,6 +166,11 @@ flavell_structure: &flavell_structure
      source: *unrecorded_optics}
   - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
      source: *volume_index_timestamps}
+
+flavell_centroids_voxels: &flavell_centroids_voxels >-
+  These files: every finite centroid lies inside the (x, y, z) = 284 x 120 x 64 voxel grid of CalciumImageSeries,
+  which no other axis order fits (checks: centroids_in_voxel_grid); voxel size from the NRRD headers (checks:
+  flavell_nrrd)
 
 flavell_set: &flavell_set
   <<: *unrecorded_optics_set
@@ -182,6 +200,21 @@ flavell_set: &flavell_set
     {value: 1.7, value_from: 'wbfm.utils.nwb.convert_flavell_data:FLAVELL_VOLUMES_PER_SECOND', source: *atanas2023}
   /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data@unit:
     {value: label ID, value_from: 'wbfm.utils.nwb.nwb_names:SEGMENTATION_UNIT', source: *nwb_names}
+  /processing/CalciumActivity/NeuronCentroids/*/data@unit:
+    {value: voxels, expect_old: pixels, source: *flavell_centroids_voxels}
+  /processing/CalciumActivity/NeuronCentroids/*/reference_frame:
+    {value: Voxel grid of CalciumImageSeries, expect_old: unknown, source: *flavell_centroids_voxels}
+  /processing/CalciumActivity/NeuronCentroids/*@description:
+    value: >-
+      3D position of the neuron, as voxel indices (x, y, z) of CalciumImageSeries; multiply by the CalciumImVol
+      grid_spacing (0.54, 0.54, 0.54 um) for micrometers
+    expect_old: no description
+    source: *flavell_centroids_voxels
+
+flavell_checks_centroids: &flavell_checks_centroids
+  series: /processing/CalciumActivity/NeuronCentroids/*
+  image: /acquisition/CalciumImageSeries/data
+  min_fraction: 0.9999
 
 leifer_grid_spacing: &leifer_grid_spacing
   value: [0.25, 0.25, 1.5]
@@ -280,6 +313,7 @@ files:
         source: *flavell_missing
     checks:
       rates: lab
+      centroids_in_voxel_grid: *flavell_checks_centroids
       flavell_nrrd:
         nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/images_for_charlie
         recording_name: '2022-03-31-01'
@@ -310,6 +344,7 @@ files:
         source: *flavell_missing
     checks:
       rates: lab
+      centroids_in_voxel_grid: *flavell_checks_centroids
       flavell_nrrd:
         nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-16-03
         recording_name: '2022-03-16-03'
@@ -340,6 +375,7 @@ files:
         source: *flavell_missing
     checks:
       rates: lab
+      centroids_in_voxel_grid: *flavell_checks_centroids
       flavell_nrrd:
         nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-24-02
         recording_name: '2022-03-24-02'
@@ -370,6 +406,7 @@ files:
         source: *flavell_missing
     checks:
       rates: lab
+      centroids_in_voxel_grid: *flavell_checks_centroids
       flavell_nrrd:
         nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-01
         recording_name: '2022-03-30-01'
@@ -400,6 +437,7 @@ files:
         source: *flavell_missing
     checks:
       rates: lab
+      centroids_in_voxel_grid: *flavell_checks_centroids
       flavell_nrrd:
         nrrd_dir: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_paper/flavell_data/forCharlie_2/2022-03-30-02
         recording_name: '2022-03-30-02'

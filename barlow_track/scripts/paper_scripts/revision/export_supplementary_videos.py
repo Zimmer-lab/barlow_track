@@ -185,9 +185,11 @@ def nwb_source(rec, info, frames, stack):
                 xy_um=float(spacing[0]), z_um=float(spacing[2]))
     np.testing.assert_allclose(info['nwb_rate_hz'], VPS[rec['lab']])
     if rec['lab'] == 'samuel_184':
-        info.update(xy_um=None, scale_source='Native XY pixels in the reference-channel image',
-                    scale_note='The NWB gives 0.30 µm/px in XY, whereas the raw H5 pixel_scale is 1:1:4 '
-                               'and the reported z step is 1.75 µm. The displayed bar is 40 native XY pixels.',
+        # The thresholded-segmentation NWB says 0.30 um xy (an old converter default); the paper gives the scale
+        info.update(xy_um=0.45, z_um=1.75,
+                    scale_source='Susoy et al. 2021, STAR Methods: system pixel size 0.45 um, optical sections '
+                                 'approximately 1.75 um apart',
+                    scale_note='The thresholded-segmentation NWB grid_spacing (0.30 um xy) is wrong and not used.',
                     nwb_spacing_xyz=spacing.tolist())
 
     def read(t, check):
@@ -548,8 +550,6 @@ def export(lab, rec, cand, anal, output, t1_dir):
                 file=f'{lab}.mp4', debug_file=f'debug/{lab}_vectors.mp4', caption=caption+extra[family])
     if family == 'leifer':
         info['caption'] += ' The accuracy denominator is the number of reference clicks assigned to StarDist detections in that volume.'
-    if lab == 'samuel_184':
-        info['caption'] += ' The scale bar is in native image pixels because the lateral calibration is uncertain.'
     projections, rows, scores = collect(rec, frames, checks, info)
     empty = [t for t, pts in zip(frames, rows) if pts.empty]
     if empty:

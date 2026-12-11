@@ -476,7 +476,7 @@ files:
     release_name: leifer_NeRVE_Worm1_reexport_A2.nwb
     lab: leifer
     notes: >-
-      The file the paper's Leifer results use (with the filtered ground truth). Identifier NeRVE_Worm1_reexport_A2
+      The raw conversion: NeRVE segmentation and every click (the paper version is the _stardist_papergt entry). Identifier NeRVE_Worm1_reexport_A2
       kept; start time 10:02:00 (from the recording name) refined to the experiment log's 10:02:15. The experimenter (named from the publications' authors, not from the recording's files) becomes
       unknown; lab and publications are written as for the 2025 export. The GT matching cut-off (2.6 um) and pseudo-mask
       radius (2.0 um) were converted to voxels with the old 0.3226 um xy size; their descriptions now give both the
@@ -484,7 +484,7 @@ files:
     structure:
       - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
          source: *volume_index_timestamps}
-    set:
+    set: &leifer_a2_set
       /general/optophysiology/CalciumImVol/grid_spacing: *leifer_grid_spacing
       /general/experimenter: {value: ['Nguyen, Jeffrey P.', 'Linder, Ashley N.'], source: *leifer_experimenter}
       /general/lab: {value: Leifer lab, source: *zimmer_export}
@@ -495,10 +495,10 @@ files:
           old: re-exported from the raw .dat with NeRVE segmentation.
           new: >-
             re-exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper, from the raw .dat with
-            NeRVE segmentation. The paper's Leifer results use this file, scored against the paper's filtered ground
-            truth (manual clicks kept by the paper's rules; see Methods); the NeuronCentroids here are all manual
-            clicks, before filtering.
-        source: 'User decision 2026-12-11: release both Leifer files and state that the filtered version was used; Zimmer-lab re-export'
+            NeRVE segmentation. The paper's Leifer results use the same images with the paper's StarDist
+            segmentation and ground-truth rules, released as leifer_NeRVE_Worm1_reexport_A2_stardist_papergt.nwb; the
+            NeuronCentroids here are all manual clicks, before filtering.
+        source: 'User decision 2026-12-11: release both Leifer files (raw conversion and the paper version), each self-contained; Zimmer-lab re-export'
       /session_start_time:
         value: '2015-06-16T10:02:15-04:00'
         expect_old: '2015-06-16T10:02:00-04:00'
@@ -537,5 +537,102 @@ files:
         source: 'barlow_track/scripts/scratch/leifer_export/export_leifer_nwb.py: pseudo_masks r_vox = radius_um / GRID_SPACING, --pseudo_radius_um 2.0'
       /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data@unit:
         {value: label ID, value_from: 'wbfm.utils.nwb.nwb_names:SEGMENTATION_UNIT', source: *nwb_names}
+    checks:
+      rates: lab
+
+  leifer_NeRVE_Worm1_reexport_A2_stardist_papergt:
+    # The Leifer file the paper's numbers come from (benchmark label leifer_stardist_paper), built from the same raw
+    # source as leifer_NeRVE_Worm1_reexport_A2 (user decision 2026-12-11: both Leifer files, each self-contained, the
+    # images duplicated). Same metadata as A2; the segmentation is the paper's StarDist masks and the ground truth
+    # the paper's filtered one. Needs the GT rebuilt at 0.25 um (rebuild_leifer_gt_units.sbatch): filter_gt refuses
+    # status and GT files written before commit 6965af9.
+    source: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/leifer_reexport/Leifer_NeRVE_Worm1_reexport_A2.nwb
+    release_name: leifer_NeRVE_Worm1_reexport_A2_stardist_papergt.nwb
+    lab: leifer
+    notes: >-
+      A2 with the paper's StarDist segmentation (from the project the paper tracked) and the paper's ground truth: all
+      clicks kept as in A2, each click's status under the paper's rules in NeuronClickStatus, and the StarDist mask
+      of each assigned click in NeuronSegmentationID. PseudoMasks (A2's masks for clicks NeRVE missed) is deleted;
+      the images are byte-identical to A2's. The old segmentation's storage (~56 MiB) stays as unused space.
+    structure:
+      - {op: timestamps_to_rate, series: /processing/CalciumActivity/NeuronCentroids/*, rate: lab,
+         source: *volume_index_timestamps}
+      - op: delete
+        path: /processing/NeRVEExport/PseudoMasks
+        source: 'The pseudo masks are part of the NeRVE segmentation this file replaces'
+      - op: replace_segmentation
+        path: /processing/CalciumActivity/CalciumSeriesSegmentationUntracked/data
+        zarr: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/1-segmentation/masks.zarr
+        transpose: [0, 2, 3, 1]  # masks.zarr is (T, z, x, y); the NWB is (T, x, y, z)
+        source: >-
+          StarDist project the paper tracked (/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist), segmented from this file's red channel; the GT
+          project _papergt reads the same masks.zarr
+      - op: filter_gt
+        table: /processing/CalciumActivity/NeuronSegmentationID
+        centroids: /processing/CalciumActivity/NeuronCentroids
+        new_table: /processing/CalciumActivity/NeuronClickStatus
+        status: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/3-tracking/manual_annotation/variants/sd_paper_status.npz
+        gt_h5: /lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist_papergt/3-tracking/manual_annotation/gt_sd_paper.h5
+        require_commit: 6965af9
+        new_table_description: >-
+          Status of every manual click (NeuronCentroids) under the BarlowTrack paper's ground-truth rules (Methods;
+          barlow_track leifer_click_rules.py), per GT neuron (column) and volume (row; id = volume index). Codes: -1
+          no click. Kept clicks, the paper's ground truth: 0 assigned, alone in a StarDist mask (its label is in
+          NeuronSegmentationID); 2 shares its StarDist mask with another kept click; 3 outside every StarDist mask;
+          4 no StarDist object in the volume; 5 label not in the segmentation metadata. The paper scores 2 to 5 as
+          errors of every tracker. Excluded clicks: 1 another neuron's click within 1 um; 6 position screen, at or
+          beyond 30% of the way from the click's StarDist centroid to that centroid's nearest StarDist neighbour;
+          7 corrupted volume (78, 405, 945, 1516: no worm signal, a saturated stripe artifact). Distances use 0.25 x
+          0.25 x 1.5 um voxels.
+        source: 'barlow_track leifer_click_rules.py (status file) and tracks_to_project.py (the GT project the benchmark scores against)'
+    set:
+      <<: *leifer_a2_set
+      /identifier:
+        value: NeRVE_Worm1_reexport_A2_stardist_papergt
+        expect_old: NeRVE_Worm1_reexport_A2
+        source: 'Unique in the release; A2 keeps NeRVE_Worm1_reexport_A2'
+      /session_description:
+        replace:
+          old: re-exported from the raw .dat with NeRVE segmentation.
+          new: >-
+            re-exported by the Zimmer lab, University of Vienna, for the BarlowTrack paper, from the raw .dat, with
+            the paper's StarDist segmentation and ground truth: the version the paper's Leifer results use. The
+            images are identical to those of leifer_NeRVE_Worm1_reexport_A2.nwb, which holds Leifer's NeRVE
+            segmentation instead. NeuronCentroids holds all manual clicks, NeuronClickStatus each click's status
+            under the paper's rules (kept: codes 0 and 2 to 5), and NeuronSegmentationID the StarDist mask of each
+            assigned click (code 0).
+        source: 'User decision 2026-12-11: release both Leifer files, self-contained'
+      /processing/CalciumActivity@description:
+        value: >-
+          StarDist segmentation (every detection), manual GT clicks, their status under the BarlowTrack paper's
+          rules, and the StarDist mask of each assigned click
+        expect_old: NeRVE segmentation (every detection), pseudo masks and manual GT
+        source: 'This file'
+      /processing/CalciumActivity/CalciumSeriesSegmentationUntracked@description:
+        value: >-
+          Masks, (T, x, y, z) uint16: StarDist 3D segmentation of every volume of the red channel (wbfm pipeline,
+          model students_and_lukas_3d_zarr; postprocessing: objects 3 to 8 planes long, split using centroids at a
+          minimum separation of 4, dim slices removed, at most 180 objects). Label = StarDist mask ID within the
+          volume (not tracked across volumes). The BarlowTrack paper's Leifer results use these masks.
+        source: '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline/leifer_resegment/Leifer_NeRVE_Worm1_reexport_A2_stardist/1-segmentation/segment_config.yaml'
+      /processing/CalciumActivity/NeuronSegmentationID@description:
+        value: >-
+          StarDist mask label (CalciumSeriesSegmentationUntracked) of each GT neuron's click per volume, for the
+          clicks the BarlowTrack paper assigns (NeuronClickStatus 0: a kept click whose voxel lies in a StarDist mask
+          that no other kept click of the volume lies in); NaN otherwise. The paper's ground truth for this
+          recording (benchmark label leifer_stardist_paper): its accuracy is the fraction of kept clicks (codes 0
+          and 2 to 5) whose neuron a tracker assigns this label.
+        source: 'barlow_track leifer_click_rules.py, tracks_to_project.py'
+      /processing/NeRVEExport@description:
+        value: >-
+          Export bookkeeping. VolumeInfo: the .dat frames of each volume of the images (frame_map, start_frame,
+          n_frames, up_sweep); its NeRVE columns (segmentation_status, n_nerve_objects, n_labels_in_mask,
+          n_vox_out_of_window, n_pseudo_masks) describe the NeRVE segmentation of leifer_NeRVE_Worm1_reexport_A2.nwb,
+          not this file's StarDist masks.
+        expect_old: Export bookkeeping
+        source: 'This file'
+      /processing/CalciumActivity/NeuronCentroids/*@description:
+        append: ' Their status under the BarlowTrack paper''s rules is in NeuronClickStatus.'
+        source: 'This file'
     checks:
       rates: lab

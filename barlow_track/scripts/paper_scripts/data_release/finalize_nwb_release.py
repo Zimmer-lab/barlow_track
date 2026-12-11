@@ -6,6 +6,10 @@ Each source NWB in release_spec.yaml (next to this script) is copied to --out_di
 The spec lists every patched field with its value and its source (a citation or a file). Only metadata changes:
 identity, units, voxel size, rates, optics text, and the centroid time axis, which goes from explicit volume-index
 timestamps (labelled seconds) to the rate form the fixed wbfm exporter writes (starting_time = first volume / rate).
+The one exception is the second Leifer file, built from the same raw source as the first: its segmentation is
+replaced by the paper's StarDist masks (replace_segmentation) and its ground truth by the paper's filtered one
+(filter_gt: StarDist IDs of the assigned clicks plus a per-click status table); everything else, images included,
+is still verified byte-identical to the source.
 
 After patching, each copy is verified:
 - every dataset, attribute and link outside the allowlist of patched paths is byte-identical to the source: same
@@ -42,6 +46,7 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from collections import OrderedDict
 from pathlib import Path
 
@@ -312,6 +317,7 @@ class Plan:
         self.allow_prefix = []  # (path prefix in source space, op id)
         self.identifier = None
         self.checks = OrderedDict()  # name -> result
+        self.payload = {}     # op id -> arrays a data op writes (kept out of the manifest)
 
     def to_src(self, path):
         for old, new in reversed(self.moves):
@@ -406,6 +412,10 @@ def plan_structure(f, plan, entry, rate):
                 plan.converted.append(path)
                 plan.allow_prefix.append((path + '/timestamps', op_id))
                 plan.allow_prefix.append((path + '/starting_time', op_id))
+        elif kind == 'replace_segmentation':
+            plan_replace_segmentation(f, plan, op, op_id)
+        elif kind == 'filter_gt':
+            plan_filter_gt(f, plan, op, op_id)
         else:
             raise ReleaseError(f"Unknown structure op {kind!r}")
     check_planned_links(f, plan)
@@ -489,6 +499,9 @@ def run_precondition_checks(f, plan, entry):
         plan.checks['flavell_nrrd'] = check_flavell_nrrd(f, entry, checks['flavell_nrrd'])
     if 'centroids_in_voxel_grid' in checks:  # the data are not patched, so the source answers for the copy
         plan.checks['centroids_in_voxel_grid (source)'] = check_centroids_in_grid(f, checks['centroids_in_voxel_grid'])
+    in_masks = check_clicks_in_masks(f, plan, on_copy=False)
+    if in_masks is not None:
+        plan.checks['clicks_in_masks (zarr, every 25th volume)'] = in_masks
     for key in ('/session_start_time', '/timestamps_reference_time'):
         for s in plan.sets:
             if s['key'] == key:
@@ -699,6 +712,10 @@ def apply_plan(f, plan):
             ds = group.create_dataset('starting_time', data=np.float64(s['first'] / s['rate']))
             ds.attrs.create('rate', np.float64(s['rate']))
             ds.attrs.create('unit', 'seconds', dtype=h5py.string_dtype())
+        elif s['op'] == 'replace_segmentation':
+            apply_replace_segmentation(f, s)
+        elif s['op'] == 'filter_gt':
+            apply_filter_gt(f, s, plan.payload[s['id']], plan.identifier)
     for s in plan.sets:
         if s['changed']:
             write_field(f, s['path'], s['attr'], s['new'], create=s['create'])
@@ -729,7 +746,268 @@ def check_planned_values(f, plan):
             if 'timestamps' in group or st is None or float(st[()]) != s['first'] / s['rate'] \
                     or float(st.attrs.get('rate', np.nan)) != s['rate']:
                 raise ReleaseError(f"{path}: expected starting_time {s['first'] / s['rate']!r} s at {s['rate']!r} Hz")
+        elif op == 'filter_gt' and s['new_table'] not in f:
+            raise ReleaseError(f"{s['new_table']} should exist")
     return f"{len(plan.sets)} set fields and {len(plan.structure)} structure changes as planned"
+
+
+# ------------------------------------------------------------------------- data replacement (second Leifer file)
+# Two structure ops that change data, used only to build the Leifer file the paper's numbers come from from the same
+# raw source as the first Leifer file. Their inputs are the StarDist project's masks and the paper's click status;
+# everything else in the file stays byte-identical to the source.
+
+def _open_zarr(path):
+    import zarr
+    if not Path(path).exists():
+        raise ReleaseError(f"zarr {path} does not exist")
+    return zarr.open(str(path), mode='r')
+
+
+def plan_replace_segmentation(f, plan, op, op_id):
+    """op: path (the segmentation data), zarr (masks), transpose (zarr axes -> the dataset's), source."""
+    path, zpath = op['path'], op['zarr']
+    axes = [int(a) for a in op['transpose']]
+    if path not in f or not isinstance(f[path], h5py.Dataset):
+        raise ReleaseError(f"replace_segmentation: {path} is not a dataset in the source")
+    z = _open_zarr(zpath)
+    ds = f[path]
+    shape = tuple(z.shape[a] for a in axes)
+    if axes[0] != 0 or sorted(axes) != list(range(len(axes))):
+        raise ReleaseError(f"replace_segmentation: transpose {axes} must keep time first")
+    if shape != ds.shape or np.dtype(z.dtype) != ds.dtype:
+        raise ReleaseError(f"replace_segmentation: {zpath} {z.shape} {z.dtype} transposed {axes} gives {shape} "
+                           f"{z.dtype}; {path} is {ds.shape} {ds.dtype}")
+    plan.structure.append(dict(id=op_id, op='replace_segmentation', path=path, zarr=str(zpath), transpose=axes,
+                               old=f"array{ds.shape} {ds.dtype} ({ds.id.get_storage_size() / 2 ** 20:.0f} MiB)",
+                               new=f"{zpath} {tuple(z.shape)}, axes {axes}", source=op['source']))
+    plan.allow(('D', path), op_id)
+
+
+def _copy_attrs(src_attrs, dst_attrs, skip=()):
+    for k in src_attrs:
+        if k not in skip:
+            dst_attrs.create(k, src_attrs[k], dtype=src_attrs.get_id(k).dtype)
+
+
+def _volume_xyz(z, t, axes):
+    """Volume t of the zarr, in the dataset's axis order (axes includes time first)."""
+    return np.ascontiguousarray(np.transpose(z[t], [a - 1 for a in axes[1:]]))
+
+
+def apply_replace_segmentation(f, s):
+    old = f[s['path']]
+    shape, dtype, attrs_owner = old.shape, old.dtype, old
+    opts = dict(chunks=old.chunks, compression=old.compression, compression_opts=old.compression_opts,
+                shuffle=old.shuffle, fletcher32=old.fletcher32)
+    attrs = {k: (attrs_owner.attrs[k], attrs_owner.attrs.get_id(k).dtype) for k in attrs_owner.attrs}
+    del f[s['path']]
+    new = f.create_dataset(s['path'], shape=shape, dtype=dtype, **opts)
+    for k, (v, dt) in attrs.items():
+        new.attrs.create(k, v, dtype=dt)
+    z = _open_zarr(s['zarr'])
+    for t in range(shape[0]):
+        new[t] = _volume_xyz(z, t, s['transpose'])
+
+
+def check_replaced_segmentation(f, s):
+    """The copy's segmentation equals the zarr, volume by volume."""
+    z = _open_zarr(s['zarr'])
+    ds = f[s['path']]
+    h = hashlib.sha256()
+    n_labels = 0
+    for t in range(ds.shape[0]):
+        want = _volume_xyz(z, t, s['transpose'])
+        got = ds[t]
+        if not np.array_equal(got, want):
+            raise ReleaseError(f"{s['path']} volume {t} differs from {s['zarr']}")
+        h.update(want.tobytes())
+        n_labels += len(np.unique(want)) - int((want == 0).any())
+    return dict(volumes=int(ds.shape[0]), objects=int(n_labels), sha256_of_volumes=h.hexdigest())
+
+
+def _git_rev_of(prov):
+    rev = str(prov.get('barlow_track_git') or '').split()
+    return rev[0] if rev else None
+
+
+def check_gt_rebuilt(prov_path, commit):
+    """Refuse a GT product written before `commit` (the Leifer voxel-size fix), or one equal to its pre-fix backup."""
+    prov_path = Path(prov_path)
+    if not prov_path.exists():
+        raise ReleaseError(f"{prov_path} does not exist")
+    prov = json.loads(prov_path.read_text())
+    rev = _git_rev_of(prov)
+    if rev is None:
+        raise ReleaseError(f"{prov_path} records no barlow_track_git")
+    rc = subprocess.run(['git', '-C', str(REPO_ROOT), 'merge-base', '--is-ancestor', commit, rev],
+                        capture_output=True).returncode
+    if rc == 1:
+        raise ReleaseError(f"{prov_path} was written at barlow_track {rev}, before {commit} (the Leifer 0.25 um "
+                           f"voxel-size fix): run rebuild_leifer_gt_units.sbatch first")
+    if rc != 0:
+        raise ReleaseError(f"{prov_path}: barlow_track_git {rev} is unknown to {REPO_ROOT} (git fetch?)")
+    backup = prov_path.with_name(prov_path.stem + '.xy0p3226' + prov_path.suffix)
+    if backup.exists() and backup.read_bytes() == prov_path.read_bytes():
+        raise ReleaseError(f"{prov_path} equals its pre-fix backup {backup.name}")
+    return dict(provenance=str(prov_path), barlow_track_git=rev, created=prov.get('created'))
+
+
+def _sha256_small(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _decoded(values):
+    return [v.decode() if isinstance(v, bytes) else str(v) for v in np.asarray(values).ravel()]
+
+
+def _series_volumes(group):
+    """Volume index of each row of a source centroid series (explicit timestamps, as in the raw file)."""
+    if 'timestamps' not in group:
+        raise ReleaseError(f"{group.name}: filter_gt expects explicit volume-index timestamps in the source")
+    return np.asarray(group['timestamps'][()])
+
+
+def plan_filter_gt(f, plan, op, op_id):
+    """op: table (NeuronSegmentationID), centroids (NeuronCentroids), new_table (per-click status table), status
+    (gt_tracks_from_clicks-format _status.npz), gt_h5 (the GT project's tracks, must equal the status labels),
+    require_commit, new_table_description, source.
+
+    The table's columns become the status file's labels (StarDist IDs of the assigned clicks, NaN elsewhere); the
+    status codes of every click go into new_table. Refused unless the status file matches the source's clicks one
+    to one and both GT products were written after require_commit.
+    """
+    import pandas as pd
+    table, cpath, new_table = op['table'], op['centroids'], op['new_table']
+    status_path, gt_path = Path(op['status']), Path(op['gt_h5'])
+    status_prov = status_path.with_name(status_path.name.replace('_status.npz', '_provenance.json'))
+    gt_prov = gt_path.with_name(gt_path.stem + '_provenance.json')
+    gates = [check_gt_rebuilt(status_prov, op['require_commit']), check_gt_rebuilt(gt_prov, op['require_commit'])]
+    with np.load(status_path, allow_pickle=False) as z:
+        status, label, names = z['status'], z['label'], _decoded(z['names'])
+        codes = json.loads(str(z['codes']))
+    if table not in f or cpath not in f:
+        raise ReleaseError(f"filter_gt: {table} or {cpath} not in the source")
+    if new_table in f:
+        raise ReleaseError(f"filter_gt: {new_table} already exists")
+    colnames = _decoded(f[table].attrs['colnames'])
+    if sorted(colnames) != sorted(names) or sorted(f[cpath]) != sorted(names):
+        raise ReleaseError(f"filter_gt: the status neurons differ from {table} / {cpath}")
+    n_vol = status.shape[0]
+    if status.shape != label.shape or status.shape[1] != len(names):
+        raise ReleaseError(f"filter_gt: status {status.shape} / label {label.shape} / {len(names)} names")
+    if not np.array_equal(np.asarray(f[table]['id'][()]), np.arange(n_vol)):
+        raise ReleaseError(f"filter_gt: {table}/id is not the volume index 0..{n_vol - 1}")
+    no_click, assigned = codes['no_click'], codes['assigned']
+    for j, name in enumerate(names):
+        g = f[cpath][name]
+        if not np.array_equal(_series_volumes(g), np.arange(n_vol)):
+            raise ReleaseError(f"filter_gt: {g.name} rows are not volumes 0..{n_vol - 1}")
+        clicked = np.isfinite(g['data'][()]).all(axis=1)
+        if not np.array_equal(clicked, status[:, j] != no_click):
+            raise ReleaseError(f"filter_gt: {name}: the status file's clicks differ from the source's")
+        if f[table][name].shape != (n_vol,):
+            raise ReleaseError(f"filter_gt: {table}/{name} has shape {f[table][name].shape}")
+    if not np.array_equal(np.isfinite(label), status == assigned):
+        raise ReleaseError("filter_gt: labels are not finite exactly at the assigned clicks")
+    gt = pd.read_hdf(gt_path)
+    ids = gt.xs('raw_segmentation_id', level=1, axis=1).reindex(columns=names).reindex(index=range(n_vol))
+    ids = ids.to_numpy(dtype=float)
+    if not (np.array_equal(np.isfinite(ids), np.isfinite(label)) and np.array_equal(ids[np.isfinite(ids)],
+                                                                                    label[np.isfinite(label)])):
+        raise ReleaseError(f"filter_gt: {gt_path} raw_segmentation_id differs from the status labels")
+    counts = {k: int((status == v).sum()) for k, v in codes.items()}
+    expected = json.loads(status_prov.read_text()).get('summary', {}).get('status_counts')
+    if expected is not None and expected != counts:
+        raise ReleaseError(f"filter_gt: status counts {counts} differ from the provenance's {expected}")
+    plan.payload[op_id] = dict(status=status.astype(np.int8), label=label.astype(np.float64), names=names,
+                               codes=codes, description=op['new_table_description'])
+    plan.structure.append(dict(
+        id=op_id, op='filter_gt', path=table, new_table=new_table, centroids=cpath, counts=counts,
+        old=f"{table}: an ID for every click", new=f"StarDist IDs of the {counts['assigned']} assigned clicks; "
+                                                 f"every click's status in {new_table}",
+        inputs={str(status_path): _sha256_small(status_path), str(gt_path): _sha256_small(gt_path),
+                str(status_prov): _sha256_small(status_prov), str(gt_prov): _sha256_small(gt_prov)},
+        gates=gates, source=op['source']))
+    for name in names:
+        plan.allow(('D', f"{table}/{name}"), op_id)
+    plan.allow_prefix.append((new_table, op_id))
+
+
+def _object_id(identifier, path):
+    """Deterministic NWB object_id for an object this script creates."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"barlow_track-release/{identifier}{path}"))
+
+
+def apply_filter_gt(f, s, payload, identifier):
+    table = f[s['path']]
+    for j, name in enumerate(payload['names']):
+        table[name][...] = payload['label'][:, j]
+    f.copy(table, s['new_table'])
+    new = f[s['new_table']]
+    new.attrs['description'] = payload['description']
+    new.attrs['object_id'] = _object_id(identifier, new.name)
+    new['id'].attrs['object_id'] = _object_id(identifier, new.name + '/id')
+    for j, name in enumerate(payload['names']):
+        old = new[name]
+        attrs = {k: (old.attrs[k], old.attrs.get_id(k).dtype) for k in old.attrs}
+        del new[name]
+        ds = new.create_dataset(name, data=payload['status'][:, j])
+        for k, (v, dt) in attrs.items():
+            ds.attrs.create(k, v, dtype=dt)
+        ds.attrs['description'] = f"Click status of {name} per volume (codes in the table description)"
+        ds.attrs['object_id'] = _object_id(identifier, ds.name)
+
+
+def check_filtered_gt(f, s, payload):
+    """The copy's ID columns hold the status labels and the new table holds the status codes."""
+    for j, name in enumerate(payload['names']):
+        got = f[s['path']][name][()]
+        want = payload['label'][:, j]
+        if not (np.array_equal(np.isfinite(got), np.isfinite(want))
+                and np.array_equal(got[np.isfinite(got)], want[np.isfinite(want)])):
+            raise ReleaseError(f"{s['path']}/{name} differs from the status labels")
+        if not np.array_equal(f[s['new_table']][name][()], payload['status'][:, j]):
+            raise ReleaseError(f"{s['new_table']}/{name} differs from the status codes")
+    ids = {f[s['new_table']].attrs['object_id']} | {f[s['new_table']][k].attrs['object_id'] for k in f[s['new_table']]}
+    if len(ids) != len(f[s['new_table']]) + 1:
+        raise ReleaseError(f"{s['new_table']}: object_ids are not unique")
+    return dict(neurons=len(payload['names']), counts=s['counts'])
+
+
+def clicks_in_masks(get_volume, f, centroids, names, label, volumes):
+    """Assigned clicks (finite label) whose rounded voxel holds their label: the masks and clicks share a grid."""
+    inside = total = 0
+    xyz = np.stack([f[centroids][n]['data'][()] for n in names], axis=1)  # (T, N, 3), x, y, z voxels
+    for t in volumes:
+        js = np.flatnonzero(np.isfinite(label[t]))
+        if not len(js):
+            continue
+        vol = get_volume(t)
+        vox = np.clip(np.round(xyz[t, js]).astype(int), 0, np.asarray(vol.shape) - 1)
+        inside += int((vol[vox[:, 0], vox[:, 1], vox[:, 2]] == label[t, js]).sum())
+        total += len(js)
+    return dict(volumes=len(volumes), assigned_clicks=total, inside_their_mask=inside)
+
+
+def check_clicks_in_masks(f, plan, on_copy):
+    """Precondition (sampled, from the zarr) or verification (every volume, from the copy)."""
+    rep = [s for s in plan.structure if s['op'] == 'replace_segmentation']
+    gts = [s for s in plan.structure if s['op'] == 'filter_gt']
+    if len(rep) != 1 or len(gts) != 1:
+        return None
+    rep, gt = rep[0], gts[0]
+    payload = plan.payload[gt['id']]
+    n_vol = payload['label'].shape[0]
+    if on_copy:
+        ds = f[rep['path']]
+        get_volume, volumes = (lambda t: ds[t]), range(n_vol)
+    else:
+        z = _open_zarr(rep['zarr'])
+        get_volume, volumes = (lambda t: _volume_xyz(z, t, rep['transpose'])), range(0, n_vol, 25)
+    res = clicks_in_masks(get_volume, f, gt['centroids'], payload['names'], payload['label'], list(volumes))
+    if res['inside_their_mask'] != res['assigned_clicks']:
+        raise ReleaseError(f"Assigned clicks outside their StarDist mask: {res}")
+    return res
 
 
 # --------------------------------------------------------------------------------------------------- byte identity
@@ -965,8 +1243,12 @@ def load_with_wbfm(path):
             io.close()
 
 
-def check_wbfm_load(src, dst):
-    """GT centroids, their volume index and segmentation IDs from wbfm's loader: copy == source."""
+def check_wbfm_load(src, dst, expected_ids=None):
+    """GT centroids, their volume index and segmentation IDs from wbfm's loader: copy == source.
+
+    expected_ids (names, label array (volumes, neurons)): the copy's segmentation IDs were replaced (filter_gt); they
+    must equal label instead, and every other field must still equal the source's.
+    """
     a, b = load_with_wbfm(src), load_with_wbfm(dst)
     ta, tb = a['tracks'], b['tracks']
     if ta is None or tb is None:
@@ -975,8 +1257,20 @@ def check_wbfm_load(src, dst):
         raise ReleaseError("wbfm: the volume index of the GT tracks differs")
     if list(ta.columns) != list(tb.columns):
         raise ReleaseError("wbfm: the GT track columns differ")
-    if not ta.equals(tb):
-        raise ReleaseError("wbfm: the GT centroids or segmentation IDs differ")
+    if expected_ids is None:
+        if not ta.equals(tb):
+            raise ReleaseError("wbfm: the GT centroids or segmentation IDs differ")
+    else:
+        names, label = expected_ids
+        id_fields = {'raw_segmentation_id', 'raw_neuron_ind_in_list'}
+        other = [c for c in ta.columns if c[1] not in id_fields]
+        if not ta[other].equals(tb[other]):
+            raise ReleaseError("wbfm: the GT centroids differ from the source's")
+        got = tb.xs('raw_segmentation_id', level=1, axis=1).reindex(columns=names)
+        got = got.reindex(index=range(label.shape[0])).to_numpy(dtype=float)
+        if not (np.array_equal(np.isfinite(got), np.isfinite(label))
+                and np.array_equal(got[np.isfinite(got)], label[np.isfinite(label)])):
+            raise ReleaseError("wbfm: the GT segmentation IDs differ from the filtered GT")
     for k in ('red', 'segmentation', 'raw_segmentation'):
         if a[k] != b[k]:
             raise ReleaseError(f"wbfm: {k} shape {a[k]} -> {b[k]}")
@@ -1245,6 +1539,15 @@ def verify_release(src, dst, plan, entry, spec, run_wbfm=True, run_inspector=Tru
         if 'flavell_nrrd' in checks:
             result['checks']['zero_volumes'] = check_zero_volumes(f, checks['flavell_nrrd'])
         result['checks']['links'] = check_links_resolve(f)
+        for s in plan.structure:
+            if s['op'] == 'replace_segmentation':
+                log(f"{plan.name}: comparing {s['path']} with {s['zarr']}")
+                result['checks']['segmentation_equals_zarr'] = check_replaced_segmentation(f, s)
+            elif s['op'] == 'filter_gt':
+                result['checks']['filtered_gt'] = check_filtered_gt(f, s, plan.payload[s['id']])
+        in_masks = check_clicks_in_masks(f, plan, on_copy=True)
+        if in_masks is not None:
+            result['checks']['clicks_in_masks'] = in_masks
         result['checks']['identifier'] = read_field(f, '/identifier', None)
         if result['checks']['identifier'] != plan.identifier:
             raise ReleaseError(f"identifier {result['checks']['identifier']!r} != planned {plan.identifier!r}")
@@ -1272,7 +1575,9 @@ def verify_release(src, dst, plan, entry, spec, run_wbfm=True, run_inspector=Tru
         result['nwbinspector'] = run_nwbinspector(dst)
     if run_wbfm:
         log(f"{plan.name}: loading source and release with wbfm's NWB loader")
-        result['wbfm_load'] = check_wbfm_load(src, dst)
+        gt_ops = [s for s in plan.structure if s['op'] == 'filter_gt']
+        expected = None if not gt_ops else (plan.payload[gt_ops[0]['id']]['names'], plan.payload[gt_ops[0]['id']]['label'])
+        result['wbfm_load'] = check_wbfm_load(src, dst, expected_ids=expected)
         log(f"{plan.name}: wbfm: {result['wbfm_load']}")
     return result
 
@@ -1283,6 +1588,7 @@ def parse_args(argv=None):
     p.add_argument('--out_dir', required=True, help='Release directory (never a source directory)')
     p.add_argument('--spec', default=str(SPEC_PATH), help='Release spec YAML (default: next to this script)')
     p.add_argument('--only', nargs='+', default=None, help='Release only these spec names (default: all)')
+    p.add_argument('--exclude', nargs='+', default=[], help='Skip these spec names')
     p.add_argument('--dry_run', action='store_true', help='Print the planned changes per file; write nothing')
     p.add_argument('--skip_copy_if_identical', action='store_true',
                    help='Reuse an unpatched copy (<release>.partial) that is byte-identical to the source')
@@ -1300,6 +1606,10 @@ def main(argv=None):
         if unknown:
             raise ReleaseError(f"Unknown names {unknown}; the spec has {names}")
         names = [n for n in names if n in args.only]
+    unknown = sorted(set(args.exclude) - set(spec['files']))
+    if unknown:
+        raise ReleaseError(f"Unknown names {unknown} in --exclude")
+    names = [n for n in names if n not in args.exclude]
     check_out_dir(args.out_dir, spec)
     wbfm_file = require_fixed_wbfm()
     require_dependencies()

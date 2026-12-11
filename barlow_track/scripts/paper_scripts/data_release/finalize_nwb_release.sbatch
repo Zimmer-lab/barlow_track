@@ -5,6 +5,8 @@
 #   OUT_DIR=/path/to/release sbatch finalize_nwb_release.sbatch --dry_run
 #   OUT_DIR=/path/to/release sbatch finalize_nwb_release.sbatch
 #   OUT_DIR=... sbatch finalize_nwb_release.sbatch --only samuel_153 samuel_137
+#   OUT_DIR=... sbatch finalize_nwb_release.sbatch --exclude leifer_NeRVE_Worm1_reexport_A2_stardist_papergt
+#       (until rebuild_leifer_gt_units.sbatch has rewritten the Leifer GT: that entry refuses the pre-fix GT)
 #   OUT_DIR=... WBFM=/path/to/wbfm_checkout sbatch finalize_nwb_release.sbatch    # another wbfm checkout
 #
 # WBFM: a wbfm checkout with the corrected NWB reader (PR #1184), default the cluster checkout; it goes first on

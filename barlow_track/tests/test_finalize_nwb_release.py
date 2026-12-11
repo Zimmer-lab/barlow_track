@@ -614,3 +614,160 @@ def test_release_spec_resolves_and_matches_the_converters():
                 "Channel 1 of the source frames, used as the green (GCaMP) channel")
         assert [optics['red']['value'], optics['green']['value']] == [want[0][1], want[1][1]], name
     rel.check_unique_identifiers(idents)
+
+
+# ------------------------------------------------------------------ second Leifer file: StarDist + filtered GT
+
+STATUS_CODES = dict(no_click=-1, assigned=0, excluded_coincident=1, excluded_merge=2, missed_no_mask=3,
+                    missed_empty_volume=4, missed_label_not_in_metadata=5, excluded_position_screen=6,
+                    excluded_corrupted_volume=7)
+
+
+def _git(*args):
+    import subprocess
+    return subprocess.run(['git', '-C', str(rel.REPO_ROOT)] + list(args), capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def write_stardist_inputs(source, tmp_path, rev):
+    """masks.zarr (T, Z, X, Y), a status file whose assigned clicks lie in their mask, the GT h5, provenances."""
+    import json
+    import pandas as pd
+    import zarr
+    d = tmp_path / 'stardist'
+    d.mkdir()
+    x, y, z = SHAPE
+    masks = np.zeros((T, z, x, y), dtype=np.uint16)
+    with h5py.File(source, 'r') as f:
+        nc = f['processing/CalciumActivity/NeuronCentroids']
+        names = sorted(nc)
+        xyz = np.stack([nc[n]['data'][()] for n in names], axis=1)
+    status = np.full((T, len(names)), STATUS_CODES['no_click'], dtype=np.int64)
+    label = np.full((T, len(names)), np.nan)
+    for t in range(T):
+        for j in range(len(names)):
+            if not np.isfinite(xyz[t, j]).all():
+                continue
+            if (t + j) % 4 == 3:
+                status[t, j] = STATUS_CODES['excluded_position_screen']
+                continue
+            if (t + j) % 5 == 4:
+                status[t, j] = STATUS_CODES['missed_no_mask']
+                continue
+            vx, vy, vz = np.clip(np.round(xyz[t, j]).astype(int), 0, np.asarray(SHAPE) - 1)
+            if masks[t, vz, vx, vy]:
+                status[t, j] = STATUS_CODES['excluded_merge']
+                continue
+            masks[t, vz, vx, vy] = 10 + j
+            status[t, j], label[t, j] = STATUS_CODES['assigned'], 10 + j
+    zarr.save_array(str(d / 'masks.zarr'), masks, chunks=(1, z, x, y))
+    np.savez(d / 'sd_paper_status.npz', status=status, label=label, names=np.array(names),
+             codes=np.array(json.dumps(STATUS_CODES)))
+    counts = {k: int((status == v).sum()) for k, v in STATUS_CODES.items()}
+    (d / 'sd_paper_provenance.json').write_text(json.dumps(dict(barlow_track_git=rev, created='now',
+                                                                summary=dict(status_counts=counts))))
+    cols = pd.MultiIndex.from_product([names, ['raw_segmentation_id', 'x']])
+    gt = pd.DataFrame(np.nan, index=range(T), columns=cols)
+    for j, n in enumerate(names):
+        gt[(n, 'raw_segmentation_id')] = label[:, j]
+    gt.to_hdf(d / 'gt_sd_paper.h5', key='df_with_missing')
+    (d / 'gt_sd_paper_provenance.json').write_text(json.dumps(dict(barlow_track_git=rev, created='now')))
+    return d, masks, status, label, names
+
+
+def make_stardist_spec(source, tmp_path, d, require_commit):
+    spec = make_spec(source, tmp_path)
+    entry = dict(spec['files']['samuel_test'], release_name='sd_test.nwb')
+    seg = '/processing/CalciumActivity/CalciumSeriesSegmentation'
+    entry['structure'] = list(entry['structure']) + [
+        {'op': 'replace_segmentation', 'path': seg + '/data', 'zarr': str(d / 'masks.zarr'),
+         'transpose': [0, 2, 3, 1], 'source': SOURCE},
+        {'op': 'filter_gt', 'table': '/processing/CalciumActivity/NeuronSegmentationID',
+         'centroids': '/processing/CalciumActivity/NeuronCentroids',
+         'new_table': '/processing/CalciumActivity/NeuronClickStatus', 'status': str(d / 'sd_paper_status.npz'),
+         'gt_h5': str(d / 'gt_sd_paper.h5'), 'require_commit': require_commit,
+         'new_table_description': 'click status, test', 'source': SOURCE}]
+    entry['set'] = dict(entry['set'])
+    entry['set']['/identifier'] = {'value': 'sd_lab_test', 'source': SOURCE}
+    entry['set'][seg + '@description'] = {'value': 'StarDist masks', 'source': SOURCE}
+    spec = {'labs': {'samuel': {'rate_hz': {'value': 10.0, 'source': SOURCE}}}, 'files': {'sd_test': entry}}
+    path = tmp_path / 'sd_spec.yaml'
+    path.write_text(yaml.safe_dump(spec))
+    return path
+
+
+@needs_fixed_wbfm
+def test_stardist_release_replaces_segmentation_and_gt_and_keeps_the_rest(source, tmp_path):
+    import json
+    d, masks, status, label, names = write_stardist_inputs(source, tmp_path, _git('rev-parse', 'HEAD'))
+    spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD~1'))
+    out = tmp_path / 'release'
+    rel.main(['--out_dir', str(out), '--spec', str(spec_path), '--skip_nwbinspector'])
+    with h5py.File(out / 'sd_test.nwb', 'r') as f, h5py.File(source, 'r') as s:
+        assert np.array_equal(f['processing/CalciumActivity/CalciumSeriesSegmentation/data'][()],
+                              masks.transpose(0, 2, 3, 1))
+        assert np.array_equal(f['acquisition/CalciumImageSeries/data'][()], s['acquisition/CalciumImageSeries/data'][()])
+        for j, n in enumerate(names):
+            got = f['processing/CalciumActivity/NeuronSegmentationID'][n][()]
+            assert np.array_equal(np.isfinite(got), np.isfinite(label[:, j]))
+            assert np.array_equal(got[np.isfinite(got)], label[np.isfinite(label[:, j]), j])
+            assert np.array_equal(f['processing/CalciumActivity/NeuronClickStatus'][n][()], status[:, j])
+            assert np.array_equal(f['processing/CalciumActivity/NeuronCentroids'][n]['data'][()],
+                                  s['processing/CalciumActivity/NeuronCentroids'][n]['data'][()], equal_nan=True)
+    manifest = json.loads((out / 'sd_test.nwb.manifest.json').read_text())
+    checks = manifest['verification']['checks']
+    assert checks['clicks_in_masks']['assigned_clicks'] == int(np.isfinite(label).sum()) > 0
+    assert checks['clicks_in_masks']['inside_their_mask'] == checks['clicks_in_masks']['assigned_clicks']
+    assert checks['segmentation_equals_zarr']['volumes'] == T
+    assert manifest['verification']['pynwb_validation']['new_errors'] == []
+    from pynwb import NWBHDF5IO
+    with NWBHDF5IO(str(out / 'sd_test.nwb'), 'r', load_namespaces=True) as io:
+        table = io.read().processing['CalciumActivity']['NeuronClickStatus']
+        assert table.description == 'click status, test' and list(table.colnames) == names
+
+
+def test_stardist_release_refuses_the_pre_fix_gt(source, tmp_path):
+    d, *_ = write_stardist_inputs(source, tmp_path, _git('rev-parse', 'HEAD~1'))
+    spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD'))
+    with pytest.raises(rel.ReleaseError, match='before .* voxel-size fix'):
+        rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])
+
+
+def test_stardist_release_refuses_gt_equal_to_its_backup(source, tmp_path):
+    d, *_ = write_stardist_inputs(source, tmp_path, _git('rev-parse', 'HEAD'))
+    shutil.copyfile(d / 'sd_paper_provenance.json', d / 'sd_paper_provenance.xy0p3226.json')
+    spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD~1'))
+    with pytest.raises(rel.ReleaseError, match='equals its pre-fix backup'):
+        rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])
+
+
+@pytest.mark.parametrize('broken', ['status clicks', 'gt h5', 'mask shape', 'click outside mask'])
+def test_stardist_release_refuses_inconsistent_inputs(source, tmp_path, broken):
+    import json
+    import pandas as pd
+    import zarr
+    d, masks, status, label, names = write_stardist_inputs(source, tmp_path, _git('rev-parse', 'HEAD'))
+    if broken == 'status clicks':
+        status[0, 0] = STATUS_CODES['no_click'] if status[0, 0] != STATUS_CODES['no_click'] else 0
+        np.savez(d / 'sd_paper_status.npz', status=status, label=label, names=np.array(names),
+                 codes=np.array(json.dumps(STATUS_CODES)))
+        match = "clicks differ|labels are not finite"
+    elif broken == 'gt h5':
+        gt = pd.read_hdf(d / 'gt_sd_paper.h5')
+        t, j = np.argwhere(np.isfinite(label))[0]
+        gt.loc[t, (names[j], 'raw_segmentation_id')] += 1
+        gt.to_hdf(d / 'gt_sd_paper.h5', key='df_with_missing')
+        match = 'differs from the status labels'
+    elif broken == 'mask shape':
+        zarr.save_array(str(d / 'masks.zarr'), masks[:, :-1])
+        match = 'transposed'
+    else:
+        t, j = np.argwhere(np.isfinite(label))[0]
+        masks[t][masks[t] == label[t, j]] = 0
+        zarr.save_array(str(d / 'masks.zarr'), masks, chunks=(1,) + masks.shape[1:])
+        match = 'outside their StarDist mask'
+        if t % 25:  # the precondition samples every 25th volume; put the break where it looks
+            pytest.skip('broken volume not sampled')
+    spec_path = make_stardist_spec(source, tmp_path, d, _git('rev-parse', 'HEAD~1'))
+    with pytest.raises(rel.ReleaseError, match=match):
+        rel.main(['--out_dir', str(tmp_path / 'release'), '--spec', str(spec_path), '--dry_run'])

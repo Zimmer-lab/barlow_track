@@ -11,7 +11,10 @@ import pandas as pd
 from scipy.stats import spearmanr
 import zarr
 
-from leifer_supplement import GRAY, INK, RUST, SPACING, TEAL
+from leifer_supplement import RUST, SPACING, TEAL
+
+INK = '#17232b'   # leifer_supplement's text colors before a989650 moved it to panel_style
+GRAY = '#53616a'
 
 
 def verify_metadata(root, native, stardist_dir):

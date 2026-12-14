@@ -21,7 +21,9 @@ import numpy as np
 import pandas as pd
 import zarr
 
-from barlow_track.scripts.paper_scripts.revision import assemble_figures, panel_style as ps
+# assemble_figures (lxml, Inkscape) is imported only where the page is rendered: leifer_nerve_volume.py imports
+# this module for its colors on the cluster, which has neither
+from barlow_track.scripts.paper_scripts.revision import panel_style as ps
 from barlow_track.scripts.project_reanalysis.leifer_click_assignment.plot_click_midpoints import centroid_line_percent
 
 TEAL = '#17646b'
@@ -377,6 +379,7 @@ def draw_panels(args, panels_dir):
 
 def save_standalone(panels_dir, tmp, out):
     """Keep the pipeline's two standalone outputs using the same panels, placement and letters."""
+    from barlow_track.scripts.paper_scripts.revision import assemble_figures
     page = assemble_figures.FIGURES['supp_leifer_gt']
     examples = replace(page, height=IMAGE_HEIGHT, panels=page.panels[:2])
     svg = tmp / 'preview.svg'

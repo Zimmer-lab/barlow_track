@@ -16,7 +16,8 @@
 #   3. the paper status (variants/sd_paper_status.npz) installed from $OUT/gt, and the GT projects _strictgt
 #      (gt_sd_strict.h5) and _papergt (gt_sd_paper.h5, the benchmark label leifer_stardist_paper) rewritten in
 #      place with tracks_to_project.py --into_project.
-# Afterwards (by hand, in the repo): copy the $OUT tables listed by `run_pipeline.sh check` into docs/paper, commit,
+# Afterwards (by hand, in the repo): render the supplement page locally (run_pipeline.sh supplement, with OUT set to
+# $OUT), copy the $OUT tables listed by `run_pipeline.sh check` into docs/paper, commit,
 # pull here, then rescore (leifer_full_points etc.; separate script).
 
 #SBATCH --job-name=leifer_gt_units
@@ -103,7 +104,8 @@ export MIXTURE=          # empty: cohorts without the old fit
 run surface audit spacing cohorts
 run mixture
 export MIXTURE=$OUT/leifer_projection_mixture.csv
-run cohorts methods thresholds diagnostics midpoints rules merge supplement gt
+# not supplement: the page needs lxml and Inkscape, which the cluster lacks; render it locally from $OUT afterwards
+run cohorts methods thresholds diagnostics midpoints rules merge gt
 bash $S/run_pipeline.sh check || echo "(check: differences from the committed docs/paper tables are expected)"
 
 # 3. install the paper status and rewrite the GT projects in place

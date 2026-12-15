@@ -56,7 +56,7 @@ reference GT file is missing is skipped (BLOCKED). The tracks file is written un
 so an interrupted rescore leaves the recorded one intact.
 
     python run_wbfm_tracker.py --dataset all --list                 # status of every label; submits nothing
-    python run_wbfm_tracker.py --dataset zimmer_1128 --create_only  # make the project (linked copy) only
+    python run_wbfm_tracker.py --dataset zimmer_1128 --out_root <fresh_root> --create_only
     python run_wbfm_tracker.py --dataset samuel --score_only        # score existing tracks, in this process
     BARLOW_DISPATCHER=barlow_track/scripts/scratch/wbfm_tracker_baseline/run_wbfm_tracker.py sbatch \\
         --output=<log> barlow_track/scripts/sbatch_dispatcher.sbatch --dataset all --out_root <fresh_root> --slurm
@@ -993,18 +993,38 @@ def summary(labels, out_root, barlow):
         row = {k: rec.get(k) for k in ('dataset', 'tag', 'n_frames', 'n_gt', 'n_pred_frames', 'n_pred_columns',
                                        'gt_matching', 'gt_sha', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
                                        'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint',
-                                       'wbfm_commit', 'wbfm_dirty', 'wbfm_path')}
+                                       'wbfm_commit', 'wbfm_dirty', 'wbfm_path', 'seed', 'status_sha')}
         row['paper_percent'] = rec['full_points'] if label == 'leifer_stardist_paper' else 100 * rec['accuracy']
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def paired_summary(labels, barlow_root, superglue_root):
+    """Pair the two paper percentages per recording, checking the comparison inputs."""
+    if (os.path.realpath(superglue_root) + os.sep).startswith(os.path.realpath(OUT_ROOT) + os.sep):
+        raise ValueError('The historical baseline is ineligible for the paired table. Use the SuperGlue rerun.')
+    b = summary(labels, barlow_root, True)
+    s = summary(labels, superglue_root, False)
+    for key in ('dataset', 'n_frames', 'n_gt', 'gt_matching', 'gt_sha', 'status_sha', 'total',
+                'full_points_kept', 'seed', 'wbfm_commit'):
+        if not b[key].equals(s[key]):
+            raise ValueError(f'Cannot pair tracker results with different {key}')
+    if b[['seed', 'wbfm_commit']].isna().any().any():
+        raise ValueError('Missing tracking seed or wbfm revision')
+    return pd.DataFrame(dict(dataset=b.dataset, barlow_tracklets_percent=b.paper_percent,
+                             superglue_percent=s.paper_percent, gt_matching=b.gt_matching,
+                             scored_points=b.full_points_kept.fillna(b.total).astype(int),
+                             seed=b.seed, wbfm_commit=b.wbfm_commit, barlow_dirty=b.wbfm_dirty,
+                             superglue_dirty=s.wbfm_dirty))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dataset', nargs='+', required=True, help=f"record labels, or 'all' ({' '.join(ALL)})")
     ap.add_argument('--barlow', action='store_true', help='use Barlow tracklets and their separate output root')
-    ap.add_argument('--out_root', help=f'default: {OUT_ROOT}, or {BARLOW_ROOT} with --barlow')
+    ap.add_argument('--out_root', help=f'required for SuperGlue tracking, default {BARLOW_ROOT} for --barlow')
     ap.add_argument('--summary', action='store_true', help='print latest scores as CSV, requiring all requested labels')
+    ap.add_argument('--superglue_root', help='with --barlow --summary, pair each row with this SuperGlue rerun')
     ap.add_argument('--create_only', action='store_true', help='make the project, run no tracker step')
     ap.add_argument('--score_only', action='store_true')
     ap.add_argument('--list', action='store_true', help='print what each label would do and exit')
@@ -1013,7 +1033,7 @@ def main():
     ap.add_argument('--minutes', type=int, default=1440, help='--slurm: walltime of a tracker job')
     ap.add_argument('--cpus', type=int, default=16, help='--slurm: CPUs of a tracker job')
     a = ap.parse_args()
-    tracking = not (a.list or a.summary or a.score_only)
+    tracking = not (a.list or a.summary or a.score_only or a.create_only)
     if tracking and not a.barlow and not a.out_root:
         ap.error("SuperGlue tracking requires --out_root for a fresh rerun")
     a.out_root = os.path.abspath(a.out_root or (BARLOW_ROOT if a.barlow else OUT_ROOT))
@@ -1028,8 +1048,12 @@ def main():
         ap.error(f"unknown labels {unknown}; known: {ALL}")
     if sum([a.slurm, a.create_only, a.score_only, a.summary, a.list]) > 1:
         ap.error("choose just one of --slurm, --create_only, --score_only, --summary, --list")
+    if a.superglue_root and not (a.barlow and a.summary):
+        ap.error("--superglue_root requires --barlow --summary")
     if a.summary:
-        summary(labels, a.out_root, a.barlow).to_csv(sys.stdout, index=False)
+        table = (paired_summary(labels, a.out_root, a.superglue_root) if a.superglue_root
+                 else summary(labels, a.out_root, a.barlow))
+        table.to_csv(sys.stdout, index=False)
         return
     results = results_path(a.out_root, a.barlow)
     if a.slurm:

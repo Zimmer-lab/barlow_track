@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -315,6 +316,36 @@ def _finished_leifer(tmp_path):
     for step, _ in run.STEPS:
         run._mark(str(root), step + '.done')
     return cfg
+
+
+def test_paired_table_uses_all_kept_clicks_and_checks_provenance(tmp_path, leifer, monkeypatch, capsys):
+    b, s = tmp_path / 'barlow', tmp_path / 'superglue'
+    for root, barlow in [(b, True), (s, False)]:
+        _finished_leifer(root)
+        (root / 'tracks').mkdir()
+        for label in run.ALL:
+            path = run.tracks_path(label, root, barlow)
+            Path(path).touch()
+            rec = dict(dataset=label, tag=run.tag_for(label, barlow), tracks=path, gt_matching='nandist',
+                       total=10, wbfm_commit='abcdef', wbfm_dirty=False, seed=42, accuracy=.8 if barlow else .7)
+            if label == leifer:
+                rec.update(gt_matching='gt_valid', full_points_kept=12, full_points=60 if barlow else 50,
+                           **run.leifer_gt.fingerprints())
+            run.append_record(run.results_path(root, barlow), rec)
+    monkeypatch.setattr(sys, 'argv', ['runner', '--barlow', '--summary', '--dataset', 'all',
+                                     '--out_root', str(b), '--superglue_root', str(s)])
+    run.main()
+    table = pd.read_csv(StringIO(capsys.readouterr().out)).set_index('dataset')
+    assert list(table.index) == run.ALL
+    fields = ['barlow_tracklets_percent', 'superglue_percent', 'scored_points']
+    assert table.loc[leifer, fields].tolist() == [60, 50, 12]
+    assert table.loc['samuel', fields].tolist() == [80, 70, 10]
+    for key in ('seed', 'wbfm_commit', 'total'):
+        run.append_record(run.results_path(s, False), dict(rec, **{key: 999}))
+        with pytest.raises(ValueError, match=key):
+            run.paired_summary(run.ALL, b, s)
+    with pytest.raises(ValueError, match='historical'):
+        run.paired_summary(run.ALL, b, run.OUT_ROOT)
 
 
 @pytest.mark.parametrize('barlow', [False, True])

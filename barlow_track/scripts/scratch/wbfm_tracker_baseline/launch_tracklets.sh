@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Shared environment and Slurm settings for the two 13-recording rows.
 set -euo pipefail
-code=/lisc/data/scratch/neurobiology/zimmer/wbfm/code
+checkout=$(cd "$(dirname "$0")/../../../.." && pwd -P)
+wbfm=$(dirname "$checkout")/wbfm
 base=/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions
 fail() { echo "$*" >&2; exit 2; }
 
@@ -37,7 +38,8 @@ if [[ "$name" == wbfm_tracker_rerun && "$out/" == "$barlow/"* ]]; then
     fail "SuperGlue needs a separate output root from Barlow"
 fi
 
-export PYTHONPATH="$code/wbfm:$code/barlow_track${PYTHONPATH:+:$PYTHONPATH}"
+export BARLOW_DISPATCHER_ROOT="$checkout"
+export PYTHONPATH="$wbfm:$checkout${PYTHONPATH:+:$PYTHONPATH}"
 export BARLOW_DISPATCHER=barlow_track/scripts/scratch/wbfm_tracker_baseline/run_wbfm_tracker.py
 export BARLOW_STRICT_LOAD=1
 export NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
@@ -48,6 +50,7 @@ if "$dry_run"; then
     printf '\n'
     exit 0
 fi
-cd "$code/barlow_track"
+[[ -f "$wbfm/wbfm/__init__.py" ]] || fail "Expected a wbfm checkout at $wbfm"
+cd "$checkout"
 mkdir -p "$out"
 exec "${job[@]}"

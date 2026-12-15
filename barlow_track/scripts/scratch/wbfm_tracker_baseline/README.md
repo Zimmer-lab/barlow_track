@@ -17,11 +17,15 @@ read -r -p 'Merged wbfm commit SHA ' WBFM_SHA
 read -r -p 'Merged BarlowTrack commit SHA ' BARLOW_SHA
 code=$(mktemp -d /lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets.XXXXXXXX)
 echo "$code"
-nice -n 15 git clone --no-checkout https://github.com/Zimmer-lab/wbfm.git "$code/wbfm"
+nice -n 15 git clone -c core.filemode=false --no-checkout https://github.com/Zimmer-lab/wbfm.git "$code/wbfm"
 git -C "$code/wbfm" checkout --detach "$WBFM_SHA"
-nice -n 15 git clone --no-checkout https://github.com/Charles-Fieseler-Vienna/barlow_track.git "$code/barlow_track"
+nice -n 15 git clone -c core.filemode=false --no-checkout https://github.com/Zimmer-lab/barlow_track.git "$code/barlow_track"
 git -C "$code/barlow_track" checkout --detach "$BARLOW_SHA"
+git -C "$code/wbfm" status --short; git -C "$code/barlow_track" status --short   # both must print nothing
 ```
+
+`core.filemode=false`: the shared filesystem marks every file executable, which would otherwise show every file as
+modified and make the tracker refuse the checkout as dirty.
 
 Keep these sibling clones clean and at the same commits until both runs finish, including retries.
 

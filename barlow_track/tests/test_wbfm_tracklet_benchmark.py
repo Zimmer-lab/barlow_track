@@ -62,11 +62,12 @@ def test_never_adopt_superglue_frames(tmp_path):
     assert training.read_bytes() == old
 
 
-def test_dispatch_barlow_jobs_and_completed_projects(monkeypatch, tmp_path):
+@pytest.mark.parametrize('barlow', [False, True])
+def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, barlow):
     """No scheduler interaction. Both the worker and the score-only branch need the variant."""
     import barlow_track.scripts as scripts
-    labels = ['samuel', 'flavell', 'zimmer_1128']
-    a = SimpleNamespace(out_root=str(tmp_path), rerun=False, barlow=True, cpus=16, minutes=1440)
+    labels = ['samuel', 'flavell', 'zimmer_1128', 'zimmer_1123']
+    a = SimpleNamespace(out_root=str(tmp_path), rerun=False, barlow=barlow, cpus=16, minutes=1440)
     calls = []
 
     def worker(label, out_root, score_only=False, barlow=False):
@@ -87,15 +88,19 @@ def test_dispatch_barlow_jobs_and_completed_projects(monkeypatch, tmp_path):
     monkeypatch.setattr(scripts, 'optimize_hyperparameters', SimpleNamespace(
         train_job_params=lambda *args: {}, _DISPATCH_THREAD_VARS=[], slurm_duration=str), raising=False)
     monkeypatch.setattr(run, 'run_label', worker)
-    monkeypatch.setattr(run, 'check_inputs', lambda *args: None)
+    def check_inputs(label, *args, **kwargs):
+        if label == 'zimmer_1123':
+            raise FileNotFoundError(label)
+
+    monkeypatch.setattr(run, 'check_inputs', check_inputs)
     cfg = tmp_path / 'flavell' / 'example' / 'project_config.yaml'
     cfg.parent.mkdir(parents=True)
     cfg.touch()
     for name in ['created'] + [name + '.done' for name, _ in run.STEPS]:
         run._mark(str(cfg.parent), name)
-    run.append_record(run.results_path(tmp_path, True), dict(tag='barlow_tracklets_zimmer_1128', accuracy=.1))
-    assert run.dispatch(labels, a) == 0
-    assert sorted(calls) == [('flavell', True, True), ('samuel', False, True)]
+    run.append_record(run.results_path(tmp_path, barlow), dict(tag=run.tag_for('zimmer_1128', barlow), accuracy=.1))
+    assert run.dispatch(labels, a) == int(barlow)
+    assert sorted(calls) == [('flavell', True, barlow), ('samuel', False, barlow)]
     assert not list(tmp_path.rglob('*.job'))
 
 

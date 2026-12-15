@@ -803,7 +803,7 @@ def dispatch(labels, a):
         what, as_job = status(label, a.out_root, done, a.barlow)
         print(f"{label}: {what}", flush=True)
         if as_job is None:
-            if what.startswith('BLOCKED'):
+            if a.barlow and what.startswith('BLOCKED'):
                 n_fail += 1
             job = live_job(label, a.out_root)
             if job:  # submitted by an earlier dispatcher: waited for below, its record decides success

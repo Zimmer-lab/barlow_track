@@ -200,23 +200,31 @@ def source_project(label):
     return TRAIN_PROJECTS[label]
 
 
-def wbfm_provenance():
-    """Identify the checkout Python actually imported, independent of the launch directory."""
+def check_tracking_checkouts():
+    """Require clean source trees for both imports and return the tracking revision."""
+    import barlow_track
     import wbfm
-    package = os.path.dirname(os.path.realpath(wbfm.__file__))
 
-    def git(*args):
+    def git(package, *args):
         return subprocess.check_output(['git', '--no-optional-locks', '-C', package, *args],
-                                       text=True, stderr=subprocess.PIPE).strip()
+                                       text=True, stderr=subprocess.PIPE).rstrip()
 
-    try:
-        git('ls-files', '--error-unmatch', '__init__.py')  # exclude unrelated enclosing repositories
-        commit = git('rev-parse', 'HEAD')
-        dirty = bool(git('status', '--porcelain'))
-    except (OSError, subprocess.CalledProcessError) as exc:
-        # A standalone installation can still rescore existing predictions.
-        return dict(wbfm_path=package, wbfm_commit=None, wbfm_dirty=None, wbfm_git_error=str(exc))
-    return dict(wbfm_path=package, wbfm_commit=commit, wbfm_dirty=dirty)
+    changes = []
+    for module in (barlow_track, wbfm):
+        package = os.path.dirname(os.path.realpath(module.__file__))
+        try:
+            git(package, 'ls-files', '--error-unmatch', '__init__.py')  # exclude unrelated enclosing repositories
+            status = git(package, 'status', '--porcelain', '--untracked-files=all')
+            if module is wbfm:
+                provenance = dict(wbfm_path=package, wbfm_commit=git(package, 'rev-parse', 'HEAD'),
+                                  wbfm_dirty=bool(status))
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise RuntimeError(f'Cannot verify {module.__name__} checkout at {package}: {exc}') from exc
+        if status:
+            changes.append(f'{module.__name__} at {package}\n{status}')
+    if changes:
+        raise RuntimeError('Refusing to track with dirty checkouts:\n' + '\n'.join(changes))
+    return provenance
 
 
 def check_wbfm_features(barlow):
@@ -793,11 +801,8 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
         # after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
         import pytorch_lightning  # noqa: F401
         if not create_only:
+            check_tracking_checkouts()
             check_wbfm_features(barlow)
-            provenance = wbfm_provenance()
-            if not provenance['wbfm_commit']:
-                raise RuntimeError(f"Unable to identify imported wbfm checkout at {provenance['wbfm_path']}: "
-                                   f"{provenance['wbfm_git_error']}")
         project_cfg = prepare_project(label, out_root)
         patch_wbfm_for_benchmark_data()
     if not saved:
@@ -817,6 +822,7 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
             if not rerun and name not in todo:
                 print(f"{name}: done, skipping", flush=True)
                 continue
+            provenance = check_tracking_checkouts()
             rerun = True  # every later step reads this one's output: run them all again
             for later, _ in STEPS[k:]:
                 if os.path.exists(_state(project_dir, later + '.done')):

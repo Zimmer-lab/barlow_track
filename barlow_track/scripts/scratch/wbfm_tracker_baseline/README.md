@@ -6,28 +6,24 @@ Keep those projects and their segmentations intact.
 
 ## Deploy once
 
-On the workstation with the cluster filesystem mounted, package the three local branches in two Git
-bundles. Use a fresh directory to keep the shared checkouts and their local edits intact. No push is needed.
+After the reviews merge, run these commands on the cluster. Enter the wbfm commit that includes
+both `barlow-tracklets-check` and `wbfm-tracklet-dfs-fixes`, and the BarlowTrack commit that includes
+`barlow-tracklets-benchmark`. Use a fresh directory on shared storage. Save its printed path for
+resuming or summarizing in another shell.
 
 ```bash
 set -e
-repos=/home/charles/Current_work/repos
-code=/lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets-r2
-mkdir "$code"
-nice -n 15 git -C "$repos/dlc_for_wbfm_wt_tracklets" -c pack.threads=1 bundle create "$code/wbfm.bundle" barlow-tracklets-check wbfm-tracklet-dfs-fixes
-nice -n 15 git -C "$repos/barlow_track_wt_tracklets" -c pack.threads=1 bundle create "$code/barlow.bundle" barlow-tracklets-benchmark
+read -r -p 'Merged wbfm commit SHA ' WBFM_SHA
+read -r -p 'Merged BarlowTrack commit SHA ' BARLOW_SHA
+code=$(mktemp -d /lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets.XXXXXXXX)
+echo "$code"
+nice -n 15 git clone --no-checkout https://github.com/Zimmer-lab/wbfm.git "$code/wbfm"
+git -C "$code/wbfm" checkout --detach "$WBFM_SHA"
+nice -n 15 git clone --no-checkout https://github.com/Charles-Fieseler-Vienna/barlow_track.git "$code/barlow_track"
+git -C "$code/barlow_track" checkout --detach "$BARLOW_SHA"
 ```
 
-On the cluster, create the two sibling checkouts from the bundles. Merge the shared fixes into the
-encoding checkout here only. Keep both checkouts unchanged until both dispatchers finish.
-
-```bash
-set -e
-code=/lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets-r2
-nice -n 15 git clone -b barlow-tracklets-check "$code/wbfm.bundle" "$code/wbfm"
-git -C "$code/wbfm" merge --no-ff origin/wbfm-tracklet-dfs-fixes -m "Combine wbfm encoding and shared tracklet fixes" -m "Co-Authored-By: Codex <noreply@openai.com>"
-nice -n 15 git clone -b barlow-tracklets-benchmark "$code/barlow.bundle" "$code/barlow_track"
-```
+Keep these sibling clones clean and at the same commits until both runs finish, including retries.
 
 The launcher puts its sibling `wbfm` and its own checkout first on `PYTHONPATH` and sets
 `BARLOW_DISPATCHER_ROOT` so dispatcher and workers start in this BarlowTrack checkout.
@@ -41,13 +37,12 @@ for 2D segmentation. The paper's StarDist 3D segmentation bypasses that code.
 
 ```bash
 conda activate wbfm
-code=/lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets-r2
 cd "$code/barlow_track"
 export PYTHONPATH="$code/wbfm:$PWD${PYTHONPATH:+:$PYTHONPATH}"
 D=barlow_track/scripts/scratch/wbfm_tracker_baseline
 R=/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions
 SG="$R/wbfm_tracker_rerun"
-python -c 'from barlow_track.scripts.scratch.wbfm_tracker_baseline import run_wbfm_tracker as r; print(r.wbfm_provenance()); r.check_wbfm_features(True)'
+python -c 'from barlow_track.scripts.scratch.wbfm_tracker_baseline import run_wbfm_tracker as r; print(r.check_tracking_checkouts()); r.check_wbfm_features(True)'
 python "$D/run_wbfm_tracker.py" --barlow --dataset all --list
 python "$D/run_wbfm_tracker.py" --dataset all --out_root "$SG" --list
 bash "$D/launch_tracklets.sh" --barlow
@@ -67,6 +62,10 @@ Every tracking step uses Sacred seed 42. Check `dispatcher_<jobid>.log` and `slu
 Repeat the launch commands after failures. Live jobs and current results are skipped. The runner resumes
 at the first missing step and repeats every downstream step. The workers check the imported wbfm's
 final-pair and gap-splitting behavior before tracking. Barlow workers also check the 2a encoding API.
+Before project setup for tracking and before each step, the worker checks the Git status of both
+imported packages. Staged, modified or untracked files stop tracking and appear in the error message.
+Score-only jobs skip both the checkout and feature checks.
+
 Each successful step saves its tracking-time `wbfm_path`, `wbfm_commit` and `wbfm_dirty` in its
 `.done` marker. Scoring reads these markers, including for previously completed steps on resume.
 Records retain `wbfm_step_commits` and flag mixed revisions with `wbfm_mixed`. Older timestamp-only

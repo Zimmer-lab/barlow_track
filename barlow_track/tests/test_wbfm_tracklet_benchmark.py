@@ -76,21 +76,37 @@ def test_refuse_old_tracking_before_project_setup(monkeypatch, tmp_path, barlow,
     monkeypatch.setattr(utils_tracklets, 'build_tracklets_dfs', lambda pairs: pd.DataFrame({'slice_ind': chains}))
     monkeypatch.setattr(utils_consolidation, 'calc_split_dict_z_threshold', lambda *a, **kw: {'n': [1, 3, 4, 5, 6]})
     monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
+    monkeypatch.setattr(run, 'check_tracking_checkouts', lambda: {})
     monkeypatch.setattr(run, 'prepare_project', lambda *a: pytest.fail('guard must run first'))
     with pytest.raises(RuntimeError, match=broken):
         run.run_label('samuel', str(tmp_path), barlow=barlow)
 
 
-def test_provenance_uses_imported_package(monkeypatch):
+@pytest.mark.parametrize('barlow', [False, True])
+@pytest.mark.parametrize('dirty', ['wbfm', 'barlow_track'])
+def test_tracking_requires_clean_imports(monkeypatch, tmp_path, barlow, dirty):
+    import barlow_track
     import wbfm
-    package = str(Path(wbfm.__file__).resolve().parent)
+    packages = {m.__name__: str(Path(m.__file__).resolve().parent) for m in (wbfm, barlow_track)}
+    status = {}
 
     def git(cmd, **kwargs):
-        assert cmd[cmd.index('-C') + 1] == package
-        return ' M wbfm/module.py' if 'status' in cmd else 'a' * 40
+        path = cmd[cmd.index('-C') + 1]
+        assert path in packages.values()
+        if 'status' in cmd:
+            assert '--untracked-files=all' in cmd
+            return status.get(path, '')
+        return 'a' * 40 if path == packages['wbfm'] else 'b' * 40
 
+    monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
+    monkeypatch.setattr(run, 'prepare_project', lambda *a: pytest.fail('must refuse before setup'))
     monkeypatch.setattr(run.subprocess, 'check_output', git)
-    assert run.wbfm_provenance() == dict(wbfm_path=package, wbfm_commit='a' * 40, wbfm_dirty=True)
+    assert run.check_tracking_checkouts() == dict(wbfm_path=packages['wbfm'], wbfm_commit='a' * 40, wbfm_dirty=False)
+    status[packages[dirty]] = ' M tracked.py\nA  staged.py\n?? new/file.py'
+    with pytest.raises(RuntimeError, match='dirty') as exc:
+        run.run_label('samuel', str(tmp_path), barlow=barlow)
+    for path in (packages[dirty], 'tracked.py', 'staged.py', 'new/file.py'):
+        assert path in str(exc.value)
 
 
 @pytest.mark.parametrize('barlow', [False, True])
@@ -99,7 +115,7 @@ def test_same_seed_and_guard_for_all_steps(tmp_path, monkeypatch, barlow):
     calls = []
     monkeypatch.setattr(run, 'prepare_project', lambda *args: cfg)
     monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
-    monkeypatch.setattr(run, 'wbfm_provenance', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
+    monkeypatch.setattr(run, 'check_tracking_checkouts', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
     monkeypatch.setattr(run, 'check_wbfm_features', lambda mode: calls.append(('guard', mode)))
     monkeypatch.setattr(run, 'patch_wbfm_for_benchmark_data', lambda: None)
     monkeypatch.setattr(run, 'fix_nonfinite_centroids', lambda cfg: 0)
@@ -117,7 +133,7 @@ def test_same_seed_and_guard_for_all_steps(tmp_path, monkeypatch, barlow):
         assert marker['wbfm_commit'] == 'abc' and marker['wbfm_dirty'] is False
 
     monkeypatch.setattr(run, 'tracker_project', lambda *args: cfg)
-    monkeypatch.setattr(run, 'wbfm_provenance', lambda: pytest.fail('must not inspect the scoring checkout'))
+    monkeypatch.setattr(run, 'check_tracking_checkouts', lambda: pytest.fail('must not inspect the scoring checkout'))
     rescored = run.run_label('samuel', str(tmp_path), score_only=True, barlow=barlow)
     assert rescored['wbfm_commit'] == 'abc' and rescored['wbfm_dirty'] is False
     assert not rescored['wbfm_mixed']
@@ -374,7 +390,7 @@ def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, l
     tag = run.tag_for(leifer, barlow)
     results = run.results_path(tmp_path, barlow)
     _finished_leifer(tmp_path, dict(wbfm_commit='old', wbfm_dirty=False, wbfm_path='/tracked/wbfm'))
-    monkeypatch.setattr(run, 'wbfm_provenance', lambda: pytest.fail('do not use current Git state to rescore'))
+    monkeypatch.setattr(run, 'check_tracking_checkouts', lambda: pytest.fail('do not use current Git state to rescore'))
     monkeypatch.setattr(run, 'check_wbfm_features', lambda *args: pytest.fail('must not guard a rescore'))
     monkeypatch.setattr(run, 'check_manual_correction', lambda *args: {})
     tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
@@ -439,7 +455,7 @@ def test_leifer_missing_marker_overrides_hdf_and_current_score(monkeypatch, tmp_
     calls = []
     monkeypatch.setattr(run, 'prepare_project', lambda *args: cfg)
     monkeypatch.setattr(run, 'check_wbfm_features', lambda mode: calls.append('guard'))
-    monkeypatch.setattr(run, 'wbfm_provenance', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
+    monkeypatch.setattr(run, 'check_tracking_checkouts', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
     monkeypatch.setattr(run, 'patch_wbfm_for_benchmark_data', lambda: None)
     monkeypatch.setattr(run, 'configure_tracker', lambda *args: None)
     monkeypatch.setattr(run, 'check_linked_centroids', lambda label: 0)

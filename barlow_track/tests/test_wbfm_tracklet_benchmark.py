@@ -1,7 +1,9 @@
 """Small checks for both methods using the same wbfm benchmark driver."""
 import json
 import os
+import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -88,6 +90,51 @@ def test_provenance_uses_imported_package(monkeypatch):
 
     monkeypatch.setattr(run.subprocess, 'check_output', git)
     assert run.wbfm_provenance() == dict(wbfm_path=package, wbfm_commit='a' * 40, wbfm_dirty=True)
+
+
+@pytest.mark.parametrize('barlow', [False, True])
+def test_same_seed_and_guard_for_all_steps(tmp_path, monkeypatch, barlow):
+    cfg, _ = _project(tmp_path)
+    calls = []
+    monkeypatch.setattr(run, 'prepare_project', lambda *args: cfg)
+    monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
+    monkeypatch.setattr(run, 'wbfm_provenance', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
+    monkeypatch.setattr(run, 'check_wbfm_features', lambda mode: calls.append(('guard', mode)))
+    monkeypatch.setattr(run, 'patch_wbfm_for_benchmark_data', lambda: None)
+    monkeypatch.setattr(run, 'fix_nonfinite_centroids', lambda cfg: 0)
+    monkeypatch.setattr(run, 'valid_template_time', lambda cfg: (10, 10))
+    monkeypatch.setattr(run, 'no_previous_matches', lambda cfg: None)
+    monkeypatch.setattr(run, 'run_wbfm_script', lambda name, updates: calls.append((name, updates['seed'])))
+    monkeypatch.setattr(run, 'score', lambda *a, **kw: dict(accuracy=.75))
+    monkeypatch.setattr(run, 'check_manual_correction', lambda cfg: {})
+    rec = run.run_label('samuel', str(tmp_path), barlow=barlow)
+    assert calls == [('guard', barlow)] + [(name, 42) for name, _ in run.STEPS]
+    assert rec['seed'] == 42 and rec['wbfm_commit'] == 'abc' and rec['wbfm_dirty'] is False
+
+
+def test_paired_launch_dry_runs_and_superglue_root_protection(tmp_path, monkeypatch):
+    launcher = Path(run.__file__).with_name('launch_tracklets.sh')
+
+    def preview(mode, *args):
+        return subprocess.run(['bash', str(launcher), mode, '--dry-run', *args], capture_output=True, text=True)
+
+    for mode, root in [('--barlow', run.BARLOW_ROOT), ('--superglue', run.SUPERGLUE_ROOT)]:
+        args = [] if mode == '--barlow' else ['--out_root', root]
+        result = preview(mode, *args)
+        assert result.returncode == 0, result.stderr
+        job = shlex.split(result.stdout)
+        assert job[-5:] == ['--dataset', 'all', '--out_root', root, '--slurm']
+        assert ('--barlow' in job) == (mode == '--barlow')
+
+    alias = tmp_path / 'old'
+    alias.symlink_to(run.OUT_ROOT)
+    monkeypatch.setattr(run, 'dispatch', lambda *args: pytest.fail('must refuse before dispatch'))
+    for args in ([], ['--out_root', run.OUT_ROOT], ['--out_root', str(alias)], ['--out_root', run.BARLOW_ROOT]):
+        assert preview('--superglue', *args).returncode == 2
+        monkeypatch.setattr(sys, 'argv', ['runner', '--dataset', 'all', '--slurm', *args])
+        with pytest.raises(SystemExit) as exc:
+            run.main()
+        assert exc.value.code == 2
 
 
 @pytest.mark.parametrize('fails', [False, True])

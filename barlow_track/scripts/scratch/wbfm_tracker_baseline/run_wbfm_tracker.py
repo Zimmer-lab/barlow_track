@@ -59,7 +59,7 @@ so an interrupted rescore leaves the recorded one intact.
     python run_wbfm_tracker.py --dataset zimmer_1128 --create_only  # make the project (linked copy) only
     python run_wbfm_tracker.py --dataset samuel --score_only        # score existing tracks, in this process
     BARLOW_DISPATCHER=barlow_track/scripts/scratch/wbfm_tracker_baseline/run_wbfm_tracker.py sbatch \\
-        --output=<log> barlow_track/scripts/sbatch_dispatcher.sbatch --dataset all --slurm
+        --output=<log> barlow_track/scripts/sbatch_dispatcher.sbatch --dataset all --out_root <fresh_root> --slurm
 """
 import argparse
 import glob
@@ -83,7 +83,8 @@ ROUNDS = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions
 RESULTS = 'wbfm_tracker_results_v2.jsonl'
 BARLOW_ROOT = os.path.join(os.path.dirname(OUT_ROOT), 'barlow_tracklets')
 BARLOW_RESULTS = 'barlow_tracklets_results_v2.jsonl'
-BARLOW_SEED = 42
+TRACKING_SEED = 42
+SUPERGLUE_ROOT = os.path.join(os.path.dirname(OUT_ROOT), 'wbfm_tracker_rerun')
 
 # The 13 benchmark recordings (Leifer on the paper GT label)
 ALL = ['zimmer_1123', 'zimmer_1128', 'zimmer_1210', 'leifer_stardist_paper',
@@ -728,12 +729,12 @@ def saved_leifer(label, out_root, barlow):
 def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
     """Make the project, run the missing steps, score, append the record; returns the record."""
     rec = dict(tag=tag_for(label, barlow), dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
-               step_seconds={}, **wbfm_provenance())
+               step_seconds={}, seed=TRACKING_SEED, **wbfm_provenance())
     t0 = time.time()
     saved = not create_only and saved_leifer(label, out_root, barlow)
     check_inputs(label, barlow, create_only, saved=saved)
     if barlow:
-        rec.update(checkpoint=paper_checkpoint(label), descriptor_stage='auto', seed=BARLOW_SEED)
+        rec.update(checkpoint=paper_checkpoint(label), descriptor_stage='auto')
     if saved:
         score_only = True
         rec['rescored_from'] = 'pred_all'
@@ -780,9 +781,7 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
                 no_previous_matches(project_cfg)
             t1 = time.time()
             print(f"== {name}", flush=True)
-            updates = dict(project_path=project_cfg)
-            if barlow:
-                updates['seed'] = BARLOW_SEED  # Sacred seeds NumPy, including template selection
+            updates = dict(project_path=project_cfg, seed=TRACKING_SEED)  # includes Sacred's template selection
             run_wbfm_script(name, updates)
             _mark(project_dir, name + '.done')
             rec['step_seconds'][name] = round(time.time() - t1)
@@ -983,8 +982,14 @@ def main():
     ap.add_argument('--minutes', type=int, default=1440, help='--slurm: walltime of a tracker job')
     ap.add_argument('--cpus', type=int, default=16, help='--slurm: CPUs of a tracker job')
     a = ap.parse_args()
+    tracking = not (a.list or a.summary or a.score_only)
+    if tracking and not a.barlow and not a.out_root:
+        ap.error("SuperGlue tracking requires --out_root for a fresh rerun")
     a.out_root = os.path.abspath(a.out_root or (BARLOW_ROOT if a.barlow else OUT_ROOT))
-    if os.path.realpath(a.out_root) == os.path.realpath(OUT_ROOT if a.barlow else BARLOW_ROOT):
+    root = os.path.realpath(a.out_root) + os.sep
+    if (tracking or a.barlow) and root.startswith(os.path.realpath(OUT_ROOT) + os.sep):
+        ap.error("refusing to track in the historical SuperGlue baseline")
+    if root.startswith(os.path.realpath(SUPERGLUE_ROOT if a.barlow else BARLOW_ROOT) + os.sep):
         ap.error("refusing to mix methods in the same output root")
     labels = ALL if a.dataset == ['all'] else list(dict.fromkeys(a.dataset))  # a label twice would race itself
     unknown = [l for l in labels if l not in ALL]

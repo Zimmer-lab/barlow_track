@@ -62,6 +62,36 @@ def test_never_adopt_superglue_frames(tmp_path):
     assert training.read_bytes() == old
 
 
+@pytest.mark.parametrize('fails', [False, True])
+def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
+    cfg, _ = _project(tmp_path)
+    run.configure_tracker(cfg, 'samuel', True)
+    for step, _ in run.STEPS:
+        run._mark(str(tmp_path), step + '.done')
+    monkeypatch.setattr(run, 'tracker_project', lambda *args: cfg)
+    monkeypatch.setattr(run, 'check_inputs', lambda *args, **kwargs: None)
+    events = []
+
+    def score(*args, **kwargs):
+        events.append('score')
+        return dict(accuracy=.75)
+
+    def correction(path):
+        events.append('check')
+        if fails:
+            raise RuntimeError('missing lookup')
+        return dict(n_assigned=4)
+
+    monkeypatch.setattr(run, 'score', score)
+    monkeypatch.setattr(run, 'check_manual_correction', correction)
+    run.run_label('samuel', str(tmp_path), score_only=True, barlow=True)
+    assert events == ['score', 'check']
+    rec = run.recorded(run.results_path(tmp_path, True))['barlow_tracklets_samuel']
+    assert rec['accuracy'] == .75
+    expected = dict(status='failed', error='RuntimeError: missing lookup') if fails else dict(status='pass', n_assigned=4)
+    assert rec['manual_correction'] == expected
+
+
 @pytest.mark.parametrize('barlow', [False, True])
 def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, barlow):
     """No scheduler interaction. Both the worker and the score-only branch need the variant."""

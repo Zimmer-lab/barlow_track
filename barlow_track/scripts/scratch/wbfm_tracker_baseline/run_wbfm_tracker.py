@@ -714,9 +714,13 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
             _mark(project_dir, name + '.done')
             rec['step_seconds'][name] = round(time.time() - t1)
             print(f"{name}: {rec['step_seconds'][name]} s", flush=True)
-    if barlow:
-        rec['manual_correction'] = check_manual_correction(project_cfg)
     rec.update(score(project_cfg, label, out_root, barlow))
+    if barlow:
+        try:
+            rec['manual_correction'] = dict(status='pass', **check_manual_correction(project_cfg))
+        except Exception as exc:
+            rec['manual_correction'] = dict(status='failed', error=f'{type(exc).__name__}: {exc}')
+            print(f"{label}: correction check failed: {exc!r}", flush=True)
     rec['total_seconds'] = round(time.time() - t0)
     append_record(results_path(out_root, barlow), rec)
     print(json.dumps(rec, indent=1), flush=True)

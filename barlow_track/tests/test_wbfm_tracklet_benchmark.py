@@ -63,6 +63,33 @@ def test_never_adopt_superglue_frames(tmp_path):
     assert training.read_bytes() == old
 
 
+@pytest.mark.parametrize('barlow', [False, True])
+@pytest.mark.parametrize('broken', ['2c', '3b'])
+def test_refuse_old_tracking_before_project_setup(monkeypatch, tmp_path, barlow, broken):
+    from wbfm.utils.projects import utils_consolidation
+    from wbfm.utils.tracklets import utils_tracklets
+
+    chains = [[0, 1]] if broken == '2c' else [[0, 1, 2], [1, 2]]
+    monkeypatch.setattr(utils_tracklets, 'build_tracklets_dfs', lambda pairs: pd.DataFrame({'slice_ind': chains}))
+    monkeypatch.setattr(utils_consolidation, 'calc_split_dict_z_threshold', lambda *a, **kw: {'n': [1, 3, 4, 5, 6]})
+    monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
+    monkeypatch.setattr(run, 'prepare_project', lambda *a: pytest.fail('guard must run first'))
+    with pytest.raises(RuntimeError, match=broken):
+        run.run_label('samuel', str(tmp_path), barlow=barlow)
+
+
+def test_provenance_uses_imported_package(monkeypatch):
+    import wbfm
+    package = str(Path(wbfm.__file__).resolve().parent)
+
+    def git(cmd, **kwargs):
+        assert cmd[cmd.index('-C') + 1] == package
+        return ' M wbfm/module.py' if 'status' in cmd else 'a' * 40
+
+    monkeypatch.setattr(run.subprocess, 'check_output', git)
+    assert run.wbfm_provenance() == dict(wbfm_path=package, wbfm_commit='a' * 40, wbfm_dirty=True)
+
+
 @pytest.mark.parametrize('fails', [False, True])
 def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
     cfg, _ = _project(tmp_path)
@@ -70,6 +97,7 @@ def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
     for step, _ in run.STEPS:
         run._mark(str(tmp_path), step + '.done')
     monkeypatch.setattr(run, 'tracker_project', lambda *args: cfg)
+    monkeypatch.setattr(run, 'check_wbfm_features', lambda *args: pytest.fail('no guard on score-only'))
     monkeypatch.setattr(run, 'check_inputs', lambda *args, **kwargs: None)
     events = []
 
@@ -89,6 +117,7 @@ def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
     assert events == ['score', 'check']
     rec = run.recorded(run.results_path(tmp_path, True))['barlow_tracklets_samuel']
     assert rec['accuracy'] == .75
+    assert 'wbfm_commit' in rec and 'wbfm_dirty' in rec
     expected = dict(status='failed', error='RuntimeError: missing lookup') if fails else dict(status='pass', n_assigned=4)
     assert rec['manual_correction'] == expected
 

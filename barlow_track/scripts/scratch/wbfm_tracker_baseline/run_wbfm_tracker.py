@@ -66,6 +66,7 @@ import glob
 import importlib
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -176,6 +177,43 @@ def source_project(label):
     return TRAIN_PROJECTS[label]
 
 
+def wbfm_provenance():
+    """Identify the checkout Python actually imported, independent of the launch directory."""
+    import wbfm
+    package = os.path.dirname(os.path.realpath(wbfm.__file__))
+
+    def git(*args):
+        return subprocess.check_output(['git', '--no-optional-locks', '-C', package, *args],
+                                       text=True, stderr=subprocess.PIPE).strip()
+
+    try:
+        git('ls-files', '--error-unmatch', '__init__.py')  # exclude unrelated enclosing repositories
+        commit = git('rev-parse', 'HEAD')
+        dirty = bool(git('status', '--porcelain'))
+    except (OSError, subprocess.CalledProcessError) as exc:
+        # A standalone installation can still rescore existing predictions.
+        return dict(wbfm_path=package, wbfm_commit=None, wbfm_dirty=None, wbfm_git_error=str(exc))
+    return dict(wbfm_path=package, wbfm_commit=commit, wbfm_dirty=dirty)
+
+
+def check_wbfm_features(barlow):
+    """Require the shared 2c and 3b behavior even after a merge or cherry-pick."""
+    from wbfm.utils.projects.utils_consolidation import calc_split_dict_z_threshold
+    from wbfm.utils.tracklets.utils_tracklets import build_tracklets_dfs
+
+    chains = build_tracklets_dfs({(0, 1): [(0, 1, .9)], (1, 2): [(1, 2, .8), (0, 0, .7)]})
+    if sorted(chains.slice_ind.tolist()) != [[0, 1, 2], [1, 2]]:
+        raise RuntimeError('Update wbfm with wbfm-tracklet-dfs-fixes: 2c drops the final adjacent pair')
+    gaps = pd.DataFrame({('n', 'z'): [np.nan, 2., 2., np.nan, 3., 9., np.nan]})
+    if calc_split_dict_z_threshold(gaps, 'n', z_threshold=3)['n'] != [4, 5]:
+        raise RuntimeError('Update wbfm with wbfm-tracklet-dfs-fixes: 3b creates empty assigned tracklets')
+    if barlow:
+        import inspect
+        from wbfm.utils.neuron_matching.class_reference_frame import ReferenceFrame
+        if 'target_sz' not in inspect.signature(ReferenceFrame.encode_neurons_using_3d_network).parameters:
+            raise RuntimeError('Update wbfm with barlow-tracklets-check: 2a lacks whole-frame Barlow encoding')
+
+
 def run_wbfm_script(name, config_updates):
     module = importlib.import_module(f"wbfm.scripts.{name}")
     module.ex.run(config_updates=config_updates)
@@ -269,11 +307,7 @@ def configure_tracker(project_cfg, label, barlow):
             raise ValueError(f"{project_cfg}: Barlow project, refusing to run as SuperGlue")
         return
 
-    import inspect
     from wbfm.utils.general.utils_filenames import get_location_of_alternative_project_defaults
-    from wbfm.utils.neuron_matching.class_reference_frame import ReferenceFrame
-    if 'target_sz' not in inspect.signature(ReferenceFrame.encode_neurons_using_3d_network).parameters:
-        raise RuntimeError("Update wbfm first: installed 2a lacks whole-frame Barlow encoding")
     template = os.path.join(get_location_of_alternative_project_defaults(), 'barlow_tracklets',
                             'training_data_config.yaml')
     with open(template) as f:
@@ -694,7 +728,7 @@ def saved_leifer(label, out_root, barlow):
 def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
     """Make the project, run the missing steps, score, append the record; returns the record."""
     rec = dict(tag=tag_for(label, barlow), dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
-               step_seconds={})
+               step_seconds={}, **wbfm_provenance())
     t0 = time.time()
     saved = not create_only and saved_leifer(label, out_root, barlow)
     check_inputs(label, barlow, create_only, saved=saved)
@@ -712,6 +746,11 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
         # Before project creation runs: something it imports loads pip's vendored typing_extensions,
         # after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
         import pytorch_lightning  # noqa: F401
+        if not create_only:
+            check_wbfm_features(barlow)
+            if not rec['wbfm_commit']:
+                raise RuntimeError(f"Unable to identify imported wbfm checkout at {rec['wbfm_path']}: "
+                                   f"{rec['wbfm_git_error']}")
         project_cfg = prepare_project(label, out_root)
         patch_wbfm_for_benchmark_data()
     if not saved:
@@ -771,7 +810,6 @@ def _lock(label, out_root):
 
 def live_job(label, out_root):
     """Slurm job id of a tracker job submitted for this label that is still queued or running, else None."""
-    import subprocess
     lock = _lock(label, out_root)
     if not os.path.exists(lock):
         return None
@@ -924,7 +962,8 @@ def summary(labels, out_root, barlow):
             raise FileNotFoundError(rec['tracks'])
         row = {k: rec.get(k) for k in ('dataset', 'tag', 'n_frames', 'n_gt', 'n_pred_frames', 'n_pred_columns',
                                        'gt_matching', 'gt_sha', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
-                                       'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint')}
+                                       'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint',
+                                       'wbfm_commit', 'wbfm_dirty', 'wbfm_path')}
         row['paper_percent'] = rec['full_points'] if label == 'leifer_stardist_paper' else 100 * rec['accuracy']
         rows.append(row)
     return pd.DataFrame(rows)

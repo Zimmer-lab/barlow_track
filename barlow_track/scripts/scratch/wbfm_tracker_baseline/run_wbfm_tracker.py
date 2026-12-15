@@ -17,7 +17,7 @@ No original or training project is ever written to. Per record label of run_tria
        absolute: 2a writes alpha_red / alpha_green into it). A non-finite centroid in a linked source is an error;
      a project is used only once set up completely ('<project>/.wbfm_tracker/created'); a copy staged before the
      markers is finished on first use, an incomplete project with tracker outputs is an error (remove it by hand);
-  2. the wbfm tracker's steps with default configs, as the snakemake rules up to combine_tracking_and_tracklets
+  2. by default, the wbfm tracker's steps with default configs, as the snakemake rules up to combine_tracking_and_tracklets
      do (2a build_frame_objects, 2b match_adjacent_volumes (SuperGlue), 2c postprocess_matches_to_tracklets,
      3a track_time_independent (SuperGlue against a template), 3b
      match_tracklets_and_tracks_using_neuron_initialization). A step is done once it returned
@@ -27,7 +27,7 @@ No original or training project is ever written to. Per record label of run_tria
      use_previous_matches is set false (a fresh project has no previous matches, so this is the default run; a
      re-run of 3b then never starts from an aborted run's matches). Before 3a, a configured template volume with
      too few detections for wbfm's own template filter is moved to the first later one that passes
-     (valid_template_time; only Samuel 185). CUDA is used only if visible (2b and 3a);
+     (valid_template_time; only Samuel 185). CUDA is used only if visible (SuperGlue 2b/3a or Barlow 2a);
   3. scoring on the revised benchmark: against the GT matrix BarlowTrack was scored on, the 'gt' table of a
      BarlowTrack track file (reference_tracks: round_shared_v1 trial 59 rep 0, tracks_v2; Samuel 185:
      round_sens_recipe_reps_samuel_185 trial 0, tracks_v2), so reference identities, frames and denominators
@@ -529,9 +529,13 @@ def valid_template_time(project_cfg):
 
 
 def check_manual_correction(project_cfg):
-    """Load the correction GUI's data model synchronously. Do not edit or save annotations."""
+    """Use napari_trace_explorer_from_config's correction mode without opening Qt or saving edits."""
     from wbfm.utils.projects.finished_project_data import ProjectData
-    data = ProjectData.load_final_project_data(project_cfg, verbose=0)
+    data = ProjectData.load_final_project_data(
+        project_cfg, verbose=0, to_load_tracklets=True, to_load_interactivity=True, to_load_frames=True,
+        to_load_segmentation_metadata=True, allow_hybrid_loading=True,
+        initialization_kwargs=dict(use_custom_padded_dataframe=False, force_tracklets_to_be_sparse=True,
+                                   set_up_tracklet_interactivity=True))
     names = set(data.df_all_tracklets.columns.get_level_values(0))
     mapping = data.global2tracklet
     annotator = data.tracklet_annotator
@@ -541,6 +545,10 @@ def check_manual_correction(project_cfg):
     assigned = {t for ts in mapping.values() for t in ts}
     if not assigned or not assigned <= names:
         raise ValueError(f"{project_cfg}: empty assignments or unknown tracklets: {assigned - names}")
+    clicks = annotator.df_tracklet_obj.segmentation_id_to_tracklet_name_database
+    unclickable = assigned - {name for hits in clicks.values() for name in hits}
+    if unclickable:
+        raise ValueError(f"{project_cfg}: {len(unclickable)} assigned tracklets have no segmentation lookup")
     neuron = min(n for n, ts in mapping.items() if ts)
     attached, _, _ = data.calculate_tracklets(neuron)
     if set(attached) != set(mapping[neuron]) or any(t.empty for t in attached.values()):
@@ -609,9 +617,11 @@ def score(project_cfg, label, out_root, barlow=False):
                total=int(stats['total_ground_truth']), misses=int(stats['total_misses']),
                mismatches=int(stats['total_mismatches']))
     if label == 'leifer_stardist_paper':  # the paper's Leifer number: all kept clicks
-        from barlow_track.scripts.paper_scripts.revision.leifer_full_points import _scorer
-        correct, kept = _scorer()(out_h5)
-        out.update(full_points=100 * correct / kept, full_points_correct=int(correct), full_points_kept=int(kept))
+        from barlow_track.scripts.paper_scripts.revision.leifer_full_points import _scorer, strict_status_for_reference
+        strict_status = strict_status_for_reference(gt)
+        correct, kept = _scorer(strict_status)(out_h5)
+        out.update(full_points=100 * correct / kept, full_points_correct=int(correct), full_points_kept=int(kept),
+                   full_points_strict_status=str(strict_status))
     return out
 
 

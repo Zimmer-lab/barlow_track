@@ -68,7 +68,7 @@ def kept_clicks(fates=None):
     return kept
 
 
-def check_fates_match_strict(fates, status, label, codes):
+def check_fates_match_strict(fates, status, label, codes, strict_status=STRICT_STATUS):
     """The fate table and the strict status npz must come from the same GT build (same voxel size and click rules).
 
     Both encode the 1 um coincidence rule, which moves with the voxel size (804 -> ~1,033 clicks at 0.25 um), and both
@@ -82,11 +82,11 @@ def check_fates_match_strict(fates, status, label, codes):
     coincident_fate = fates.reason.eq('coincident').to_numpy()
     allowed = coincident_fate | fates.reason.eq('corrupted_volume').to_numpy()  # precedence: corrupted volume first
     if (coincident_fate & ~coincident_status).any() or (coincident_status & ~allowed).any():
-        raise ValueError(f'{FATES} and {STRICT_STATUS} disagree on coincident clicks '
+        raise ValueError(f'{FATES} and {strict_status} disagree on coincident clicks '
                          f'({int(coincident_fate.sum())} vs {int(coincident_status.sum())}): different GT builds')
     both = fates.fate.eq('Unique mask').to_numpy() & (st == codes['assigned'])
     if not (lab[both] == fates.sd_label.to_numpy()[both]).all():
-        raise ValueError(f'{FATES} and {STRICT_STATUS} assign different masks to the same clicks: different GT builds')
+        raise ValueError(f'{FATES} and {strict_status} assign different masks to the same clicks: different GT builds')
 
 
 def score_leifer_methods():
@@ -95,14 +95,28 @@ def score_leifer_methods():
     return score_leifer_methods
 
 
-def _scorer():
-    m = score_leifer_methods()
-    load_reference, match_native_tracks = m.load_reference, m.match_native_tracks
-    names, status, gt = load_reference(SD, 'sd_strict')
-    with np.load(STRICT_STATUS, allow_pickle=True) as npz:
+def strict_status_for_reference(reference_gt):
+    """Pair a frozen benchmark matrix with its own strict GT across the voxel-size rebuild."""
+    for suffix in ('', '.xy0p3226'):
+        paper = STRICT_STATUS.with_name(f'sd_paper_status{suffix}.npz')
+        if not paper.is_file():
+            continue
+        with np.load(paper, allow_pickle=True) as npz:
+            if (np.array_equal(reference_gt.index, np.arange(len(reference_gt)))
+                    and np.array_equal(reference_gt.columns, npz['names'].astype(str))
+                    and np.array_equal(reference_gt.to_numpy(), npz['label'], equal_nan=True)):
+                return STRICT_STATUS.with_name(f'sd_strict_status{suffix}.npz')
+    raise ValueError('Leifer reference GT matches neither the current nor the archived paper mask matrix')
+
+
+def _scorer(strict_status=None):
+    match_native_tracks = score_leifer_methods().match_native_tracks
+    strict_status = STRICT_STATUS if strict_status is None else strict_status
+    with np.load(strict_status, allow_pickle=True) as npz:
+        names, status, gt = npz['names'].astype(str), npz['status'], npz['label']
         codes = json.loads(str(npz['codes']))
     fates = pd.read_csv(FATES)
-    check_fates_match_strict(fates, status, gt, codes)
+    check_fates_match_strict(fates, status, gt, codes, strict_status)
     kept = kept_clicks(fates)
     t, j, label = kept.t.to_numpy(), kept.j.to_numpy(), kept.sd_label.to_numpy()
     if not (names[j] == kept.neuron.to_numpy()).all():

@@ -1,7 +1,9 @@
 """Small checks for both methods using the same wbfm benchmark driver."""
 import os
 import shutil
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -60,6 +62,43 @@ def test_never_adopt_superglue_frames(tmp_path):
     assert training.read_bytes() == old
 
 
+def test_dispatch_barlow_jobs_and_completed_projects(monkeypatch, tmp_path):
+    """No scheduler interaction. Both the worker and the score-only branch need the variant."""
+    import barlow_track.scripts as scripts
+    labels = ['samuel', 'flavell', 'zimmer_1128']
+    a = SimpleNamespace(out_root=str(tmp_path), rerun=False, barlow=True, cpus=16, minutes=1440)
+    calls = []
+
+    def worker(label, out_root, score_only=False, barlow=False):
+        calls.append((label, score_only, barlow))
+        return {'accuracy': .5}
+
+    class Executor:
+        def __init__(self, folder, cluster):
+            assert cluster == 'slurm'
+
+        def update_parameters(self, timeout_min):
+            assert timeout_min == 1440
+
+        def submit(self, fn, *args, **kwargs):
+            return SimpleNamespace(job_id='mock', done=lambda: True, result=lambda: fn(*args, **kwargs))
+
+    monkeypatch.setitem(sys.modules, 'submitit', SimpleNamespace(AutoExecutor=Executor))
+    monkeypatch.setattr(scripts, 'optimize_hyperparameters', SimpleNamespace(
+        train_job_params=lambda *args: {}, _DISPATCH_THREAD_VARS=[], slurm_duration=str), raising=False)
+    monkeypatch.setattr(run, 'run_label', worker)
+    monkeypatch.setattr(run, 'check_inputs', lambda *args: None)
+    cfg = tmp_path / 'flavell' / 'example' / 'project_config.yaml'
+    cfg.parent.mkdir(parents=True)
+    cfg.touch()
+    for name in ['created'] + [name + '.done' for name, _ in run.STEPS]:
+        run._mark(str(cfg.parent), name)
+    run.append_record(run.results_path(tmp_path, True), dict(tag='barlow_tracklets_zimmer_1128', accuracy=.1))
+    assert run.dispatch(labels, a) == 0
+    assert sorted(calls) == [('flavell', True, True), ('samuel', False, True)]
+    assert not list(tmp_path.rglob('*.job'))
+
+
 @pytest.mark.parametrize('label', ['samuel', 'leifer_stardist_paper'])
 def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
     gt = pd.DataFrame({'a': [12., 73.], 'b': [52., 47.]}, index=[0., 2.])
@@ -77,7 +116,8 @@ def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
         def full(path):
             assert pd.read_hdf(path, 'pred_all').shape == (3, 2)
             return 3, 5
-        monkeypatch.setattr(leifer_full_points, '_scorer', lambda: full)
+        monkeypatch.setattr(leifer_full_points, 'strict_status_for_reference', lambda gt: 'strict.npz')
+        monkeypatch.setattr(leifer_full_points, '_scorer', lambda strict: full)
     for barlow in (False, True):
         rec = run.score('cfg', label, str(tmp_path), barlow)
         assert rec['gt_matching'] == ('gt_valid' if label.startswith('leifer') else 'nandist')
@@ -93,6 +133,21 @@ def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
         with pytest.raises(ValueError, match='no completed score'):
             run.summary([label, 'zimmer_1128'], tmp_path, barlow)
     assert len(list((tmp_path / 'tracks').glob('*.h5'))) == 2
+
+
+def test_leifer_strict_status_follows_exact_reference_not_counts(monkeypatch, tmp_path):
+    from barlow_track.scripts.paper_scripts.revision import leifer_full_points as fp
+    monkeypatch.setattr(fp, 'STRICT_STATUS', tmp_path / 'sd_strict_status.npz')
+    gt = pd.DataFrame({'a': [12., np.nan], 'b': [2., 4.]})
+    for suffix, first in [('', 13.), ('.xy0p3226', 12.)]:
+        data = gt.copy()
+        data.iloc[0, 0] = first
+        np.savez(tmp_path / f'sd_paper_status{suffix}.npz', label=data.to_numpy(), names=['a', 'b'])
+    assert fp.strict_status_for_reference(gt).name == 'sd_strict_status.xy0p3226.npz'
+    gt.iloc[0, 0] = 13
+    assert fp.strict_status_for_reference(gt) == fp.STRICT_STATUS
+    with pytest.raises(ValueError, match='reference GT'):
+        fp.strict_status_for_reference(gt.rename(columns={'a': 'other'}))
 
 
 @pytest.mark.skipif(os.environ.get('CHECK_TRACKLET_WEIGHTS') != '1', reason='requires mounted paper checkpoints')
@@ -112,3 +167,13 @@ def test_paper_forward(label):
     frame.encode_neurons_using_3d_network(model.eval(), device, target_sz=target, use_projection_space=False)
     assert frame.all_features.shape == (2, args.embedding_dim)
     assert np.isfinite(frame.all_features).all()
+
+
+@pytest.mark.skipif(os.environ.get('CHECK_TRACKLET_WEIGHTS') != '1', reason='requires mounted benchmark tracks')
+def test_superglue_leifer_full_points_reproduce():
+    from barlow_track.scripts.paper_scripts.revision import leifer_full_points as fp
+    rec = run.recorded(run.results_path(run.OUT_ROOT, False))[run.tag_for(fp.LABEL, False)]
+    gt = pd.read_hdf(run.reference_tracks(fp.LABEL), 'gt')
+    pd.testing.assert_frame_equal(gt, pd.read_hdf(rec['tracks'], 'gt'))
+    score = fp._scorer(fp.strict_status_for_reference(gt))
+    assert score(rec['tracks']) == (rec['full_points_correct'], rec['full_points_kept'])

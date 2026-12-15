@@ -1,4 +1,6 @@
-"""Competitor baseline: the original wbfm tracker (tracklets + SuperGlue) on the benchmark recordings.
+"""Benchmark wbfm tracklets with SuperGlue (default) or the paper checkpoints (--barlow).
+
+--barlow uses a separate output root, tags and results file. See README.md here for the launch and method.
 
 No original or training project is ever written to. Per record label of run_trials_on_all_ground_truth.DATASETS:
   1. the project the tracker runs in:
@@ -74,6 +76,9 @@ sys.path.insert(0, REPO)
 OUT_ROOT = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline'
 ROUNDS = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files'
 RESULTS = 'wbfm_tracker_results_v2.jsonl'
+BARLOW_ROOT = os.path.join(os.path.dirname(OUT_ROOT), 'barlow_tracklets')
+BARLOW_RESULTS = 'barlow_tracklets_results_v2.jsonl'
+BARLOW_SEED = 42
 
 # The 13 benchmark recordings (Leifer on the paper GT label)
 ALL = ['zimmer_1123', 'zimmer_1128', 'zimmer_1210', 'leifer_stardist_paper',
@@ -120,12 +125,44 @@ def _any_step_output(project_dir):
     return any(os.path.exists(os.path.join(project_dir, o)) for _, o in STEPS)
 
 
+def paper_trial(label):
+    """Same trial and replicate for the weights and reference matrix, fixed before scoring."""
+    if label == 'samuel_185':
+        return 'round_sens_recipe_reps_samuel_185', 0
+    return 'round_shared_v1', 59
+
+
 def reference_tracks(label):
     """The BarlowTrack track file whose 'gt' table is the benchmark's reference for this label."""
-    if label == 'samuel_185':
-        r = 'round_sens_recipe_reps_samuel_185'
-        return os.path.join(ROUNDS, r, 'tracks_v2', f'{r}_trial0_{label}.h5')
-    return os.path.join(ROUNDS, 'round_shared_v1', 'tracks_v2', f'round_shared_v1_trial59_{label}.h5')
+    r, trial = paper_trial(label)
+    return os.path.join(ROUNDS, r, 'tracks_v2', f'{r}_trial{trial}_{label}.h5')
+
+
+def paper_checkpoint(label):
+    r, trial = paper_trial(label)
+    folder = os.path.join(ROUNDS, r, f'trial_{trial}')
+    if r == 'round_shared_v1':
+        # The Leifer relabel changes only scoring. Unsuffixed subdirectories are replicate zero.
+        folder = os.path.join(folder, 'leifer_stardist_strict' if label == 'leifer_stardist_paper' else label)
+    return os.path.join(folder, 'resnet50.pth')
+
+
+def tag_for(label, barlow):
+    return ('barlow_tracklets_' if barlow else 'wbfm_tracker_') + label
+
+
+def results_path(out_root, barlow):
+    return os.path.join(out_root, BARLOW_RESULTS if barlow else RESULTS)
+
+
+def check_inputs(label, barlow, create_only=False):
+    paths = [] if create_only else [reference_tracks(label)]
+    if barlow:
+        weights = paper_checkpoint(label)
+        paths.extend([weights, os.path.join(os.path.dirname(weights), 'args.pickle')])
+    for path in paths:
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"{label}: missing benchmark input {path}")
 
 
 def source_project(label):
@@ -211,6 +248,47 @@ def _yaml_rw(path, update):
     with open(path + '.tmp', 'w') as f:
         yaml.dump(c, f)
     os.replace(path + '.tmp', path)
+
+
+def configure_tracker(project_cfg, label, barlow):
+    """Install the Barlow YAML before 2a. Never reuse another method's outputs or done markers."""
+    from ruamel.yaml import YAML
+    project_dir = os.path.dirname(project_cfg)
+    path = os.path.join(project_dir, '2-training_data', 'training_data_config.yaml')
+    with open(path) as f:
+        current = YAML().load(f)
+    params = current['tracker_params']
+    if not barlow:
+        if params.get('use_barlow_network'):
+            raise ValueError(f"{project_cfg}: Barlow project, refusing to run as SuperGlue")
+        return
+
+    import inspect
+    from wbfm.utils.general.utils_filenames import get_location_of_alternative_project_defaults
+    from wbfm.utils.neuron_matching.class_reference_frame import ReferenceFrame
+    if 'target_sz' not in inspect.signature(ReferenceFrame.encode_neurons_using_3d_network).parameters:
+        raise RuntimeError("Update wbfm first: installed 2a lacks whole-frame Barlow encoding")
+    template = os.path.join(get_location_of_alternative_project_defaults(), 'barlow_tracklets',
+                            'training_data_config.yaml')
+    with open(template) as f:
+        config = YAML().load(f)
+    config['tracker_params']['encoder_opt'].update(network_path=paper_checkpoint(label), use_projection_space=False)
+    # As in utils_multiproject_analysis(use_tracklets=True), use only embedding candidates.
+    config['pairwise_matching_params'].update(add_affine_to_candidates=False, use_superglue=False)
+    marker = _state(project_dir, 'barlow')
+    if os.path.exists(marker):
+        # 2a/2b update external_detections. Check the actual settings used to produce the cached frames.
+        if (not params.get('use_barlow_network') or params.get('encoder_opt') != config['tracker_params']['encoder_opt']
+                or current['pairwise_matching_params'] != config['pairwise_matching_params']
+                or current['postprocessing_params'] != config['postprocessing_params']):
+            raise ValueError(f"{project_cfg}: Barlow settings changed, use a fresh output root")
+        return
+    if _any_step_output(project_dir) or len(missing_steps(project_cfg)) != len(STEPS):
+        raise ValueError(f"{project_cfg}: existing tracker outputs, refusing to relabel as Barlow")
+    with open(path + '.tmp', 'w') as f:
+        YAML().dump(config, f)
+    os.replace(path + '.tmp', path)
+    _mark(project_dir, 'barlow')
 
 
 def _own_preprocessing(new_dir, src_dir):
@@ -450,11 +528,41 @@ def valid_template_time(project_cfg):
     return out['configured'], out['used']
 
 
-def tracks_path(label, out_root):
-    return os.path.join(out_root, 'tracks', f'wbfm_tracker_{label}.h5')
+def check_manual_correction(project_cfg):
+    """Load the correction GUI's data model synchronously. Do not edit or save annotations."""
+    from wbfm.utils.projects.finished_project_data import ProjectData
+    data = ProjectData.load_final_project_data(project_cfg, verbose=0)
+    names = set(data.df_all_tracklets.columns.get_level_values(0))
+    mapping = data.global2tracklet
+    annotator = data.tracklet_annotator
+    annotator.check_tracklets_are_not_multi_assigned()
+    if not mapping or mapping != annotator.combined_global2tracklet_dict:
+        raise ValueError(f"{project_cfg}: missing or inconsistent tracklet assignments")
+    assigned = {t for ts in mapping.values() for t in ts}
+    if not assigned or not assigned <= names:
+        raise ValueError(f"{project_cfg}: empty assignments or unknown tracklets: {assigned - names}")
+    neuron = min(n for n, ts in mapping.items() if ts)
+    attached, _, _ = data.calculate_tracklets(neuron)
+    if set(attached) != set(mapping[neuron]) or any(t.empty for t in attached.values()):
+        raise ValueError(f"{project_cfg}: could not retrieve assigned tracklets for {neuron}")
+    # Follow the same reverse lookup as a click on a segmented neuron.
+    tracklet = min(attached)
+    times = attached[tracklet]['raw_segmentation_id'].dropna()
+    if times.empty:
+        raise ValueError(f"{project_cfg}: no segmentation for {tracklet}")
+    t, mask = int(times.index[0]), int(times.iloc[0])
+    if annotator.df_tracklet_obj.get_tracklet_from_segmentation_index(t, mask) != tracklet:
+        raise ValueError(f"{project_cfg}: segmentation lookup failed for {tracklet}")
+    return dict(n_tracklets=len(names), n_assigned=len(assigned),
+                n_neurons_with_tracklets=sum(bool(ts) for ts in mapping.values()), example_neuron=neuron,
+                example_tracklet=tracklet, frame=t, mask=mask)
 
 
-def score(project_cfg, label, out_root):
+def tracks_path(label, out_root, barlow=False):
+    return os.path.join(out_root, 'tracks', tag_for(label, barlow) + '.h5')
+
+
+def score(project_cfg, label, out_root, barlow=False):
     """Accuracy of the tracker's tracks against the benchmark's reference GT matrix (module docstring)."""
     from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
     from barlow_track.utils.utils_ground_truth import calculate_accuracy, match_columns_to_gt
@@ -488,7 +596,7 @@ def score(project_cfg, label, out_root):
         matched = matched.drop(columns='unmatched_neuron')
     col_pr = matched.xs(field, level=1, axis=1).reindex(columns=gt.columns)
     stats = calculate_accuracy(gt, col_pr)
-    out_h5 = tracks_path(label, out_root)
+    out_h5 = tracks_path(label, out_root, barlow)
     os.makedirs(os.path.dirname(out_h5), exist_ok=True)
     # written complete under another name, then renamed: an interrupted rescore never truncates a recorded file
     tmp_h5 = out_h5 + '.partial'
@@ -545,14 +653,14 @@ def recorded(results_jsonl):
     return out
 
 
-def run_label(label, out_root, create_only=False, score_only=False):
+def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
     """Make the project, run the missing steps, score, append the record; returns the record."""
-    rec = dict(tag=f"wbfm_tracker_{label}", dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
+    rec = dict(tag=tag_for(label, barlow), dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
                step_seconds={})
     t0 = time.time()
-    if not create_only and not os.path.exists(reference_tracks(label)):  # before hours of tracker steps
-        raise FileNotFoundError(f"{label}: reference GT {reference_tracks(label)} does not exist yet (rescore that "
-                                f"round with rescore_round.py --labelprop v2 first)")
+    check_inputs(label, barlow, create_only)
+    if barlow:
+        rec.update(checkpoint=paper_checkpoint(label), descriptor_stage='auto', seed=BARLOW_SEED)
     if score_only:
         project_cfg = tracker_project(label, out_root)
         if project_cfg is None or missing_steps(project_cfg):
@@ -563,6 +671,7 @@ def run_label(label, out_root, create_only=False, score_only=False):
         import pytorch_lightning  # noqa: F401
         project_cfg = prepare_project(label, out_root)
         patch_wbfm_for_benchmark_data()
+    configure_tracker(project_cfg, label, barlow)
     rec['project'] = project_cfg
     rec['linked_source'] = source_project(label) if label in LINKED else None
     print(f"{label}: project {project_cfg}", flush=True)
@@ -588,13 +697,18 @@ def run_label(label, out_root, create_only=False, score_only=False):
                 no_previous_matches(project_cfg)
             t1 = time.time()
             print(f"== {name}", flush=True)
-            run_wbfm_script(name, dict(project_path=project_cfg))
+            updates = dict(project_path=project_cfg)
+            if barlow:
+                updates['seed'] = BARLOW_SEED  # Sacred seeds NumPy, including template selection
+            run_wbfm_script(name, updates)
             _mark(project_dir, name + '.done')
             rec['step_seconds'][name] = round(time.time() - t1)
             print(f"{name}: {rec['step_seconds'][name]} s", flush=True)
-    rec.update(score(project_cfg, label, out_root))
+    if barlow:
+        rec['manual_correction'] = check_manual_correction(project_cfg)
+    rec.update(score(project_cfg, label, out_root, barlow))
     rec['total_seconds'] = round(time.time() - t0)
-    append_record(os.path.join(out_root, RESULTS), rec)
+    append_record(results_path(out_root, barlow), rec)
     print(json.dumps(rec, indent=1), flush=True)
     return rec
 
@@ -639,9 +753,9 @@ def take_lock(label, out_root):
     return True
 
 
-def status(label, out_root, done):
+def status(label, out_root, done, barlow=False):
     """(what would happen, run as a job?) for --list and the dispatcher."""
-    tag = f"wbfm_tracker_{label}"
+    tag = tag_for(label, barlow)
     if tag in done:
         r = done[tag]
         fp = f", full points {r['full_points']:.2f}" if r.get('full_points') is not None else ''
@@ -649,8 +763,10 @@ def status(label, out_root, done):
     job = live_job(label, out_root)
     if job:
         return f"job {job} still queued or running (skipped)", None
-    if not os.path.exists(reference_tracks(label)):
-        return f"BLOCKED: reference GT missing: {reference_tracks(label)} (skipped)", None
+    try:
+        check_inputs(label, barlow)
+    except FileNotFoundError as e:
+        return f"BLOCKED: {e} (skipped)", None
     cfg = tracker_project(label, out_root)
     steps = missing_steps(cfg)
     if cfg is None:
@@ -666,23 +782,26 @@ def status(label, out_root, done):
 def dispatch(labels, a):
     from submitit import AutoExecutor
     from barlow_track.scripts import optimize_hyperparameters as oh
-    results = os.path.join(a.out_root, RESULTS)
+    results = results_path(a.out_root, a.barlow)
     done = {} if a.rerun else recorded(results)
     executor = AutoExecutor(folder=os.path.join(a.out_root, 'slurm'), cluster='slurm')
     executor.update_parameters(timeout_min=a.minutes,
-                               **oh.train_job_params({'train_gpu_job_cpus': a.cpus}, 'wbfm_tracker'))
+                               **oh.train_job_params({'train_gpu_job_cpus': a.cpus},
+                                                     'barlow_tracklets' if a.barlow else 'wbfm_tracker'))
     jobs, n_fail, earlier = {}, 0, {}
     for label in labels:
-        what, as_job = status(label, a.out_root, done)
+        what, as_job = status(label, a.out_root, done, a.barlow)
         print(f"{label}: {what}", flush=True)
         if as_job is None:
+            if what.startswith('BLOCKED'):
+                n_fail += 1
             job = live_job(label, a.out_root)
             if job:  # submitted by an earlier dispatcher: waited for below, its record decides success
                 earlier[label] = job
             continue
         if not as_job:
             try:
-                run_label(label, a.out_root, score_only=True)
+                run_label(label, a.out_root, score_only=True, barlow=a.barlow)
             except Exception as e:
                 n_fail += 1
                 print(f"{label}: scoring FAILED: {e!r}", flush=True)
@@ -693,7 +812,7 @@ def dispatch(labels, a):
         for v in oh._DISPATCH_THREAD_VARS:
             os.environ.pop(v, None)
         try:
-            job = executor.submit(run_label, label, a.out_root)
+            job = executor.submit(run_label, label, a.out_root, barlow=a.barlow)
         except Exception as e:  # stop submitting, but still wait for (and count) the jobs already running
             n_fail += 1
             os.remove(_lock(label, a.out_root))
@@ -723,7 +842,7 @@ def dispatch(labels, a):
         for label in list(earlier):
             if live_job(label, a.out_root):
                 continue
-            if f"wbfm_tracker_{label}" in recorded(results):
+            if tag_for(label, a.barlow) in recorded(results):
                 print(f"{label}: earlier job {earlier[label]} recorded its result", flush=True)
             else:
                 n_fail += 1
@@ -737,10 +856,31 @@ def dispatch(labels, a):
     return n_fail
 
 
+def summary(labels, out_root, barlow):
+    """Same columns for either tracker. Keep both denominators for Leifer."""
+    records = recorded(results_path(out_root, barlow))
+    rows = []
+    for label in labels:
+        tag = tag_for(label, barlow)
+        if tag not in records:
+            raise ValueError(f"{tag}: no completed score")
+        rec = records[tag]
+        if not os.path.isfile(rec['tracks']):
+            raise FileNotFoundError(rec['tracks'])
+        row = {k: rec.get(k) for k in ('dataset', 'tag', 'n_frames', 'n_gt', 'n_pred_frames', 'n_pred_columns',
+                                       'gt_matching', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
+                                       'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint')}
+        row['paper_percent'] = rec['full_points'] if label == 'leifer_stardist_paper' else 100 * rec['accuracy']
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--dataset', nargs='+', required=True, help=f"record labels, or 'all' ({' '.join(ALL)})")
-    ap.add_argument('--out_root', default=OUT_ROOT)
+    ap.add_argument('--barlow', action='store_true', help='use Barlow tracklets and their separate output root')
+    ap.add_argument('--out_root', help=f'default: {OUT_ROOT}, or {BARLOW_ROOT} with --barlow')
+    ap.add_argument('--summary', action='store_true', help='print latest scores as CSV, requiring all requested labels')
     ap.add_argument('--create_only', action='store_true', help='make the project, run no tracker step')
     ap.add_argument('--score_only', action='store_true')
     ap.add_argument('--list', action='store_true', help='print what each label would do and exit')
@@ -749,30 +889,37 @@ def main():
     ap.add_argument('--minutes', type=int, default=1440, help='--slurm: walltime of a tracker job')
     ap.add_argument('--cpus', type=int, default=16, help='--slurm: CPUs of a tracker job')
     a = ap.parse_args()
+    a.out_root = os.path.abspath(a.out_root or (BARLOW_ROOT if a.barlow else OUT_ROOT))
+    if os.path.realpath(a.out_root) == os.path.realpath(OUT_ROOT if a.barlow else BARLOW_ROOT):
+        ap.error("refusing to mix methods in the same output root")
     labels = ALL if a.dataset == ['all'] else list(dict.fromkeys(a.dataset))  # a label twice would race itself
     unknown = [l for l in labels if l not in ALL]
     if unknown:
         ap.error(f"unknown labels {unknown}; known: {ALL}")
-    if a.slurm and (a.create_only or a.score_only):
-        ap.error("--slurm runs the full pipeline per label; use --create_only / --score_only without --slurm")
+    if sum([a.slurm, a.create_only, a.score_only, a.summary, a.list]) > 1:
+        ap.error("choose just one of --slurm, --create_only, --score_only, --summary, --list")
+    if a.summary:
+        summary(labels, a.out_root, a.barlow).to_csv(sys.stdout, index=False)
+        return
+    results = results_path(a.out_root, a.barlow)
     if a.list:
-        done = {} if a.rerun else recorded(os.path.join(a.out_root, RESULTS))
+        done = {} if a.rerun else recorded(results)
         for label in labels:
-            print(f"wbfm_tracker_{label}: {status(label, a.out_root, done)[0]}", flush=True)
+            print(f"{tag_for(label, a.barlow)}: {status(label, a.out_root, done, a.barlow)[0]}", flush=True)
         return
     if a.slurm:
         sys.exit(1 if dispatch(labels, a) else 0)
-    done = {} if a.rerun or a.create_only else recorded(os.path.join(a.out_root, RESULTS))
+    done = {} if a.rerun or a.create_only else recorded(results)
     failed = []
     for label in labels:
-        if f"wbfm_tracker_{label}" in done:
+        if tag_for(label, a.barlow) in done:
             print(f"{label}: recorded, skipping (--rerun to score again)", flush=True)
             continue
         if live_job(label, a.out_root):
             print(f"{label}: tracker job {live_job(label, a.out_root)} still queued or running, skipping", flush=True)
             continue
         try:
-            run_label(label, a.out_root, create_only=a.create_only, score_only=a.score_only)
+            run_label(label, a.out_root, create_only=a.create_only, score_only=a.score_only, barlow=a.barlow)
         except Exception as e:  # the other labels still run; nonzero exit at the end
             failed.append(label)
             print(f"{label}: FAILED: {e!r}", flush=True)

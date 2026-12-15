@@ -271,12 +271,24 @@ def leifer(monkeypatch, tmp_path):
     return label
 
 
+def _finished_leifer(tmp_path):
+    root = Path(run.project_parent(run.leifer_gt.LABEL, tmp_path)) / 'example'
+    root.mkdir(parents=True)
+    cfg, _ = _project(root)
+    for step, _ in run.STEPS:
+        run._mark(str(root), step + '.done')
+    return cfg
+
+
 @pytest.mark.parametrize('barlow', [False, True])
-def test_leifer_rescores_saved_predictions_on_gt_change(tmp_path, leifer, barlow):
+def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, leifer, barlow):
     from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
     from barlow_track.utils.utils_ground_truth import gt_fingerprint
     tag = run.tag_for(leifer, barlow)
     results = run.results_path(tmp_path, barlow)
+    _finished_leifer(tmp_path)
+    monkeypatch.setattr(run, 'check_wbfm_features', lambda *args: pytest.fail('must not guard a rescore'))
+    monkeypatch.setattr(run, 'check_manual_correction', lambda *args: {})
     tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
     tracks.parent.mkdir()
     pred = pd.DataFrame({'pred_A': [12.] * 5, 'pred_B': [52.] * 5})
@@ -292,6 +304,7 @@ def test_leifer_rescores_saved_predictions_on_gt_change(tmp_path, leifer, barlow
     assert rec['full_points_correct'] == 0 and rec['full_points_kept'] == 4
     assert run.summary([leifer], tmp_path, barlow).paper_percent.iloc[0] == 0
     assert run.recorded(results)[tag] == rec
+    assert not run.saved_leifer(leifer, tmp_path, barlow)
     pd.testing.assert_frame_equal(pd.read_hdf(tracks, 'pred_all'), pred)
 
     table, paper, strict = run.leifer_gt.inputs()
@@ -313,6 +326,48 @@ def test_leifer_rescores_saved_predictions_on_gt_change(tmp_path, leifer, barlow
     assert rematched['gt_sha'] == fresh['gt_sha']
     assert rematched['full_points_correct'] == 2
     assert rematched['full_points_kept'] == 4
+
+
+@pytest.mark.parametrize('barlow', [False, True])
+def test_leifer_missing_marker_overrides_hdf_and_current_score(monkeypatch, tmp_path, leifer, barlow):
+    cfg = _finished_leifer(tmp_path)
+    tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
+    tracks.parent.mkdir()
+    tracks.touch()
+    results = run.results_path(tmp_path, barlow)
+    tag = run.tag_for(leifer, barlow)
+    run.append_record(results, dict(tag=tag, accuracy=.123, **run.leifer_gt.fingerprints()))
+    assert tag in run.recorded(results)
+    Path(run._state(os.path.dirname(cfg), run.STEPS[2][0] + '.done')).unlink()
+    assert tag not in run.recorded(results)
+    assert not run.saved_leifer(leifer, tmp_path, barlow)
+    monkeypatch.setattr(run, 'check_inputs', lambda *a, **kw: None)
+    assert run.status(leifer, tmp_path, {}, barlow)[1] is True
+    with pytest.raises(FileNotFoundError, match='no finished'):
+        run.run_label(leifer, str(tmp_path), score_only=True, barlow=barlow)
+
+    calls = []
+    monkeypatch.setattr(run, 'prepare_project', lambda *args: cfg)
+    monkeypatch.setattr(run, 'check_wbfm_features', lambda mode: calls.append('guard'))
+    monkeypatch.setattr(run, 'wbfm_provenance', lambda: dict(wbfm_commit='abc', wbfm_dirty=False))
+    monkeypatch.setattr(run, 'patch_wbfm_for_benchmark_data', lambda: None)
+    monkeypatch.setattr(run, 'configure_tracker', lambda *args: None)
+    monkeypatch.setattr(run, 'check_linked_centroids', lambda label: 0)
+    monkeypatch.setattr(run, 'valid_template_time', lambda cfg: (10, 10))
+    monkeypatch.setattr(run, 'no_previous_matches', lambda cfg: None)
+    monkeypatch.setattr(run, 'run_wbfm_script', lambda name, updates: calls.append(name))
+    monkeypatch.setattr(run, 'check_manual_correction', lambda cfg: {})
+
+    def score(*args, saved):
+        assert not saved
+        return dict(accuracy=.75)
+
+    monkeypatch.setattr(run, 'score', score)
+    rec = run.run_label(leifer, str(tmp_path), barlow=barlow)
+    assert calls == ['guard'] + [name for name, _ in run.STEPS[2:]]
+    assert rec['accuracy'] == .75 and not run.missing_steps(cfg)
+    # Even if scoring were interrupted, the previous HDF predates this new 3b.
+    assert not run.saved_leifer(leifer, tmp_path, barlow)
 
 
 @pytest.mark.parametrize('which', [0, 1, 2])
@@ -349,6 +404,7 @@ def test_superglue_leifer_live_rescore(tmp_path):
     """Cross-check against the supplement scorer on the December 14 0.25 µm cohorts."""
     from barlow_track.scripts.paper_scripts.revision import leifer_full_points as fp
     from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS, _gt_sha
+    _finished_leifer(tmp_path)
     old = run.tracks_path(fp.LABEL, run.OUT_ROOT)
     pred = pd.read_hdf(old, 'pred_all')
     (tmp_path / 'tracks').mkdir()

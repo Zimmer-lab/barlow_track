@@ -674,12 +674,12 @@ def score(project_cfg, label, out_root, barlow=False, saved=False):
     return out
 
 
-def missing_steps(project_cfg):
+def missing_steps(project_cfg, label=None):
     """Steps without a '<step>.done' marker (none for a complete run from before the markers)."""
     if project_cfg is None:
         return [name for name, _ in STEPS]
     d = os.path.dirname(project_cfg)
-    if _legacy_complete(d):
+    if label != leifer_gt.LABEL and _legacy_complete(d):
         return []
     return [name for name, _ in STEPS if not os.path.exists(_state(d, name + '.done'))]
 
@@ -716,14 +716,30 @@ def recorded(results_jsonl):
             except FileNotFoundError:
                 del out[tag]  # status() will report the missing input as BLOCKED
                 continue
-            if any(out[tag].get(k) != v for k, v in current.items()):
+            if (any(out[tag].get(k) != v for k, v in current.items())
+                    or not leifer_predictions_ready(os.path.dirname(results_jsonl), tag == tag_for(leifer_gt.LABEL, True))):
                 del out[tag]
     return out
 
 
-def saved_leifer(label, out_root, barlow):
-    """A completed Leifer HDF retains every prediction independently of any GT matching."""
-    return label == leifer_gt.LABEL and os.path.isfile(tracks_path(label, out_root, barlow))
+def leifer_predictions_ready(out_root, barlow):
+    """The exported HDF must belong to a fully marked run, including the latest 3b."""
+    label = leifer_gt.LABEL
+    cfg = tracker_project(label, out_root)
+    if missing_steps(cfg, label):
+        return False
+    path = tracks_path(label, out_root, barlow)
+    final = _state(os.path.dirname(cfg), STEPS[-1][0] + '.done')
+    return os.path.isfile(path) and os.path.getmtime(path) >= os.path.getmtime(final)
+
+
+def saved_leifer(label, out_root, barlow, done=None):
+    """Only reuse pred_all to fill in a missing or stale score."""
+    if label != leifer_gt.LABEL or not leifer_predictions_ready(out_root, barlow):
+        return False
+    if done is None:
+        done = recorded(results_path(out_root, barlow))
+    return tag_for(label, barlow) not in done
 
 
 def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
@@ -735,15 +751,14 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
     check_inputs(label, barlow, create_only, saved=saved)
     if barlow:
         rec.update(checkpoint=paper_checkpoint(label), descriptor_stage='auto')
+    project_cfg = tracker_project(label, out_root)
+    steps = missing_steps(project_cfg, label)
+    if score_only and steps:
+        raise FileNotFoundError(f"{label}: no finished tracker run under {project_parent(label, out_root)}")
+    score_only = score_only or saved or (not create_only and not steps and is_set_up(project_cfg))
     if saved:
-        score_only = True
         rec['rescored_from'] = 'pred_all'
-        project_cfg = None  # pred_all is sufficient even if the original project is unavailable
-    elif score_only:
-        project_cfg = tracker_project(label, out_root)
-        if project_cfg is None or missing_steps(project_cfg):
-            raise FileNotFoundError(f"{label}: no finished tracker run under {project_parent(label, out_root)}")
-    else:
+    if not score_only:
         # Before project creation runs: something it imports loads pip's vendored typing_extensions,
         # after which importing pytorch_lightning (wbfm's superglue, steps 2a-3a) raises TypeError
         import pytorch_lightning  # noqa: F401
@@ -765,7 +780,7 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
             fix_nonfinite_centroids(project_cfg)
         if create_only:
             return rec
-        todo = set(missing_steps(project_cfg))
+        todo = set(missing_steps(project_cfg, label))
         rerun = False
         for k, (name, _) in enumerate(STEPS):
             if not rerun and name not in todo:
@@ -789,10 +804,6 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
     rec.update(score(project_cfg, label, out_root, barlow, saved=saved))
     if barlow:
         try:
-            if saved:
-                project_cfg = rec['project'] = tracker_project(label, out_root)
-            if not project_cfg:
-                raise FileNotFoundError('tracker project unavailable for correction check')
             rec['manual_correction'] = dict(status='pass', **check_manual_correction(project_cfg))
         except Exception as exc:
             rec['manual_correction'] = dict(status='failed', error=f'{type(exc).__name__}: {exc}')
@@ -842,10 +853,10 @@ def take_lock(label, out_root):
     return True
 
 
-def status(label, out_root, done, barlow=False):
+def status(label, out_root, done, barlow=False, rerun=False):
     """(what would happen, run as a job?) for --list and the dispatcher."""
     tag = tag_for(label, barlow)
-    if tag in done:
+    if not rerun and tag in done:
         r = done[tag]
         fp = f", full points {r['full_points']:.2f}" if r.get('full_points') is not None else ''
         return f"recorded {r['accuracy']:.4f}{fp} (skipped)", None
@@ -853,14 +864,14 @@ def status(label, out_root, done, barlow=False):
     if job:
         return f"job {job} still queued or running (skipped)", None
     try:
-        saved = saved_leifer(label, out_root, barlow)
+        saved = saved_leifer(label, out_root, barlow, done)
         check_inputs(label, barlow, saved=saved)
     except FileNotFoundError as e:
         return f"BLOCKED: {e} (skipped)", None
     if saved:
         return "todo: score only from saved pred_all, in the dispatcher", False
     cfg = tracker_project(label, out_root)
-    steps = missing_steps(cfg)
+    steps = missing_steps(cfg, label)
     if cfg is None:
         how = 'linked copy of ' + source_project(label) if label in LINKED else 'project from the NWB'
         return f"todo: {how}, then steps 2a-3b and score (GPU job)", True
@@ -875,14 +886,14 @@ def dispatch(labels, a):
     from submitit import AutoExecutor
     from barlow_track.scripts import optimize_hyperparameters as oh
     results = results_path(a.out_root, a.barlow)
-    done = {} if a.rerun else recorded(results)
+    done = recorded(results)
     executor = AutoExecutor(folder=os.path.join(a.out_root, 'slurm'), cluster='slurm')
     executor.update_parameters(timeout_min=a.minutes,
                                **oh.train_job_params({'train_gpu_job_cpus': a.cpus},
                                                      'barlow_tracklets' if a.barlow else 'wbfm_tracker'))
     jobs, n_fail, earlier = {}, 0, {}
     for label in labels:
-        what, as_job = status(label, a.out_root, done, a.barlow)
+        what, as_job = status(label, a.out_root, done, a.barlow, a.rerun)
         print(f"{label}: {what}", flush=True)
         if as_job is None:
             if a.barlow and what.startswith('BLOCKED'):
@@ -1002,9 +1013,9 @@ def main():
         return
     results = results_path(a.out_root, a.barlow)
     if a.list:
-        done = {} if a.rerun else recorded(results)
+        done = recorded(results)
         for label in labels:
-            print(f"{tag_for(label, a.barlow)}: {status(label, a.out_root, done, a.barlow)[0]}", flush=True)
+            print(f"{tag_for(label, a.barlow)}: {status(label, a.out_root, done, a.barlow, a.rerun)[0]}", flush=True)
         return
     if a.slurm:
         sys.exit(1 if dispatch(labels, a) else 0)

@@ -67,9 +67,11 @@ Every tracking step uses Sacred seed 42. Check `dispatcher_<jobid>.log` and `slu
 Repeat the launch commands after failures. Live jobs and current results are skipped. The runner resumes
 at the first missing step and repeats every downstream step. The workers check the imported wbfm's
 final-pair and gap-splitting behavior before tracking. Barlow workers also check the 2a encoding API.
-Score-only jobs skip the feature checks. Records include `wbfm_path`, `wbfm_commit` and `wbfm_dirty`
-for the checkout imported by that process. A rescore reports the scoring process's checkout.
-Use fresh roots for changed checkpoints or settings.
+Each successful step saves its tracking-time `wbfm_path`, `wbfm_commit` and `wbfm_dirty` in its
+`.done` marker. Scoring reads these markers, including for previously completed steps on resume.
+Records retain `wbfm_step_commits` and flag mixed revisions with `wbfm_mixed`. Older timestamp-only
+markers leave the revision unknown. Those runs can still be scored. Use fresh roots for changed
+checkpoints or settings.
 
 ## Fixed method
 
@@ -101,8 +103,9 @@ python "$D/run_wbfm_tracker.py" --barlow --dataset all --summary --superglue_roo
 ```
 
 The paired table reports one row per recording and two percentage columns. It checks matching GT
-fingerprints, matching rules, frame and GT counts, denominators, seeds and imported wbfm commits.
-Inspect both dirty flags before using the table. Each output root also contains
+fingerprints, matching rules, frame and GT counts, denominators, seeds and tracking-time wbfm commits.
+It refuses mixed or unknown tracking revisions, including older records that identified only the
+scoring checkout. Each output root also contains
 `tracks/<method>_<label>.h5` with `gt`, `pred_matched` and `pred_all` in mask-label space. The individual
 summaries use the latest valid records from `barlow_tracklets_results_v2.jsonl` and
 `wbfm_tracker_results_v2.jsonl`. Those files include timing and provenance fields.

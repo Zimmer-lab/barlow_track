@@ -114,10 +114,32 @@ def _state(project_dir, name):
     return os.path.join(project_dir, STATE, name)
 
 
-def _mark(project_dir, name):
+def _mark(project_dir, name, provenance=None):
     os.makedirs(os.path.join(project_dir, STATE), exist_ok=True)
-    with open(_state(project_dir, name), 'w') as f:
-        f.write(time.strftime('%Y-%m-%d %H:%M:%S') + '\n')
+    path = _state(project_dir, name)
+    finished = time.strftime('%Y-%m-%d %H:%M:%S')
+    with open(path + '.tmp', 'w') as f:
+        f.write((json.dumps(dict(finished=finished, **provenance)) if provenance else finished) + '\n')
+    os.replace(path + '.tmp', path)
+
+
+def tracking_provenance(project_dir):
+    """Recover the revisions that produced the tracks, including steps skipped on resume."""
+    commits, paths, dirty = {}, set(), set()
+    for name, _ in STEPS:
+        try:
+            with open(_state(project_dir, name + '.done')) as f:
+                marker = json.load(f)
+        except (FileNotFoundError, ValueError):
+            marker = {}  # Earlier runs have timestamps or no markers. Never infer a revision from the scorer.
+        commits[name] = marker.get('wbfm_commit')
+        paths.add(marker.get('wbfm_path'))
+        dirty.add(marker.get('wbfm_dirty'))
+    revisions = set(commits.values())
+    return dict(wbfm_step_commits=commits, wbfm_mixed=len(revisions - {None}) > 1,
+                wbfm_commit=next(iter(revisions)) if len(revisions) == 1 else None,
+                wbfm_dirty=True if True in dirty else (None if None in dirty else False),
+                wbfm_path=next(iter(paths)) if len(paths) == 1 else None)
 
 
 def _legacy_complete(project_dir):
@@ -753,7 +775,7 @@ def saved_leifer(label, out_root, barlow, done=None):
 def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
     """Make the project, run the missing steps, score, append the record; returns the record."""
     rec = dict(tag=tag_for(label, barlow), dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
-               step_seconds={}, seed=TRACKING_SEED, **wbfm_provenance())
+               step_seconds={}, seed=TRACKING_SEED)
     t0 = time.time()
     saved = not create_only and saved_leifer(label, out_root, barlow)
     check_inputs(label, barlow, create_only, saved=saved)
@@ -772,9 +794,10 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
         import pytorch_lightning  # noqa: F401
         if not create_only:
             check_wbfm_features(barlow)
-            if not rec['wbfm_commit']:
-                raise RuntimeError(f"Unable to identify imported wbfm checkout at {rec['wbfm_path']}: "
-                                   f"{rec['wbfm_git_error']}")
+            provenance = wbfm_provenance()
+            if not provenance['wbfm_commit']:
+                raise RuntimeError(f"Unable to identify imported wbfm checkout at {provenance['wbfm_path']}: "
+                                   f"{provenance['wbfm_git_error']}")
         project_cfg = prepare_project(label, out_root)
         patch_wbfm_for_benchmark_data()
     if not saved:
@@ -806,10 +829,11 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
             print(f"== {name}", flush=True)
             updates = dict(project_path=project_cfg, seed=TRACKING_SEED)  # includes Sacred's template selection
             run_wbfm_script(name, updates)
-            _mark(project_dir, name + '.done')
+            _mark(project_dir, name + '.done', provenance)
             rec['step_seconds'][name] = round(time.time() - t1)
             print(f"{name}: {rec['step_seconds'][name]} s", flush=True)
     rec.update(score(project_cfg, label, out_root, barlow, saved=saved))
+    rec.update(tracking_provenance(os.path.dirname(project_cfg)))
     if barlow:
         try:
             rec['manual_correction'] = dict(status='pass', **check_manual_correction(project_cfg))
@@ -993,7 +1017,7 @@ def summary(labels, out_root, barlow):
         row = {k: rec.get(k) for k in ('dataset', 'tag', 'n_frames', 'n_gt', 'n_pred_frames', 'n_pred_columns',
                                        'gt_matching', 'gt_sha', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
                                        'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint',
-                                       'wbfm_commit', 'wbfm_dirty', 'wbfm_path', 'seed', 'status_sha')}
+                                       'wbfm_commit', 'wbfm_dirty', 'wbfm_path', 'wbfm_mixed', 'seed', 'status_sha')}
         row['paper_percent'] = rec['full_points'] if label == 'leifer_stardist_paper' else 100 * rec['accuracy']
         rows.append(row)
     return pd.DataFrame(rows)
@@ -1005,6 +1029,12 @@ def paired_summary(labels, barlow_root, superglue_root):
         raise ValueError('The historical baseline is ineligible for the paired table. Use the SuperGlue rerun.')
     b = summary(labels, barlow_root, True)
     s = summary(labels, superglue_root, False)
+    for table in (b, s):
+        for row in table.itertuples():
+            if pd.notna(row.wbfm_mixed) and row.wbfm_mixed:
+                raise ValueError(f'{row.tag}: mixed wbfm commits across tracking steps')
+            if pd.isna(row.wbfm_mixed) or not row.wbfm_commit:
+                raise ValueError(f'{row.tag}: missing tracking-time wbfm revision')
     for key in ('dataset', 'n_frames', 'n_gt', 'gt_matching', 'gt_sha', 'status_sha', 'total',
                 'full_points_kept', 'seed', 'wbfm_commit'):
         if not b[key].equals(s[key]):

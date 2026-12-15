@@ -111,6 +111,16 @@ def test_same_seed_and_guard_for_all_steps(tmp_path, monkeypatch, barlow):
     rec = run.run_label('samuel', str(tmp_path), barlow=barlow)
     assert calls == [('guard', barlow)] + [(name, 42) for name, _ in run.STEPS]
     assert rec['seed'] == 42 and rec['wbfm_commit'] == 'abc' and rec['wbfm_dirty'] is False
+    assert rec['wbfm_step_commits'] == {step: 'abc' for step, _ in run.STEPS}
+    for step, _ in run.STEPS:
+        marker = json.loads(Path(run._state(str(tmp_path), step + '.done')).read_text())
+        assert marker['wbfm_commit'] == 'abc' and marker['wbfm_dirty'] is False
+
+    monkeypatch.setattr(run, 'tracker_project', lambda *args: cfg)
+    monkeypatch.setattr(run, 'wbfm_provenance', lambda: pytest.fail('must not inspect the scoring checkout'))
+    rescored = run.run_label('samuel', str(tmp_path), score_only=True, barlow=barlow)
+    assert rescored['wbfm_commit'] == 'abc' and rescored['wbfm_dirty'] is False
+    assert not rescored['wbfm_mixed']
 
 
 def test_paired_launch_dry_runs_and_superglue_root_protection(tmp_path, monkeypatch):
@@ -165,7 +175,7 @@ def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
     assert events == ['score', 'check']
     rec = run.recorded(run.results_path(tmp_path, True))['barlow_tracklets_samuel']
     assert rec['accuracy'] == .75
-    assert 'wbfm_commit' in rec and 'wbfm_dirty' in rec
+    assert rec['wbfm_commit'] is None and rec['wbfm_dirty'] is None  # legacy timestamp markers
     expected = dict(status='failed', error='RuntimeError: missing lookup') if fails else dict(status='pass', n_assigned=4)
     assert rec['manual_correction'] == expected
 
@@ -309,12 +319,12 @@ def leifer(monkeypatch, tmp_path):
     return label
 
 
-def _finished_leifer(tmp_path):
+def _finished_leifer(tmp_path, provenance=None):
     root = Path(run.project_parent(run.leifer_gt.LABEL, tmp_path)) / 'example'
     root.mkdir(parents=True)
     cfg, _ = _project(root)
     for step, _ in run.STEPS:
-        run._mark(str(root), step + '.done')
+        run._mark(str(root), step + '.done', provenance)
     return cfg
 
 
@@ -327,7 +337,8 @@ def test_paired_table_uses_all_kept_clicks_and_checks_provenance(tmp_path, leife
             path = run.tracks_path(label, root, barlow)
             Path(path).touch()
             rec = dict(dataset=label, tag=run.tag_for(label, barlow), tracks=path, gt_matching='nandist',
-                       total=10, wbfm_commit='abcdef', wbfm_dirty=False, seed=42, accuracy=.8 if barlow else .7)
+                       total=10, wbfm_commit='abcdef', wbfm_mixed=False, wbfm_dirty=False, seed=42,
+                       accuracy=.8 if barlow else .7)
             if label == leifer:
                 rec.update(gt_matching='gt_valid', full_points_kept=12, full_points=60 if barlow else 50,
                            **run.leifer_gt.fingerprints())
@@ -340,6 +351,14 @@ def test_paired_table_uses_all_kept_clicks_and_checks_provenance(tmp_path, leife
     fields = ['barlow_tracklets_percent', 'superglue_percent', 'scored_points']
     assert table.loc[leifer, fields].tolist() == [60, 50, 12]
     assert table.loc['samuel', fields].tolist() == [80, 70, 10]
+    legacy = rec.copy()
+    del legacy['wbfm_mixed']  # older records describe the scoring process
+    run.append_record(run.results_path(s, False), legacy)
+    with pytest.raises(ValueError, match='missing tracking-time'):
+        run.paired_summary(run.ALL, b, s)
+    run.append_record(run.results_path(s, False), dict(rec, wbfm_mixed=True, wbfm_commit=None))
+    with pytest.raises(ValueError, match='mixed wbfm commits'):
+        run.paired_summary(run.ALL, b, s)
     for key in ('seed', 'wbfm_commit', 'total'):
         run.append_record(run.results_path(s, False), dict(rec, **{key: 999}))
         with pytest.raises(ValueError, match=key):
@@ -354,7 +373,8 @@ def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, l
     from barlow_track.utils.utils_ground_truth import gt_fingerprint
     tag = run.tag_for(leifer, barlow)
     results = run.results_path(tmp_path, barlow)
-    _finished_leifer(tmp_path)
+    _finished_leifer(tmp_path, dict(wbfm_commit='old', wbfm_dirty=False, wbfm_path='/tracked/wbfm'))
+    monkeypatch.setattr(run, 'wbfm_provenance', lambda: pytest.fail('do not use current Git state to rescore'))
     monkeypatch.setattr(run, 'check_wbfm_features', lambda *args: pytest.fail('must not guard a rescore'))
     monkeypatch.setattr(run, 'check_manual_correction', lambda *args: {})
     tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
@@ -367,6 +387,7 @@ def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, l
     assert run.status(leifer, tmp_path, {}, barlow)[1] is False
     rec = run.run_label(leifer, str(tmp_path), barlow=barlow)
     assert rec['step_seconds'] == {} and rec['rescored_from'] == 'pred_all'
+    assert rec['wbfm_commit'] == 'old' and rec['wbfm_path'] == '/tracked/wbfm'
     assert rec['gt_sha'] == gt_fingerprint(DATASETS[leifer]['gt'])
     assert rec['gt_matching'] == 'gt_valid' and rec['accuracy'] == 1
     assert rec['full_points_correct'] == 0 and rec['full_points_kept'] == 4
@@ -384,6 +405,7 @@ def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, l
     with pytest.raises(ValueError, match='no completed score'):
         run.summary([leifer], tmp_path, barlow)
     fresh = run.run_label(leifer, str(tmp_path), barlow=barlow)
+    assert fresh['wbfm_commit'] == 'old' and fresh['wbfm_dirty'] is False
     assert fresh['gt_sha'] != rec['gt_sha']
     assert run.recorded(results)[tag] == fresh
 
@@ -398,7 +420,7 @@ def test_leifer_rescores_saved_predictions_on_gt_change(monkeypatch, tmp_path, l
 
 @pytest.mark.parametrize('barlow', [False, True])
 def test_leifer_missing_marker_overrides_hdf_and_current_score(monkeypatch, tmp_path, leifer, barlow):
-    cfg = _finished_leifer(tmp_path)
+    cfg = _finished_leifer(tmp_path, dict(wbfm_commit='old', wbfm_dirty=False))
     tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
     tracks.parent.mkdir()
     tracks.touch()
@@ -434,6 +456,8 @@ def test_leifer_missing_marker_overrides_hdf_and_current_score(monkeypatch, tmp_
     rec = run.run_label(leifer, str(tmp_path), barlow=barlow)
     assert calls == ['guard'] + [name for name, _ in run.STEPS[2:]]
     assert rec['accuracy'] == .75 and not run.missing_steps(cfg)
+    assert rec['wbfm_mixed'] and rec['wbfm_commit'] is None
+    assert list(rec['wbfm_step_commits'].values()) == ['old', 'old', 'abc', 'abc', 'abc']
     # Even if scoring were interrupted, the previous HDF predates this new 3b.
     assert not run.saved_leifer(leifer, tmp_path, barlow)
 

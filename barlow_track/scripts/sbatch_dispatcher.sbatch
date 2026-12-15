@@ -24,6 +24,6 @@ echo "Dispatcher job $SLURM_JOB_ID: $*"
 # or CPU binding conflicting with their own #SBATCH lines), so drop them first.
 for v in $(compgen -e | grep -E '^(SLURM|SBATCH|SRUN)_'); do unset "$v"; done
 
-BASE_CODE_PATH="/lisc/data/scratch/neurobiology/zimmer/wbfm/code/barlow_track"
+BASE_CODE_PATH="${BARLOW_DISPATCHER_ROOT:-/lisc/data/scratch/neurobiology/zimmer/wbfm/code/barlow_track}"
 cd "$BASE_CODE_PATH" || exit 1
 python -u "${BARLOW_DISPATCHER:-barlow_track/scripts/optimize_hyperparameters.py}" "$@"

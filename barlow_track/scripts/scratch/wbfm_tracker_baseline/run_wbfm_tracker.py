@@ -28,7 +28,8 @@ No original or training project is ever written to. Per record label of run_tria
      re-run of 3b then never starts from an aborted run's matches). Before 3a, a configured template volume with
      too few detections for wbfm's own template filter is moved to the first later one that passes
      (valid_template_time; only Samuel 185). CUDA is used only if visible (SuperGlue 2b/3a or Barlow 2a);
-  3. scoring on the revised benchmark: against the GT matrix BarlowTrack was scored on, the 'gt' table of a
+  3. scoring on the revised benchmark: Leifer uses the live _papergt project and strict and paper statuses.
+     For the other labels the GT matrix BarlowTrack was scored on is the 'gt' table of a
      BarlowTrack track file (reference_tracks: round_shared_v1 trial 59 rep 0, tracks_v2; Samuel 185:
      round_sens_recipe_reps_samuel_185 trial 0, tracks_v2), so reference identities, frames and denominators
      are the benchmark's (as fdnc_paired_table.py verifies for fDNC). Predictions are read in mask-label space
@@ -37,11 +38,12 @@ No original or training project is ever written to. Per record label of run_tria
      space on every recording (project masks for Zimmer / Leifer; NWB mask labels, kept by the tracker
      projects, for Flavell / Samuel), matched with the label's gt_matching (DATASETS: nandist, Leifer gt_valid)
      and scored with calculate_accuracy. Leifer is also scored in full points (the paper's Leifer number,
-     leifer_full_points' scorer on the saved pred_all).
+     identity matching on the full strict GT followed by the paper status rules on all kept clicks).
 
 Tracks: <out_root>/tracks/wbfm_tracker_<label>.h5 (gt, pred_matched, pred_all; eval_accuracy --save_tracks
 layout). Records: one line per label in <out_root>/wbfm_tracker_results_v2.jsonl, tag wbfm_tracker_<label> (latest
-wins); a recorded label is skipped unless --rerun. wbfm_tracker_results.jsonl keeps the first Samuel 153 score (GT
+wins); recorded labels are skipped unless --rerun or the Leifer GT has changed. A stale Leifer cell reuses
+the saved pred_all without a tracking job. wbfm_tracker_results.jsonl keeps the first Samuel 153 score (GT
 taken from the NWB, matched on raw_segmentation_id; the same tracks score the same on the reference GT) and is no
 longer written.
 
@@ -72,6 +74,8 @@ import pandas as pd
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
 sys.path.insert(0, REPO)
+
+from barlow_track.scripts.scratch.wbfm_tracker_baseline import leifer_gt
 
 OUT_ROOT = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/wbfm_tracker_baseline'
 ROUNDS = '/lisc/data/scratch/neurobiology/zimmer/fieseler/barlow_track_revisions/config_files'
@@ -155,9 +159,11 @@ def results_path(out_root, barlow):
     return os.path.join(out_root, BARLOW_RESULTS if barlow else RESULTS)
 
 
-def check_inputs(label, barlow, create_only=False):
-    paths = [] if create_only else [reference_tracks(label)]
-    if barlow:
+def check_inputs(label, barlow, create_only=False, saved=False):
+    paths = []
+    if not create_only:
+        paths.extend(leifer_gt.inputs() if label == leifer_gt.LABEL else [reference_tracks(label)])
+    if barlow and not saved:
         weights = paper_checkpoint(label)
         paths.extend([weights, os.path.join(os.path.dirname(weights), 'args.pickle')])
     for path in paths:
@@ -570,16 +576,7 @@ def tracks_path(label, out_root, barlow=False):
     return os.path.join(out_root, 'tracks', tag_for(label, barlow) + '.h5')
 
 
-def score(project_cfg, label, out_root, barlow=False):
-    """Accuracy of the tracker's tracks against the benchmark's reference GT matrix (module docstring)."""
-    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
-    from barlow_track.utils.utils_ground_truth import calculate_accuracy, match_columns_to_gt
-    ref = reference_tracks(label)
-    if not os.path.exists(ref):
-        raise FileNotFoundError(f"{label}: reference GT {ref} does not exist yet (rescore that round with "
-                                f"rescore_round.py --labelprop v2 first)")
-    gt = pd.read_hdf(ref, 'gt')
-    gt.columns = gt.columns.map(str)
+def project_predictions(project_cfg):
     df_pred = pd.read_hdf(final_tracks_file(project_cfg))
     field = 'raw_segmentation_id'
     if field not in df_pred.columns.get_level_values(1):
@@ -590,6 +587,26 @@ def score(project_cfg, label, out_root, barlow=False):
     pred_all = df_pred.loc[:, (slice(None), field)].droplevel(1, axis=1).astype(float)
     pred_all.columns = [f'pred_{c}' for c in pred_all.columns]  # never the name of a GT neuron
     pred_all.index = pred_all.index.astype(int)
+    return pred_all
+
+
+def score(project_cfg, label, out_root, barlow=False, saved=False):
+    """Score 3b output or rematch the original prediction columns after a GT rebuild."""
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+    from barlow_track.utils.utils_ground_truth import calculate_accuracy, match_columns_to_gt
+    field = 'raw_segmentation_id'
+    out_h5 = tracks_path(label, out_root, barlow)
+    fingerprints = dict(gt_sha=None)
+    if label == leifer_gt.LABEL:
+        leifer_gt.current_path(out_h5)
+        fingerprints = leifer_gt.fingerprints()
+        ref = str(leifer_gt.inputs()[0])
+        gt = pd.read_hdf(ref).xs(field, level=1, axis=1)
+    else:
+        ref = reference_tracks(label)
+        gt = pd.read_hdf(ref, 'gt')
+    gt.columns = gt.columns.map(str)
+    pred_all = pd.read_hdf(out_h5, 'pred_all') if saved else project_predictions(project_cfg)
     frames = np.asarray(gt.index, dtype=float)
     if not np.array_equal(frames, np.round(frames)):
         raise ValueError(f"{ref}: non-integer frame index")
@@ -604,24 +621,21 @@ def score(project_cfg, label, out_root, barlow=False):
         matched = matched.drop(columns='unmatched_neuron')
     col_pr = matched.xs(field, level=1, axis=1).reindex(columns=gt.columns)
     stats = calculate_accuracy(gt, col_pr)
-    out_h5 = tracks_path(label, out_root, barlow)
     os.makedirs(os.path.dirname(out_h5), exist_ok=True)
     # written complete under another name, then renamed: an interrupted rescore never truncates a recorded file
     tmp_h5 = out_h5 + '.partial'
     for key, df in (('gt', gt), ('pred_matched', col_pr), ('pred_all', pred_all)):
         df.astype(float).to_hdf(tmp_h5, key=key, mode='w' if key == 'gt' else 'a')
-    os.replace(tmp_h5, out_h5)
     out = dict(reference_gt=ref, gt_matching=gt_matching, tracks=out_h5, n_frames=int(len(gt)),
                n_gt=int(gt.shape[1]), n_pred_columns=int(pred_all.shape[1]),
                n_pred_frames=int(len(pred_all)), accuracy=float(stats['accuracy']),
                total=int(stats['total_ground_truth']), misses=int(stats['total_misses']),
-               mismatches=int(stats['total_mismatches']))
-    if label == 'leifer_stardist_paper':  # the paper's Leifer number: all kept clicks
-        from barlow_track.scripts.paper_scripts.revision.leifer_full_points import _scorer, strict_status_for_reference
-        strict_status = strict_status_for_reference(gt)
-        correct, kept = _scorer(strict_status)(out_h5)
-        out.update(full_points=100 * correct / kept, full_points_correct=int(correct), full_points_kept=int(kept),
-                   full_points_strict_status=str(strict_status))
+               mismatches=int(stats['total_mismatches']), **fingerprints)
+    if label == leifer_gt.LABEL:
+        out.update(leifer_gt.full_points(tmp_h5, gt))
+        if fingerprints != leifer_gt.fingerprints():
+            raise RuntimeError('Leifer GT changed while scoring')
+    os.replace(tmp_h5, out_h5)
     return out
 
 
@@ -660,7 +674,21 @@ def recorded(results_jsonl):
                     continue
                 if rec.get('tag') and rec.get('accuracy') is not None:
                     out[rec['tag']] = rec
+    for tag in (tag_for(leifer_gt.LABEL, False), tag_for(leifer_gt.LABEL, True)):
+        if tag in out:
+            try:
+                current = leifer_gt.fingerprints()
+            except FileNotFoundError:
+                del out[tag]  # status() will report the missing input as BLOCKED
+                continue
+            if any(out[tag].get(k) != v for k, v in current.items()):
+                del out[tag]
     return out
+
+
+def saved_leifer(label, out_root, barlow):
+    """A completed Leifer HDF retains every prediction independently of any GT matching."""
+    return label == leifer_gt.LABEL and os.path.isfile(tracks_path(label, out_root, barlow))
 
 
 def run_label(label, out_root, create_only=False, score_only=False, barlow=False):
@@ -668,10 +696,15 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
     rec = dict(tag=tag_for(label, barlow), dataset=label, cuda_visible=os.environ.get('CUDA_VISIBLE_DEVICES'),
                step_seconds={})
     t0 = time.time()
-    check_inputs(label, barlow, create_only)
+    saved = not create_only and saved_leifer(label, out_root, barlow)
+    check_inputs(label, barlow, create_only, saved=saved)
     if barlow:
         rec.update(checkpoint=paper_checkpoint(label), descriptor_stage='auto', seed=BARLOW_SEED)
-    if score_only:
+    if saved:
+        score_only = True
+        rec['rescored_from'] = 'pred_all'
+        project_cfg = None  # pred_all is sufficient even if the original project is unavailable
+    elif score_only:
         project_cfg = tracker_project(label, out_root)
         if project_cfg is None or missing_steps(project_cfg):
             raise FileNotFoundError(f"{label}: no finished tracker run under {project_parent(label, out_root)}")
@@ -681,12 +714,13 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
         import pytorch_lightning  # noqa: F401
         project_cfg = prepare_project(label, out_root)
         patch_wbfm_for_benchmark_data()
-    configure_tracker(project_cfg, label, barlow)
+    if not saved:
+        configure_tracker(project_cfg, label, barlow)
     rec['project'] = project_cfg
-    rec['linked_source'] = source_project(label) if label in LINKED else None
-    print(f"{label}: project {project_cfg}", flush=True)
-    project_dir = os.path.dirname(project_cfg)
+    rec['linked_source'] = source_project(label) if label in LINKED and not saved else None
+    print(f"{label}: scoring saved pred_all" if saved else f"{label}: project {project_cfg}", flush=True)
     if not score_only:
+        project_dir = os.path.dirname(project_cfg)
         rec['n_centroids_fixed'] = check_linked_centroids(label) if label in LINKED else \
             fix_nonfinite_centroids(project_cfg)
         if create_only:
@@ -714,9 +748,13 @@ def run_label(label, out_root, create_only=False, score_only=False, barlow=False
             _mark(project_dir, name + '.done')
             rec['step_seconds'][name] = round(time.time() - t1)
             print(f"{name}: {rec['step_seconds'][name]} s", flush=True)
-    rec.update(score(project_cfg, label, out_root, barlow))
+    rec.update(score(project_cfg, label, out_root, barlow, saved=saved))
     if barlow:
         try:
+            if saved:
+                project_cfg = rec['project'] = tracker_project(label, out_root)
+            if not project_cfg:
+                raise FileNotFoundError('tracker project unavailable for correction check')
             rec['manual_correction'] = dict(status='pass', **check_manual_correction(project_cfg))
         except Exception as exc:
             rec['manual_correction'] = dict(status='failed', error=f'{type(exc).__name__}: {exc}')
@@ -778,9 +816,12 @@ def status(label, out_root, done, barlow=False):
     if job:
         return f"job {job} still queued or running (skipped)", None
     try:
-        check_inputs(label, barlow)
+        saved = saved_leifer(label, out_root, barlow)
+        check_inputs(label, barlow, saved=saved)
     except FileNotFoundError as e:
         return f"BLOCKED: {e} (skipped)", None
+    if saved:
+        return "todo: score only from saved pred_all, in the dispatcher", False
     cfg = tracker_project(label, out_root)
     steps = missing_steps(cfg)
     if cfg is None:
@@ -882,7 +923,7 @@ def summary(labels, out_root, barlow):
         if not os.path.isfile(rec['tracks']):
             raise FileNotFoundError(rec['tracks'])
         row = {k: rec.get(k) for k in ('dataset', 'tag', 'n_frames', 'n_gt', 'n_pred_frames', 'n_pred_columns',
-                                       'gt_matching', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
+                                       'gt_matching', 'gt_sha', 'accuracy', 'total', 'misses', 'mismatches', 'full_points',
                                        'full_points_correct', 'full_points_kept', 'reference_gt', 'tracks', 'checkpoint')}
         row['paper_percent'] = rec['full_points'] if label == 'leifer_stardist_paper' else 100 * rec['accuracy']
         rows.append(row)

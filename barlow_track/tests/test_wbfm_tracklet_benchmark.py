@@ -1,4 +1,5 @@
 """Small checks for both methods using the same wbfm benchmark driver."""
+import json
 import os
 import shutil
 import sys
@@ -134,8 +135,8 @@ def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, bar
     assert not list(tmp_path.rglob('*.job'))
 
 
-@pytest.mark.parametrize('label', ['samuel', 'leifer_stardist_paper'])
-def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
+def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path):
+    label = 'samuel'
     gt = pd.DataFrame({'a': [12., 73.], 'b': [52., 47.]}, index=[0., 2.])
     ref = tmp_path / 'ref.h5'
     gt.to_hdf(ref, 'gt')
@@ -146,16 +147,9 @@ def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
     df.to_hdf(tmp_path / 'final.h5', 'combined')
     monkeypatch.setattr(run, 'reference_tracks', lambda _: str(ref))
     monkeypatch.setattr(run, 'final_tracks_file', lambda _: str(tmp_path / 'final.h5'))
-    if label.startswith('leifer'):
-        from barlow_track.scripts.paper_scripts.revision import leifer_full_points
-        def full(path):
-            assert pd.read_hdf(path, 'pred_all').shape == (3, 2)
-            return 3, 5
-        monkeypatch.setattr(leifer_full_points, 'strict_status_for_reference', lambda gt: 'strict.npz')
-        monkeypatch.setattr(leifer_full_points, '_scorer', lambda strict: full)
     for barlow in (False, True):
         rec = run.score('cfg', label, str(tmp_path), barlow)
-        assert rec['gt_matching'] == ('gt_valid' if label.startswith('leifer') else 'nandist')
+        assert rec['gt_matching'] == 'nandist'
         assert rec['accuracy'] == .75 and rec['total'] == 4
         pd.testing.assert_frame_equal(pd.read_hdf(rec['tracks'], 'gt'), gt)
         assert pd.read_hdf(rec['tracks'], 'pred_matched')['a'].tolist() == [12, 77]
@@ -164,25 +158,95 @@ def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path, label):
         run.append_record(jsonl, dict(rec, accuracy=0.))
         run.append_record(jsonl, rec)
         table = run.summary([label], tmp_path, barlow)
-        assert table.paper_percent.iloc[0] == (60 if label.startswith('leifer') else 75)
+        assert table.paper_percent.iloc[0] == 75
         with pytest.raises(ValueError, match='no completed score'):
             run.summary([label, 'zimmer_1128'], tmp_path, barlow)
     assert len(list((tmp_path / 'tracks').glob('*.h5'))) == 2
 
 
-def test_leifer_strict_status_follows_exact_reference_not_counts(monkeypatch, tmp_path):
-    from barlow_track.scripts.paper_scripts.revision import leifer_full_points as fp
-    monkeypatch.setattr(fp, 'STRICT_STATUS', tmp_path / 'sd_strict_status.npz')
-    gt = pd.DataFrame({'a': [12., np.nan], 'b': [2., 4.]})
-    for suffix, first in [('', 13.), ('.xy0p3226', 12.)]:
-        data = gt.copy()
-        data.iloc[0, 0] = first
-        np.savez(tmp_path / f'sd_paper_status{suffix}.npz', label=data.to_numpy(), names=['a', 'b'])
-    assert fp.strict_status_for_reference(gt).name == 'sd_strict_status.xy0p3226.npz'
-    gt.iloc[0, 0] = 13
-    assert fp.strict_status_for_reference(gt) == fp.STRICT_STATUS
-    with pytest.raises(ValueError, match='reference GT'):
-        fp.strict_status_for_reference(gt.rename(columns={'a': 'other'}))
+@pytest.fixture
+def leifer(monkeypatch, tmp_path):
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+    from barlow_track.scripts.paper_scripts.revision import leifer_full_points
+
+    label = run.leifer_gt.LABEL
+    spec = dict(DATASETS[label], gt=str(tmp_path / 'sd_papergt'), project=str(tmp_path / 'sd'))
+    monkeypatch.setitem(DATASETS, label, spec)
+    monkeypatch.setattr(leifer_full_points, 'FATES', tmp_path / 'absent.csv.gz')
+    monkeypatch.setattr(run, 'reference_tracks', lambda _: pytest.fail('must not use embedded Leifer GT'))
+    monkeypatch.setattr(run, 'prepare_project', lambda *args: pytest.fail('must not re-track'))
+    rel = '3-tracking/manual_annotation/gt_sd_paper.h5'
+    table = Path(spec['gt']) / rel
+    table.parent.mkdir(parents=True)
+    (table.parent.parent / 'tracking_config.yaml').write_text('final_3d_tracks_df: ' + rel)
+    variants = Path(spec['project']) / '3-tracking/manual_annotation/variants'
+    variants.mkdir(parents=True)
+    codes = dict(no_click=-1, assigned=0, excluded_coincident=1, excluded_merge=2, missed_no_mask=3,
+                 excluded_position_screen=6, excluded_corrupted_volume=7)
+    # Three screened rows make strict identity matching the reverse of paper matching.
+    paper = np.array([[12., 52.], [np.nan, np.nan]] + [[np.nan, np.nan]] * 3)
+    strict = paper.copy()
+    strict[2:] = [52., 12.]
+    cols = pd.MultiIndex.from_product([['a', 'b'], ['raw_segmentation_id']])
+    pd.DataFrame(paper, columns=cols).to_hdf(table, 'tracks')
+    for kind, data, screened in [('paper', paper, 6), ('strict', strict, 0)]:
+        np.savez(variants / f'sd_{kind}_status.npz', names=['a', 'b'], label=data,
+                 status=[[0, 0], [2, 3]] + [[screened, screened]] * 3, codes=json.dumps(codes))
+    return label
+
+
+@pytest.mark.parametrize('barlow', [False, True])
+def test_leifer_rescores_saved_predictions_on_gt_change(tmp_path, leifer, barlow):
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS
+    from barlow_track.utils.utils_ground_truth import gt_fingerprint
+    tag = run.tag_for(leifer, barlow)
+    results = run.results_path(tmp_path, barlow)
+    tracks = Path(run.tracks_path(leifer, tmp_path, barlow))
+    tracks.parent.mkdir()
+    pred = pd.DataFrame({'pred_A': [12.] * 5, 'pred_B': [52.] * 5})
+    pred.to_hdf(tracks, 'pred_all')
+    pred.to_hdf(tracks, 'gt')  # deliberately stale
+    run.append_record(results, dict(tag=tag, accuracy=.123))  # legacy, no fingerprint
+    assert not run.recorded(results)
+    assert run.status(leifer, tmp_path, {}, barlow)[1] is False
+    rec = run.run_label(leifer, str(tmp_path), barlow=barlow)
+    assert rec['step_seconds'] == {} and rec['rescored_from'] == 'pred_all'
+    assert rec['gt_sha'] == gt_fingerprint(DATASETS[leifer]['gt'])
+    assert rec['gt_matching'] == 'gt_valid' and rec['accuracy'] == 1
+    assert rec['full_points_correct'] == 0 and rec['full_points_kept'] == 4
+    assert run.summary([leifer], tmp_path, barlow).paper_percent.iloc[0] == 0
+    assert run.recorded(results)[tag] == rec
+    pd.testing.assert_frame_equal(pd.read_hdf(tracks, 'pred_all'), pred)
+
+    table, paper, strict = run.leifer_gt.inputs()
+    pd.testing.assert_frame_equal(pd.read_hdf(tracks, 'gt'), pd.read_hdf(table).xs('raw_segmentation_id', axis=1, level=1))
+    changed = pd.read_hdf(table)
+    changed['a', 'x'] = 1.0  # new GT fingerprint even with identical mask IDs
+    changed.to_hdf(table, 'tracks', mode='w')
+    assert tag not in run.recorded(results)
+    with pytest.raises(ValueError, match='no completed score'):
+        run.summary([leifer], tmp_path, barlow)
+    fresh = run.run_label(leifer, str(tmp_path), barlow=barlow)
+    assert fresh['gt_sha'] != rec['gt_sha']
+    assert run.recorded(results)[tag] == fresh
+
+    # A changed strict status alone must also invalidate full points.
+    shutil.copyfile(paper, strict)
+    assert tag not in run.recorded(results)
+    rematched = run.run_label(leifer, str(tmp_path), barlow=barlow)
+    assert rematched['gt_sha'] == fresh['gt_sha']
+    assert rematched['full_points_correct'] == 2
+    assert rematched['full_points_kept'] == 4
+
+
+@pytest.mark.parametrize('which', [0, 1, 2])
+def test_leifer_rejects_backup_symlinks(leifer, which):
+    path = run.leifer_gt.inputs()[which]
+    backup = path.with_suffix('.xy0p3226' + path.suffix)
+    path.rename(backup)
+    path.symlink_to(backup)
+    with pytest.raises(ValueError, match='backup'):
+        run.check_inputs(leifer, False)
 
 
 @pytest.mark.skipif(os.environ.get('CHECK_TRACKLET_WEIGHTS') != '1', reason='requires mounted paper checkpoints')
@@ -205,10 +269,21 @@ def test_paper_forward(label):
 
 
 @pytest.mark.skipif(os.environ.get('CHECK_TRACKLET_WEIGHTS') != '1', reason='requires mounted benchmark tracks')
-def test_superglue_leifer_full_points_reproduce():
+def test_superglue_leifer_live_rescore(tmp_path):
+    """Cross-check against the supplement scorer on the December 14 0.25 µm cohorts."""
     from barlow_track.scripts.paper_scripts.revision import leifer_full_points as fp
-    rec = run.recorded(run.results_path(run.OUT_ROOT, False))[run.tag_for(fp.LABEL, False)]
-    gt = pd.read_hdf(run.reference_tracks(fp.LABEL), 'gt')
-    pd.testing.assert_frame_equal(gt, pd.read_hdf(rec['tracks'], 'gt'))
-    score = fp._scorer(fp.strict_status_for_reference(gt))
-    assert score(rec['tracks']) == (rec['full_points_correct'], rec['full_points_kept'])
+    from barlow_track.scripts.multiproject_scripts.run_trials_on_all_ground_truth import DATASETS, _gt_sha
+    old = run.tracks_path(fp.LABEL, run.OUT_ROOT)
+    pred = pd.read_hdf(old, 'pred_all')
+    (tmp_path / 'tracks').mkdir()
+    pred.to_hdf(run.tracks_path(fp.LABEL, tmp_path), 'pred_all')
+    rec = run.run_label(fp.LABEL, str(tmp_path), score_only=True)
+    assert rec['gt_sha'] == _gt_sha(DATASETS[fp.LABEL]['gt'])
+    pd.testing.assert_frame_equal(pred, pd.read_hdf(rec['tracks'], 'pred_all'))
+    methods = fp.score_leifer_methods()
+    import score_saved_tracks
+    clicks = pd.read_csv(fp.ROUNDS.parent / 'leifer_click_assignment_025um/cohorts/clicks.csv.gz')
+    names, _, strict = methods.load_reference(fp.SD, 'sd_strict')
+    matched = methods.match_native_tracks(old, strict, names)
+    expected, = score_saved_tracks.score(clicks, matched, cohorts=['After 30% screen'])
+    assert (rec['full_points_correct'], rec['full_points_kept']) == (expected['correct'], expected['kept'])

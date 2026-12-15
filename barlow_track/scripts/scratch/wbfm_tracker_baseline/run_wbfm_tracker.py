@@ -698,8 +698,10 @@ def append_record(results_jsonl, rec):
         os.fsync(f.fileno())
 
 
-def recorded(results_jsonl):
+def recorded(results_jsonl, labels=None, errors=None):
+    """Latest scores for the requested labels. A bad Leifer build blocks only its own row."""
     out = {}
+    selected = None if labels is None else {tag_for(label, mode) for label in labels for mode in (False, True)}
     if os.path.exists(results_jsonl):
         with open(results_jsonl) as f:
             for line in f:
@@ -707,18 +709,24 @@ def recorded(results_jsonl):
                     rec = json.loads(line)
                 except ValueError:
                     continue
-                if rec.get('tag') and rec.get('accuracy') is not None:
+                if (isinstance(rec, dict) and rec.get('tag') and rec.get('accuracy') is not None
+                        and (selected is None or rec['tag'] in selected)):
                     out[rec['tag']] = rec
-    for tag in (tag_for(leifer_gt.LABEL, False), tag_for(leifer_gt.LABEL, True)):
-        if tag in out:
-            try:
-                current = leifer_gt.fingerprints()
-            except FileNotFoundError:
-                del out[tag]  # status() will report the missing input as BLOCKED
-                continue
-            if (any(out[tag].get(k) != v for k, v in current.items())
-                    or not leifer_predictions_ready(os.path.dirname(results_jsonl), tag == tag_for(leifer_gt.LABEL, True))):
-                del out[tag]
+    label = leifer_gt.LABEL
+    tags = {tag_for(label, mode): mode for mode in (False, True) if tag_for(label, mode) in out}
+    # Also validate a requested new Leifer run at preflight, before spending a GPU job on it.
+    if tags or (errors is not None and labels is not None and label in labels):
+        try:
+            current = leifer_gt.fingerprints()
+            for tag, barlow in tags.items():
+                if (any(out[tag].get(k) != v for k, v in current.items())
+                        or not leifer_predictions_ready(os.path.dirname(results_jsonl), barlow)):
+                    del out[tag]
+        except Exception as exc:  # corrupt HDF, invalid YAML and rejected paths are label-local too
+            for tag in tags:
+                out.pop(tag, None)
+            if errors is not None:
+                errors[label] = f'{type(exc).__name__}: {exc}'
     return out
 
 
@@ -738,7 +746,7 @@ def saved_leifer(label, out_root, barlow, done=None):
     if label != leifer_gt.LABEL or not leifer_predictions_ready(out_root, barlow):
         return False
     if done is None:
-        done = recorded(results_path(out_root, barlow))
+        done = recorded(results_path(out_root, barlow), [label])
     return tag_for(label, barlow) not in done
 
 
@@ -853,9 +861,11 @@ def take_lock(label, out_root):
     return True
 
 
-def status(label, out_root, done, barlow=False, rerun=False):
+def status(label, out_root, done, barlow=False, rerun=False, error=None):
     """(what would happen, run as a job?) for --list and the dispatcher."""
     tag = tag_for(label, barlow)
+    if error:
+        return f"BLOCKED: {error} (skipped)", None
     if not rerun and tag in done:
         r = done[tag]
         fp = f", full points {r['full_points']:.2f}" if r.get('full_points') is not None else ''
@@ -866,7 +876,9 @@ def status(label, out_root, done, barlow=False, rerun=False):
     try:
         saved = saved_leifer(label, out_root, barlow, done)
         check_inputs(label, barlow, saved=saved)
-    except FileNotFoundError as e:
+    except Exception as e:
+        if label != leifer_gt.LABEL and not isinstance(e, FileNotFoundError):
+            raise
         return f"BLOCKED: {e} (skipped)", None
     if saved:
         return "todo: score only from saved pred_all, in the dispatcher", False
@@ -886,14 +898,16 @@ def dispatch(labels, a):
     from submitit import AutoExecutor
     from barlow_track.scripts import optimize_hyperparameters as oh
     results = results_path(a.out_root, a.barlow)
-    done = recorded(results)
+    errors = {}
+    done = recorded(results, labels, errors)
+    completed = set(done)
     executor = AutoExecutor(folder=os.path.join(a.out_root, 'slurm'), cluster='slurm')
     executor.update_parameters(timeout_min=a.minutes,
                                **oh.train_job_params({'train_gpu_job_cpus': a.cpus},
                                                      'barlow_tracklets' if a.barlow else 'wbfm_tracker'))
     jobs, n_fail, earlier = {}, 0, {}
     for label in labels:
-        what, as_job = status(label, a.out_root, done, a.barlow, a.rerun)
+        what, as_job = status(label, a.out_root, done, a.barlow, a.rerun, errors.get(label))
         print(f"{label}: {what}", flush=True)
         if as_job is None:
             if a.barlow and what.startswith('BLOCKED'):
@@ -905,6 +919,7 @@ def dispatch(labels, a):
         if not as_job:
             try:
                 run_label(label, a.out_root, score_only=True, barlow=a.barlow)
+                completed.add(tag_for(label, a.barlow))
             except Exception as e:
                 n_fail += 1
                 print(f"{label}: scoring FAILED: {e!r}", flush=True)
@@ -935,6 +950,7 @@ def dispatch(labels, a):
                 continue
             try:
                 r = job.result()
+                completed.add(tag_for(label, a.barlow))
                 print(f"{label}: accuracy {r['accuracy']:.4f}", flush=True)
             except Exception as e:
                 n_fail += 1
@@ -945,7 +961,8 @@ def dispatch(labels, a):
         for label in list(earlier):
             if live_job(label, a.out_root):
                 continue
-            if tag_for(label, a.barlow) in recorded(results):
+            if tag_for(label, a.barlow) in recorded(results, [label]):
+                completed.add(tag_for(label, a.barlow))
                 print(f"{label}: earlier job {earlier[label]} recorded its result", flush=True)
             else:
                 n_fail += 1
@@ -955,16 +972,19 @@ def dispatch(labels, a):
             print(f"t={time.time() - t0:.0f}s: {len(jobs)} tracker jobs running, {len(earlier)} from an earlier "
                   f"dispatcher", flush=True)
             time.sleep(600)
-    print(f"all done; {n_fail} failed; {len(recorded(results))} labels recorded in {results}", flush=True)
+    print(f"all done; {n_fail} failed; {len(completed)} requested labels recorded in {results}", flush=True)
     return n_fail
 
 
 def summary(labels, out_root, barlow):
     """Same columns for either tracker. Keep both denominators for Leifer."""
-    records = recorded(results_path(out_root, barlow))
+    errors = {}
+    records = recorded(results_path(out_root, barlow), labels, errors)
     rows = []
     for label in labels:
         tag = tag_for(label, barlow)
+        if label in errors:
+            raise ValueError(f"{tag}: {errors[label]}")
         if tag not in records:
             raise ValueError(f"{tag}: no completed score")
         rec = records[tag]
@@ -1012,17 +1032,22 @@ def main():
         summary(labels, a.out_root, a.barlow).to_csv(sys.stdout, index=False)
         return
     results = results_path(a.out_root, a.barlow)
-    if a.list:
-        done = recorded(results)
-        for label in labels:
-            print(f"{tag_for(label, a.barlow)}: {status(label, a.out_root, done, a.barlow, a.rerun)[0]}", flush=True)
-        return
     if a.slurm:
         sys.exit(1 if dispatch(labels, a) else 0)
-    done = {} if a.rerun or a.create_only else recorded(results)
+    errors = {}
+    done = {} if a.create_only else recorded(results, labels, errors)
+    if a.list:
+        for label in labels:
+            what, _ = status(label, a.out_root, done, a.barlow, a.rerun, errors.get(label))
+            print(f"{tag_for(label, a.barlow)}: {what}", flush=True)
+        return
     failed = []
     for label in labels:
-        if tag_for(label, a.barlow) in done:
+        if label in errors:
+            print(f"{label}: BLOCKED: {errors[label]}", flush=True)
+            failed.append(label)
+            continue
+        if not a.rerun and tag_for(label, a.barlow) in done:
             print(f"{label}: recorded, skipping (--rerun to score again)", flush=True)
             continue
         if live_job(label, a.out_root):

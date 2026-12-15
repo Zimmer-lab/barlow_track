@@ -170,10 +170,11 @@ def test_correction_is_diagnostic_after_scoring(monkeypatch, tmp_path, fails):
 
 
 @pytest.mark.parametrize('barlow', [False, True])
-def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, barlow):
+@pytest.mark.parametrize('blocked', ['zimmer_1123', run.leifer_gt.LABEL])
+def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, barlow, blocked, capsys):
     """No scheduler interaction. Both the worker and the score-only branch need the variant."""
     import barlow_track.scripts as scripts
-    labels = ['samuel', 'flavell', 'zimmer_1128', 'zimmer_1123']
+    labels = [blocked, 'samuel', 'flavell', 'zimmer_1128']
     a = SimpleNamespace(out_root=str(tmp_path), rerun=False, barlow=barlow, cpus=16, minutes=1440)
     calls = []
 
@@ -195,6 +196,14 @@ def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, bar
     monkeypatch.setattr(scripts, 'optimize_hyperparameters', SimpleNamespace(
         train_job_params=lambda *args: {}, _DISPATCH_THREAD_VARS=[], slurm_duration=str), raising=False)
     monkeypatch.setattr(run, 'run_label', worker)
+    fingerprints = []
+
+    def broken_gt():
+        fingerprints.append(True)
+        raise ValueError('bad Leifer build')
+
+    monkeypatch.setattr(run.leifer_gt, 'fingerprints', broken_gt)
+
     def check_inputs(label, *args, **kwargs):
         if label == 'zimmer_1123':
             raise FileNotFoundError(label)
@@ -205,10 +214,38 @@ def test_dispatch_jobs_completed_and_blocked_projects(monkeypatch, tmp_path, bar
     cfg.touch()
     for name in ['created'] + [name + '.done' for name, _ in run.STEPS]:
         run._mark(str(cfg.parent), name)
-    run.append_record(run.results_path(tmp_path, barlow), dict(tag=run.tag_for('zimmer_1128', barlow), accuracy=.1))
+    for label in ('zimmer_1128', run.leifer_gt.LABEL):
+        run.append_record(run.results_path(tmp_path, barlow), dict(tag=run.tag_for(label, barlow), accuracy=.1))
     assert run.dispatch(labels, a) == int(barlow)
+    assert len(fingerprints) == int(blocked == run.leifer_gt.LABEL)
+    if fingerprints:
+        assert 'leifer_stardist_paper: BLOCKED: ValueError: bad Leifer build' in capsys.readouterr().out
     assert sorted(calls) == [('flavell', True, barlow), ('samuel', False, barlow)]
     assert not list(tmp_path.rglob('*.job'))
+
+
+def test_list_isolates_leifer_gt_failures(monkeypatch, tmp_path, capsys):
+    results = run.results_path(tmp_path, False)
+    for label in ('samuel', run.leifer_gt.LABEL):
+        run.append_record(results, dict(tag=run.tag_for(label, False), accuracy=.5))
+    calls = []
+
+    def corrupt():
+        calls.append(True)
+        raise OSError('corrupt paper HDF')
+
+    monkeypatch.setattr(run.leifer_gt, 'fingerprints', corrupt)
+    argv = ['runner', '--list', '--out_root', str(tmp_path), '--dataset', 'samuel']
+    monkeypatch.setattr(sys, 'argv', argv)
+    run.main()
+    assert not calls
+    assert 'samuel: recorded' in capsys.readouterr().out
+    monkeypatch.setattr(sys, 'argv', argv + [run.leifer_gt.LABEL])
+    run.main()
+    output = capsys.readouterr().out
+    assert calls == [True]
+    assert 'leifer_stardist_paper: BLOCKED: OSError: corrupt paper HDF' in output
+    assert 'samuel: recorded' in output
 
 
 def test_scoring_and_summary_match_baseline(monkeypatch, tmp_path):

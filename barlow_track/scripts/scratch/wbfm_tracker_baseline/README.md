@@ -1,33 +1,25 @@
 # Paired wbfm benchmark for Barlow and SuperGlue tracklets
 
-Run both methods on all 13 recordings in separate fresh output roots using one fixed wbfm checkout.
+Run both methods on all 13 recordings in separate fresh output roots with the same wbfm commit.
 The historical SuperGlue baseline predates the shared fixes. Its projects still supply some inputs.
 Keep those projects and their segmentations intact.
 
 ## Deploy once
 
-After the reviews merge, run these commands on the cluster. Enter the wbfm commit that includes
-both `barlow-tracklets-check` and `wbfm-tracklet-dfs-fixes`, and the BarlowTrack commit that includes
-`barlow-tracklets-benchmark`. Use a fresh directory on shared storage. Save its printed path for
-resuming or summarizing in another shell.
+Merge the three PRs (wbfm #1204 and #1205 into `dev`, this branch into `global_augmentation`), then pull the
+shared cluster checkouts, which are siblings as the launcher expects:
 
 ```bash
-set -e
-read -r -p 'Merged wbfm commit SHA ' WBFM_SHA
-read -r -p 'Merged BarlowTrack commit SHA ' BARLOW_SHA
-code=$(mktemp -d /lisc/data/scratch/neurobiology/zimmer/wbfm/code/tracklets.XXXXXXXX)
-echo "$code"
-nice -n 15 git clone -c core.filemode=false --no-checkout https://github.com/Zimmer-lab/wbfm.git "$code/wbfm"
-git -C "$code/wbfm" checkout --detach "$WBFM_SHA"
-nice -n 15 git clone -c core.filemode=false --no-checkout https://github.com/Zimmer-lab/barlow_track.git "$code/barlow_track"
-git -C "$code/barlow_track" checkout --detach "$BARLOW_SHA"
-git -C "$code/wbfm" status --short; git -C "$code/barlow_track" status --short   # both must print nothing
+code=/lisc/data/scratch/neurobiology/zimmer/wbfm/code
+git -C $code/wbfm -c core.fileMode=false pull --ff-only                  # dev
+git -C $code/barlow_track -c core.fileMode=false pull --ff-only          # global_augmentation
 ```
 
-`core.filemode=false`: the shared filesystem marks every file executable, which would otherwise show every file as
-modified and make the tracker refuse the checkout as dirty.
-
-Keep these sibling clones clean and at the same commits until both runs finish, including retries.
+Tracking refuses to start if a tracked `.py` file in either imported package differs from its commit (file mode
+ignored: the shared filesystem marks every file executable; untracked logs and `wandb/` runs don't count). Don't
+pull new commits into the wbfm checkout until both runs finish, including retries: every step records the wbfm
+commit it ran with, and the paired summary refuses a pair tracked with different commits. Pulling barlow_track
+in between is fine as long as nothing changes the tracker scripts.
 
 The launcher puts its sibling `wbfm` and its own checkout first on `PYTHONPATH` and sets
 `BARLOW_DISPATCHER_ROOT` so dispatcher and workers start in this BarlowTrack checkout.

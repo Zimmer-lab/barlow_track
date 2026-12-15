@@ -94,7 +94,7 @@ def test_tracking_requires_clean_imports(monkeypatch, tmp_path, barlow, dirty):
         path = cmd[cmd.index('-C') + 1]
         assert path in packages.values()
         if 'status' in cmd:
-            assert '--untracked-files=all' in cmd
+            assert '--untracked-files=no' in cmd and 'core.filemode=false' in cmd and cmd[-2:] == ['--', '*.py']
             return status.get(path, '')
         return 'a' * 40 if path == packages['wbfm'] else 'b' * 40
 
@@ -102,10 +102,10 @@ def test_tracking_requires_clean_imports(monkeypatch, tmp_path, barlow, dirty):
     monkeypatch.setattr(run, 'prepare_project', lambda *a: pytest.fail('must refuse before setup'))
     monkeypatch.setattr(run.subprocess, 'check_output', git)
     assert run.check_tracking_checkouts() == dict(wbfm_path=packages['wbfm'], wbfm_commit='a' * 40, wbfm_dirty=False)
-    status[packages[dirty]] = ' M tracked.py\nA  staged.py\n?? new/file.py'
+    status[packages[dirty]] = ' M tracked.py\nA  staged.py'
     with pytest.raises(RuntimeError, match='dirty') as exc:
         run.run_label('samuel', str(tmp_path), barlow=barlow)
-    for path in (packages[dirty], 'tracked.py', 'staged.py', 'new/file.py'):
+    for path in (packages[dirty], 'tracked.py', 'staged.py'):
         assert path in str(exc.value)
 
 

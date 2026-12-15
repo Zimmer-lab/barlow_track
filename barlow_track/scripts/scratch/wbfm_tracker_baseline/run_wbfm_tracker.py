@@ -201,7 +201,7 @@ def source_project(label):
 
 
 def check_tracking_checkouts():
-    """Require clean source trees for both imports and return the tracking revision."""
+    """Require unmodified tracked Python source in both imported packages; return the tracking revision."""
     import barlow_track
     import wbfm
 
@@ -214,7 +214,10 @@ def check_tracking_checkouts():
         package = os.path.dirname(os.path.realpath(module.__file__))
         try:
             git(package, 'ls-files', '--error-unmatch', '__init__.py')  # exclude unrelated enclosing repositories
-            status = git(package, 'status', '--porcelain', '--untracked-files=all')
+            # Tracked Python source only, file mode ignored: the shared cluster filesystem marks every file
+            # executable, and logs, wandb/ runs and sbatch edits in the shared checkouts don't change the code
+            status = git(package, '-c', 'core.filemode=false', 'status', '--porcelain', '--untracked-files=no',
+                         '--', '*.py')
             if module is wbfm:
                 provenance = dict(wbfm_path=package, wbfm_commit=git(package, 'rev-parse', 'HEAD'),
                                   wbfm_dirty=bool(status))

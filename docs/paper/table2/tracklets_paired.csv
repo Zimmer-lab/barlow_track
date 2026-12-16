@@ -1,0 +1,14 @@
+dataset,barlow_tracklets_percent,superglue_percent,gt_matching,scored_points,seed,wbfm_commit,barlow_dirty,superglue_dirty
+zimmer_1123,95.304,99.345,nandist,98642,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+zimmer_1128,93.306,91.387,nandist,206701,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+zimmer_1210,80.090,99.176,nandist,161548,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+leifer_stardist_paper,52.032,30.335,gt_valid,108488,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+flavell,9.187,3.482,nandist,231268,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+flavell_2022031603,8.194,5.580,nandist,258078,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+flavell_2022032402,30.023,22.623,nandist,206024,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+flavell_2022033001,39.147,15.049,nandist,231279,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+flavell_2022033002,44.480,16.073,nandist,187290,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+samuel,71.070,16.920,nandist,120923,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+samuel_137,38.825,6.601,nandist,85353,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+samuel_184,37.523,15.619,nandist,210336,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False
+samuel_185,46.785,15.262,nandist,234870,42,0b761a3eb8e05511ffa5a9d4423d30d69e6a499f,False,False

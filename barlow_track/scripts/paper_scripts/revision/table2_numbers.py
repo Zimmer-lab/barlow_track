@@ -14,6 +14,13 @@ Rows and sources (all accuracies in %):
   (exp_results_v2.jsonl for label propagation, exp_results_global_mcs0.5_ms0.02.jsonl for HDBSCAN); fDNC =
   fdnc_baseline/r1m2_samuel_185/fdnc_results.jsonl, convention chosen GT-free exactly as fdnc_paired_table.py does. The
   pairing checks of fdnc_paired_table.py (same GT matrix, same detections, exact BarlowTrack rescore) are run and stored.
+- Tracklets (the wbfm tracklet pipeline of Fieseler et al. 2025, SuperGlue features; and the same pipeline with
+  BarlowTrack features): run_wbfm_tracker.paired_summary over its two fresh output roots (barlow_tracklets,
+  wbfm_tracker_rerun; both tracked with one wbfm commit and seed, scored on the benchmark's own GT matrix and
+  matching). One network per recording (trial 59 replicate 0; Samuel 185: its sensitivity round trial 0), so these
+  are single runs, not five-seed means. Leifer: full points on the 0.25 um GT rebuild (108,488 kept clicks), while
+  the other Leifer cells above are still on the 0.3226 um GT (108,392) until they are rescored.
+  Also writes docs/paper/table2/tracklets_paired.csv (with commit, seed and scored points).
 
 Writes docs/paper/table2/table2.csv (lab means, the table's cells) and table2_per_recording.csv.
 
@@ -32,6 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'barlow_track', 'scripts', 'scratch', 'fdnc_baseline'))
 import fdnc_paired_table as fpt  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, 'barlow_track', 'scripts', 'scratch', 'wbfm_tracker_baseline'))
+import run_wbfm_tracker as wt  # noqa: E402
 
 DOCS = os.path.join(REPO, 'docs', 'paper')
 OUT = os.path.join(DOCS, 'table2')
@@ -96,8 +105,16 @@ def main():
                          hdbscan=hd.loc[rec, 'accuracy'], fdnc=fdnc, nerve=nerve, n_seeds=int(r.n)))
     rows.append(samuel_185())
     per = pd.DataFrame(rows)
+    paired = wt.paired_summary(wt.ALL, wt.BARLOW_ROOT, wt.SUPERGLUE_ROOT)
+    paired.to_csv(os.path.join(OUT, 'tracklets_paired.csv'), index=False, float_format='%.3f')
+    paired = paired.set_index('dataset')
+    if set(paired.index) != set(per.recording):
+        raise RuntimeError(f'tracklet recordings differ from Table 2: {sorted(set(paired.index) ^ set(per.recording))}')
+    per['tracklets_superglue'] = per.recording.map(paired.superglue_percent)
+    per['tracklets_barlow'] = per.recording.map(paired.barlow_tracklets_percent)
     per.to_csv(os.path.join(OUT, 'table2_per_recording.csv'), index=False, float_format='%.3f')
-    tab = per.groupby('lab')[['labelprop', 'hdbscan', 'fdnc', 'nerve']].mean().reindex(LABS)
+    tab = per.groupby('lab')[['labelprop', 'hdbscan', 'fdnc', 'nerve', 'tracklets_superglue',
+                              'tracklets_barlow']].mean().reindex(LABS)
     tab['n_recordings'] = per.groupby('lab').size().reindex(LABS)
     tab.T.to_csv(os.path.join(OUT, 'table2.csv'), float_format='%.2f')
     print(per.round(2).to_string(index=False))

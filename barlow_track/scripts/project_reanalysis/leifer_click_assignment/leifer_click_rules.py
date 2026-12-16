@@ -7,7 +7,7 @@ Every manual click of the NWB gets one exclusion reason or none, in this order o
   coincident        another identity's click within 1 um (both clicks; shared_mask_spacing.py nearest_click_um)
   position_screen   at or beyond 30% of the way from the click's StarDist centroid to that centroid's nearest
                     StarDist neighbour (`position`, a click-independent axis; leifer_ambiguity_rules.click_geometry).
-                    30% is supported by the image test of leifer_merge_signatures.py (half-way boundary 32.5%)
+                    30% is supported by the image test of leifer_merge_signatures.py (half-way boundary 30.0% at 0.25 um; 32.5% at the old 0.3226 um)
 Kept clicks are then scored on StarDist: alone in a mask (assigned), sharing a mask with another kept click
 (miss), or outside every mask (miss). Occupancy is recomputed after the exclusions.
 

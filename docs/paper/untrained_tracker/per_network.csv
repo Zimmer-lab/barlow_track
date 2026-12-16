@@ -19,26 +19,26 @@ zimmer_1128,Zimmer 1128,held-out,trained,hdbscan,1,97.337
 zimmer_1128,Zimmer 1128,held-out,trained,hdbscan,2,97.111
 zimmer_1128,Zimmer 1128,held-out,trained,hdbscan,3,97.150
 zimmer_1128,Zimmer 1128,held-out,trained,hdbscan,4,97.254
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,0,89.264
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,1,89.687
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,2,89.266
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,3,90.707
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,4,90.095
-leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,0,92.559
-leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,1,92.289
-leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,2,91.266
-leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,3,92.398
-leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,4,92.295
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,0,84.532
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,1,86.321
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,2,87.720
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,3,87.794
-leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,4,87.952
-leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,0,91.880
-leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,1,90.859
-leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,2,91.370
-leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,3,91.232
-leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,4,91.659
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,0,89.439
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,1,89.857
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,2,89.439
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,3,90.875
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,labelprop,4,90.259
+leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,0,92.717
+leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,1,92.457
+leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,2,91.431
+leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,3,92.560
+leifer_stardist_paper,Leifer worm 1,held-out,trained,labelprop,4,92.466
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,0,84.707
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,1,86.445
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,2,87.814
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,3,87.963
+leifer_stardist_paper,Leifer worm 1,held-out,untrained,hdbscan,4,88.061
+leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,0,92.058
+leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,1,91.022
+leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,2,91.555
+leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,3,91.401
+leifer_stardist_paper,Leifer worm 1,held-out,trained,hdbscan,4,91.827
 flavell,Flavell 03-31-01,held-out,untrained,labelprop,0,81.006
 flavell,Flavell 03-31-01,held-out,untrained,labelprop,1,80.183
 flavell,Flavell 03-31-01,held-out,untrained,labelprop,2,83.821

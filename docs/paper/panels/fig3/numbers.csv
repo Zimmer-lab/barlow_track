@@ -131,80 +131,80 @@ e,histogram % of all predicted tracks,zimmer_1128,96.0,6.8293,1,,round_shared_v1
 e,histogram % of all predicted tracks,zimmer_1128,97.0,13.6585,1,,round_shared_v1_trial59_zimmer_1128
 e,histogram % of all predicted tracks,zimmer_1128,98.0,28.7805,1,,round_shared_v1_trial59_zimmer_1128
 e,histogram % of all predicted tracks,zimmer_1128,99.0,5.8537,1,,round_shared_v1_trial59_zimmer_1128
-f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,94.2574,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,95.1253,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,94.5638,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,94.1565,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,95.5163,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,95.0542,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.6094,98.1663,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,95.6931,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,92.434,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,96.8157,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.604,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.473,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,96.9825,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.0401,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.4697,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,80.4878,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,95.1824,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,71.2199,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,97.7214,93.6567,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,95.9727,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,92.5614,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,96.8771,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.6697,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.5386,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,97.1127,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.6425,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.4,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,82.2096,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,95.3825,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,71.5266,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.7214,94.0075,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.0072,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.9355,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.8682,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.6032,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,89.444,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,97.7865,96.0274,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,97.3307,74.8052,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,23.0179,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,96.4779,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6094,73.4607,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.5026,87.8505,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.7865,96.0219,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,97.3307,75.3247,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,29.3182,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,96.9592,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6094,74.5558,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.8682,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,90.8854,84.8716,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.4712,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.2632,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,90.8854,84.7376,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.4716,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.1321,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4016,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,87.23,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.349,98.5215,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.9255,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,87.3616,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.349,98.7153,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.849,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,97.3958,99.7851,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.9418,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.8764,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.8024,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,95.3125,94.8026,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,97.0218,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,97.6109,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,96.8936,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,97.9438,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.6678,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.2532,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,80.9663,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.1102,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,97.9791,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.3964,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,87.6157,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,87.7778,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,68.9858,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4761,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,96.1183,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.7746,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,95.3908,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.7333,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.1859,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,83.1824,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.2414,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.1172,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.3976,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.2188,87.2857,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,89.3343,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,69.2374,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4754,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4792,96.6495,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,95.8501,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,95.4943,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,98.7342,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.9347,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,83.4606,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.271,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,81.5522,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.3369,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,97.6562,91.1243,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,97.3788,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,96.2667,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.7188,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.1536,97.8304,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,95.638,93.5611,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,88.819,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.4375,76.2671,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4471,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.5583,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.9583,97.3702,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.8932,96.3855,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.582,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.1536,97.9551,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,95.638,93.5228,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,89.4074,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.4375,76.3052,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.3316,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.5443,98.8173,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.8039,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.349,69.3694,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.604,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,97.0,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,96.0938,89.6676,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.4453,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.3062,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
-f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,93.7607,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.349,69.0079,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.6745,99.6697,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.4141,97.7073,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,96.0938,90.2625,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,99.3666,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,99.7396,98.3651,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+f,identity accuracy vs coverage,leifer_stardist_paper,98.3724,93.825,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,histogram % of all predicted tracks,leifer_stardist_paper,90.0,1.3423,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,histogram % of all predicted tracks,leifer_stardist_paper,91.0,0.0,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 f,histogram % of all predicted tracks,leifer_stardist_paper,92.0,2.0134,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
@@ -586,14 +586,14 @@ i,consistency vs accuracy (tuning),flavell_2022033002,82.2156,97.4852,1,,round_s
 i,consistency vs accuracy (tuning),flavell_2022033002,83.0253,97.4814,1,,round_shared_v1_trial57_flavell_2022033002
 i,consistency vs accuracy (tuning),flavell_2022033002,82.9969,97.4489,1,,round_shared_v1_trial58_flavell_2022033002
 i,consistency vs accuracy (tuning),flavell_2022033002,82.8916,97.3325,1,,round_shared_v1_trial59_flavell_2022033002
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.5013,92.2974,1,"paper GT, full points",round_shared_v1_trial42_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.1408,92.5087,1,"paper GT, full points",round_shared_v1_trial45_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6268,92.3094,1,"paper GT, full points",round_shared_v1_trial50_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2225,92.4958,1,"paper GT, full points",round_shared_v1_trial52_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2093,92.8353,1,"paper GT, full points",round_shared_v1_trial54_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6203,92.9386,1,"paper GT, full points",round_shared_v1_trial56_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.8569,92.5114,1,"paper GT, full points",round_shared_v1_trial57_leifer_stardist_paper
-i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.3168,92.398,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.5013,92.4462,1,"paper GT, full points",round_shared_v1_trial42_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.1408,92.6692,1,"paper GT, full points",round_shared_v1_trial45_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6268,92.4757,1,"paper GT, full points",round_shared_v1_trial50_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2225,92.6573,1,"paper GT, full points",round_shared_v1_trial52_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.2093,92.9458,1,"paper GT, full points",round_shared_v1_trial54_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.6203,93.0684,1,"paper GT, full points",round_shared_v1_trial56_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.8569,92.6821,1,"paper GT, full points",round_shared_v1_trial57_leifer_stardist_paper
+i,consistency vs accuracy (not used to select),leifer_stardist_paper,88.3168,92.5605,1,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper
 i,consistency vs accuracy (not used to select),samuel,87.7861,99.2739,1,,round_shared_v1_trial42_samuel
 i,consistency vs accuracy (not used to select),samuel,88.1641,98.9026,1,,round_shared_v1_trial45_samuel
 i,consistency vs accuracy (not used to select),samuel,88.3455,98.7554,1,,round_shared_v1_trial50_samuel
@@ -804,18 +804,18 @@ i,consistency vs accuracy (tuning),zimmer_1210,84.4231,94.5979,1,,round_shared_v
 i,consistency vs accuracy (tuning),zimmer_1210,84.7801,94.9123,1,,round_shared_v1_trial58_zimmer_1210
 i,consistency vs accuracy (tuning),zimmer_1210,84.962,95.0708,1,,round_shared_v1_trial59_zimmer_1210
 j,transfer mean (sd 1.9016) Zimmer->Zimmer,,,96.99529898367872,6,,transfer_t59_zimmer_1123_on_zimmer_1128;transfer_t59_zimmer_1123_on_zimmer_1210;transfer_t59_zimmer_1128_on_zimmer_1123;transfer_t59_zimmer_1128_on_zimmer_1210;transfer_t59_zimmer_1210_on_zimmer_1123;transfer_t59_zimmer_1210_on_zimmer_1128
-j,transfer mean (sd 0.2369) Zimmer->Leifer,,,91.92345066666667,3,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper;transfer_t59_zimmer_1128_on_leifer_stardist_paper;transfer_t59_zimmer_1210_on_leifer_stardist_paper
+j,transfer mean (sd 0.2405) Zimmer->Leifer,,,92.09989433333334,3,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper;transfer_t59_zimmer_1128_on_leifer_stardist_paper;transfer_t59_zimmer_1210_on_leifer_stardist_paper
 j,transfer mean (sd 1.1845) Zimmer->Flavell,,,96.45387483668196,15,,transfer_t59_zimmer_1123_on_flavell_2022031603;transfer_t59_zimmer_1123_on_flavell_2022032402;transfer_t59_zimmer_1123_on_flavell_2022033001;transfer_t59_zimmer_1123_on_flavell_2022033002;transfer_t59_zimmer_1123_on_flavell;transfer_t59_zimmer_1128_on_flavell_2022031603;transfer_t59_zimmer_1128_on_flavell_2022032402;transfer_t59_zimmer_1128_on_flavell_2022033001;transfer_t59_zimmer_1128_on_flavell_2022033002;transfer_t59_zimmer_1128_on_flavell;transfer_t59_zimmer_1210_on_flavell_2022031603;transfer_t59_zimmer_1210_on_flavell_2022032402;transfer_t59_zimmer_1210_on_flavell_2022033001;transfer_t59_zimmer_1210_on_flavell_2022033002;transfer_t59_zimmer_1210_on_flavell
 j,transfer mean (sd 3.9123) Zimmer->Samuel,,,93.0547074638328,9,,transfer_t59_zimmer_1123_on_samuel_137;transfer_t59_zimmer_1123_on_samuel;transfer_t59_zimmer_1123_on_samuel_184;transfer_t59_zimmer_1128_on_samuel_137;transfer_t59_zimmer_1128_on_samuel;transfer_t59_zimmer_1128_on_samuel_184;transfer_t59_zimmer_1210_on_samuel_137;transfer_t59_zimmer_1210_on_samuel;transfer_t59_zimmer_1210_on_samuel_184
 j,transfer mean (sd 2.3943) Leifer->Zimmer,,,97.02721465465834,3,,transfer_t59_leifer_stardist_strict_on_zimmer_1123;transfer_t59_leifer_stardist_strict_on_zimmer_1128;transfer_t59_leifer_stardist_strict_on_zimmer_1210
 j,transfer mean (sd 0.9306) Leifer->Flavell,,,97.30397068899379,5,,transfer_t59_leifer_stardist_strict_on_flavell_2022031603;transfer_t59_leifer_stardist_strict_on_flavell_2022032402;transfer_t59_leifer_stardist_strict_on_flavell_2022033001;transfer_t59_leifer_stardist_strict_on_flavell_2022033002;transfer_t59_leifer_stardist_strict_on_flavell
 j,transfer mean (sd 3.0069) Leifer->Samuel,,,95.49821606898455,3,,transfer_t59_leifer_stardist_strict_on_samuel_137;transfer_t59_leifer_stardist_strict_on_samuel;transfer_t59_leifer_stardist_strict_on_samuel_184
 j,transfer mean (sd 1.8915) Flavell->Zimmer,,,96.30216689497088,15,,transfer_t59_flavell_2022031603_on_zimmer_1123;transfer_t59_flavell_2022031603_on_zimmer_1128;transfer_t59_flavell_2022031603_on_zimmer_1210;transfer_t59_flavell_2022032402_on_zimmer_1123;transfer_t59_flavell_2022032402_on_zimmer_1128;transfer_t59_flavell_2022032402_on_zimmer_1210;transfer_t59_flavell_2022033001_on_zimmer_1123;transfer_t59_flavell_2022033001_on_zimmer_1128;transfer_t59_flavell_2022033001_on_zimmer_1210;transfer_t59_flavell_2022033002_on_zimmer_1123;transfer_t59_flavell_2022033002_on_zimmer_1128;transfer_t59_flavell_2022033002_on_zimmer_1210;transfer_t59_flavell_on_zimmer_1123;transfer_t59_flavell_on_zimmer_1128;transfer_t59_flavell_on_zimmer_1210
-j,transfer mean (sd 0.1244) Flavell->Leifer,,,91.89700340000002,5,"paper GT, full points",transfer_t59_flavell_2022031603_on_leifer_stardist_paper;transfer_t59_flavell_2022032402_on_leifer_stardist_paper;transfer_t59_flavell_2022033001_on_leifer_stardist_paper;transfer_t59_flavell_2022033002_on_leifer_stardist_paper;transfer_t59_flavell_on_leifer_stardist_paper
+j,transfer mean (sd 0.1216) Flavell->Leifer,,,92.070828,5,"paper GT, full points",transfer_t59_flavell_2022031603_on_leifer_stardist_paper;transfer_t59_flavell_2022032402_on_leifer_stardist_paper;transfer_t59_flavell_2022033001_on_leifer_stardist_paper;transfer_t59_flavell_2022033002_on_leifer_stardist_paper;transfer_t59_flavell_on_leifer_stardist_paper
 j,transfer mean (sd 0.9375) Flavell->Flavell,,,97.49179772301525,20,,transfer_t59_flavell_2022031603_on_flavell_2022032402;transfer_t59_flavell_2022031603_on_flavell_2022033001;transfer_t59_flavell_2022031603_on_flavell_2022033002;transfer_t59_flavell_2022031603_on_flavell;transfer_t59_flavell_2022032402_on_flavell_2022031603;transfer_t59_flavell_2022032402_on_flavell_2022033001;transfer_t59_flavell_2022032402_on_flavell_2022033002;transfer_t59_flavell_2022032402_on_flavell;transfer_t59_flavell_2022033001_on_flavell_2022031603;transfer_t59_flavell_2022033001_on_flavell_2022032402;transfer_t59_flavell_2022033001_on_flavell_2022033002;transfer_t59_flavell_2022033001_on_flavell;transfer_t59_flavell_2022033002_on_flavell_2022031603;transfer_t59_flavell_2022033002_on_flavell_2022032402;transfer_t59_flavell_2022033002_on_flavell_2022033001;transfer_t59_flavell_2022033002_on_flavell;transfer_t59_flavell_on_flavell_2022031603;transfer_t59_flavell_on_flavell_2022032402;transfer_t59_flavell_on_flavell_2022033001;transfer_t59_flavell_on_flavell_2022033002
 j,transfer mean (sd 4.1093) Flavell->Samuel,,,92.4790366540882,15,,transfer_t59_flavell_2022031603_on_samuel_137;transfer_t59_flavell_2022031603_on_samuel;transfer_t59_flavell_2022031603_on_samuel_184;transfer_t59_flavell_2022032402_on_samuel_137;transfer_t59_flavell_2022032402_on_samuel;transfer_t59_flavell_2022032402_on_samuel_184;transfer_t59_flavell_2022033001_on_samuel_137;transfer_t59_flavell_2022033001_on_samuel;transfer_t59_flavell_2022033001_on_samuel_184;transfer_t59_flavell_2022033002_on_samuel_137;transfer_t59_flavell_2022033002_on_samuel;transfer_t59_flavell_2022033002_on_samuel_184;transfer_t59_flavell_on_samuel_137;transfer_t59_flavell_on_samuel;transfer_t59_flavell_on_samuel_184
 j,transfer mean (sd 2.0676) Samuel->Zimmer,,,96.94685952139375,9,,transfer_t59_samuel_137_on_zimmer_1123;transfer_t59_samuel_137_on_zimmer_1128;transfer_t59_samuel_137_on_zimmer_1210;transfer_t59_samuel_on_zimmer_1123;transfer_t59_samuel_on_zimmer_1128;transfer_t59_samuel_on_zimmer_1210;transfer_t59_samuel_184_on_zimmer_1123;transfer_t59_samuel_184_on_zimmer_1128;transfer_t59_samuel_184_on_zimmer_1210
-j,transfer mean (sd 0.1766) Samuel->Leifer,,,91.982803,3,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper;transfer_t59_samuel_on_leifer_stardist_paper;transfer_t59_samuel_184_on_leifer_stardist_paper
+j,transfer mean (sd 0.1770) Samuel->Leifer,,,92.15182033333333,3,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper;transfer_t59_samuel_on_leifer_stardist_paper;transfer_t59_samuel_184_on_leifer_stardist_paper
 j,transfer mean (sd 0.7564) Samuel->Flavell,,,97.362408657347,15,,transfer_t59_samuel_137_on_flavell_2022031603;transfer_t59_samuel_137_on_flavell_2022032402;transfer_t59_samuel_137_on_flavell_2022033001;transfer_t59_samuel_137_on_flavell_2022033002;transfer_t59_samuel_137_on_flavell;transfer_t59_samuel_on_flavell_2022031603;transfer_t59_samuel_on_flavell_2022032402;transfer_t59_samuel_on_flavell_2022033001;transfer_t59_samuel_on_flavell_2022033002;transfer_t59_samuel_on_flavell;transfer_t59_samuel_184_on_flavell_2022031603;transfer_t59_samuel_184_on_flavell_2022032402;transfer_t59_samuel_184_on_flavell_2022033001;transfer_t59_samuel_184_on_flavell_2022033002;transfer_t59_samuel_184_on_flavell
 j,transfer mean (sd 2.4118) Samuel->Samuel,,,96.41366234841155,6,,transfer_t59_samuel_137_on_samuel;transfer_t59_samuel_137_on_samuel_184;transfer_t59_samuel_on_samuel_137;transfer_t59_samuel_on_samuel_184;transfer_t59_samuel_184_on_samuel_137;transfer_t59_samuel_184_on_samuel
 k,accuracy per recording x seed,zimmer_1123,16.0,98.1529,1,,round_sens_loss_volume_zimmer_1123_trial12_zimmer_1123
@@ -848,30 +848,30 @@ k,Zimmer mean,Zimmer,371.0,96.621,6,,round_sens_loss_volume_zimmer_1123_trial14_
 k,accuracy per recording x seed,zimmer_1123,1000.0,98.6902,1,,round_sens_oat_zimmer_1123_trial2_zimmer_1123
 k,accuracy per recording x seed,zimmer_1210,1000.0,95.1185,1,,round_sens_oat_zimmer_1210_trial2_zimmer_1210
 k,Zimmer mean,Zimmer,1000.0,96.9043,2,,round_sens_oat_zimmer_1123_trial2_zimmer_1123;round_sens_oat_zimmer_1210_trial2_zimmer_1210
-k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.8103,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.7891,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.7761,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
-k,Leifer mean,Leifer,16.0,91.7918,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.4552,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.0695,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.2467,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
-k,Leifer mean,Leifer,64.0,92.2571,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.2208,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.3426,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.1941,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
-k,Leifer mean,Leifer,128.0,92.2525,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,256.0,92.5207,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,256.0,91.9404,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,256.0,92.2199,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
-k,Leifer mean,Leifer,256.0,92.227,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.6415,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.3122,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.5391,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
-k,Leifer mean,Leifer,371.0,92.4976,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.3518,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.5465,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper
-k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.7246,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
-k,Leifer mean,Leifer,1000.0,92.541,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.9788,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.9549,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,16.0,91.9549,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
+k,Leifer mean,Leifer,16.0,91.9629,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial6_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial0_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial12_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.6185,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.2351,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,64.0,92.4222,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
+k,Leifer mean,Leifer,64.0,92.4253,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial1_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial7_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial13_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.3863,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.5162,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,128.0,92.366,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
+k,Leifer mean,Leifer,128.0,92.4228,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial2_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial8_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial14_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,92.6858,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,92.1116,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,256.0,92.3899,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
+k,Leifer mean,Leifer,256.0,92.3958,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial3_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial9_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial15_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.7854,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.4766,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,371.0,92.6978,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
+k,Leifer mean,Leifer,371.0,92.6533,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial4_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial16_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial10_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.5218,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.7162,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper
+k,accuracy per recording x seed,leifer_stardist_paper,1000.0,92.8858,1,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
+k,Leifer mean,Leifer,1000.0,92.7079,3,"paper GT, full points",round_sens_volume_leifer_stardist_paper_trial5_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial17_leifer_stardist_paper;round_sens_volume_leifer_stardist_paper_trial11_leifer_stardist_paper
 k,accuracy per recording x seed,flavell_2022032402,16.0,96.3732,1,,round_sens_loss_volume_flavell_2022032402_trial12_flavell_2022032402
 k,accuracy per recording x seed,flavell_2022032402,16.0,96.0247,1,,round_sens_loss_volume_flavell_2022032402_trial30_flavell_2022032402
 k,accuracy per recording x seed,flavell_2022032402,16.0,96.1218,1,,round_sens_loss_volume_flavell_2022032402_trial48_flavell_2022032402
@@ -941,15 +941,15 @@ l,single-recording transfer from samuel_184,zimmer_1128,,98.223,1,,transfer_t59_
 l,"own-recording (trial 59, mean of replicates)",zimmer_1128,,98.6784,5,,round_shared_v1_trial59_zimmer_1128;round_shared_v1_trial59r1_zimmer_1128;round_shared_v1_trial59r2_zimmer_1128;round_shared_v1_trial59r3_zimmer_1128;round_shared_v1_trial59r4_zimmer_1128
 l,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1128,,98.27,3,,round_pooled_tuning6_trial0_on_zimmer_1128;round_pooled_tuning6_trial2_on_zimmer_1128;round_pooled_tuning6_trial1_on_zimmer_1128
 l,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1128,,98.5019,3,,round_pooled_tuning6_trial9_on_zimmer_1128;round_pooled_tuning6_trial10_on_zimmer_1128;round_pooled_tuning6_trial11_on_zimmer_1128
-l,single-recording transfer from zimmer_1123,leifer_stardist_paper,,92.0418,1,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper
-l,single-recording transfer from zimmer_1210,leifer_stardist_paper,,92.0778,1,"paper GT, full points",transfer_t59_zimmer_1210_on_leifer_stardist_paper
-l,single-recording transfer from flavell_2022032402,leifer_stardist_paper,,91.9911,1,"paper GT, full points",transfer_t59_flavell_2022032402_on_leifer_stardist_paper
-l,single-recording transfer from flavell_2022033002,leifer_stardist_paper,,91.8426,1,"paper GT, full points",transfer_t59_flavell_2022033002_on_leifer_stardist_paper
-l,single-recording transfer from samuel_137,leifer_stardist_paper,,92.1526,1,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper
-l,single-recording transfer from samuel_184,leifer_stardist_paper,,91.8001,1,"paper GT, full points",transfer_t59_samuel_184_on_leifer_stardist_paper
-l,"own-recording (trial 59, mean of replicates)",leifer_stardist_paper,,92.1614,5,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper;round_shared_v1_trial59r1_leifer_stardist_paper;round_shared_v1_trial59r2_leifer_stardist_paper;round_shared_v1_trial59r3_leifer_stardist_paper;round_shared_v1_trial59r4_leifer_stardist_paper
-l,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,91.7448,3,"paper GT, full points",round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
-l,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,92.0249,3,"paper GT, full points",round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
+l,single-recording transfer from zimmer_1123,leifer_stardist_paper,,92.2194,1,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper
+l,single-recording transfer from zimmer_1210,leifer_stardist_paper,,92.2572,1,"paper GT, full points",transfer_t59_zimmer_1210_on_leifer_stardist_paper
+l,single-recording transfer from flavell_2022032402,leifer_stardist_paper,,92.1623,1,"paper GT, full points",transfer_t59_flavell_2022032402_on_leifer_stardist_paper
+l,single-recording transfer from flavell_2022033002,leifer_stardist_paper,,92.0139,1,"paper GT, full points",transfer_t59_flavell_2022033002_on_leifer_stardist_paper
+l,single-recording transfer from samuel_137,leifer_stardist_paper,,92.3208,1,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper
+l,single-recording transfer from samuel_184,leifer_stardist_paper,,91.9678,1,"paper GT, full points",transfer_t59_samuel_184_on_leifer_stardist_paper
+l,"own-recording (trial 59, mean of replicates)",leifer_stardist_paper,,92.3263,5,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper;round_shared_v1_trial59r1_leifer_stardist_paper;round_shared_v1_trial59r2_leifer_stardist_paper;round_shared_v1_trial59r3_leifer_stardist_paper;round_shared_v1_trial59r4_leifer_stardist_paper
+l,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,91.9205,3,"paper GT, full points",round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
+l,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,92.205,3,"paper GT, full points",round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
 l,single-recording transfer from zimmer_1123,flavell,,96.1192,1,,transfer_t59_zimmer_1123_on_flavell
 l,single-recording transfer from zimmer_1210,flavell,,95.7007,1,,transfer_t59_zimmer_1210_on_flavell
 l,single-recording transfer from flavell_2022032402,flavell,,97.6257,1,,transfer_t59_flavell_2022032402_on_flavell
@@ -1043,15 +1043,15 @@ l_alt,single-recording transfer from samuel_184,zimmer_1128,,-0.4553,1,,transfer
 l_alt,"own-recording (trial 59, mean of replicates)",zimmer_1128,,0.0,5,,round_shared_v1_trial59_zimmer_1128;round_shared_v1_trial59r1_zimmer_1128;round_shared_v1_trial59r2_zimmer_1128;round_shared_v1_trial59r3_zimmer_1128;round_shared_v1_trial59r4_zimmer_1128
 l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",zimmer_1128,,-0.4084,3,,round_pooled_tuning6_trial0_on_zimmer_1128;round_pooled_tuning6_trial2_on_zimmer_1128;round_pooled_tuning6_trial1_on_zimmer_1128
 l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",zimmer_1128,,-0.1765,3,,round_pooled_tuning6_trial9_on_zimmer_1128;round_pooled_tuning6_trial10_on_zimmer_1128;round_pooled_tuning6_trial11_on_zimmer_1128
-l_alt,single-recording transfer from zimmer_1123,leifer_stardist_paper,,-0.1196,1,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper
-l_alt,single-recording transfer from zimmer_1210,leifer_stardist_paper,,-0.0836,1,"paper GT, full points",transfer_t59_zimmer_1210_on_leifer_stardist_paper
-l_alt,single-recording transfer from flavell_2022032402,leifer_stardist_paper,,-0.1703,1,"paper GT, full points",transfer_t59_flavell_2022032402_on_leifer_stardist_paper
-l_alt,single-recording transfer from flavell_2022033002,leifer_stardist_paper,,-0.3188,1,"paper GT, full points",transfer_t59_flavell_2022033002_on_leifer_stardist_paper
-l_alt,single-recording transfer from samuel_137,leifer_stardist_paper,,-0.0089,1,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper
-l_alt,single-recording transfer from samuel_184,leifer_stardist_paper,,-0.3613,1,"paper GT, full points",transfer_t59_samuel_184_on_leifer_stardist_paper
+l_alt,single-recording transfer from zimmer_1123,leifer_stardist_paper,,-0.1069,1,"paper GT, full points",transfer_t59_zimmer_1123_on_leifer_stardist_paper
+l_alt,single-recording transfer from zimmer_1210,leifer_stardist_paper,,-0.0691,1,"paper GT, full points",transfer_t59_zimmer_1210_on_leifer_stardist_paper
+l_alt,single-recording transfer from flavell_2022032402,leifer_stardist_paper,,-0.1641,1,"paper GT, full points",transfer_t59_flavell_2022032402_on_leifer_stardist_paper
+l_alt,single-recording transfer from flavell_2022033002,leifer_stardist_paper,,-0.3125,1,"paper GT, full points",transfer_t59_flavell_2022033002_on_leifer_stardist_paper
+l_alt,single-recording transfer from samuel_137,leifer_stardist_paper,,-0.0055,1,"paper GT, full points",transfer_t59_samuel_137_on_leifer_stardist_paper
+l_alt,single-recording transfer from samuel_184,leifer_stardist_paper,,-0.3586,1,"paper GT, full points",transfer_t59_samuel_184_on_leifer_stardist_paper
 l_alt,"own-recording (trial 59, mean of replicates)",leifer_stardist_paper,,0.0,5,"paper GT, full points",round_shared_v1_trial59_leifer_stardist_paper;round_shared_v1_trial59r1_leifer_stardist_paper;round_shared_v1_trial59r2_leifer_stardist_paper;round_shared_v1_trial59r3_leifer_stardist_paper;round_shared_v1_trial59r4_leifer_stardist_paper
-l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.4166,3,"paper GT, full points",round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
-l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.1365,3,"paper GT, full points",round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
+l_alt,"pooled, 16 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.4059,3,"paper GT, full points",round_pooled_tuning6_trial0_on_leifer_stardist_paper;round_pooled_tuning6_trial1_on_leifer_stardist_paper;round_pooled_tuning6_trial2_on_leifer_stardist_paper
+l_alt,"pooled, 371 volumes/recording (mean of 3 seeds)",leifer_stardist_paper,,-0.1214,3,"paper GT, full points",round_pooled_tuning6_trial9_on_leifer_stardist_paper;round_pooled_tuning6_trial11_on_leifer_stardist_paper;round_pooled_tuning6_trial10_on_leifer_stardist_paper
 l_alt,single-recording transfer from zimmer_1123,flavell,,-1.0766,1,,transfer_t59_zimmer_1123_on_flavell
 l_alt,single-recording transfer from zimmer_1210,flavell,,-1.4951,1,,transfer_t59_zimmer_1210_on_flavell
 l_alt,single-recording transfer from flavell_2022032402,flavell,,0.4299,1,,transfer_t59_flavell_2022032402_on_flavell
